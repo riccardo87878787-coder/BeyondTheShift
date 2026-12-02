@@ -633,6 +633,16 @@ const PARTY_MAP_SHADOWS = {
  Michael: "url(#map-shadow-guy-2)"
 };
 
+const PARTY_BATTLE_SHADOWS = {
+ riccardo: PARTY_MAP_SHADOWS.Riccardogif,
+ seoyoon: PARTY_MAP_SHADOWS.Seoyoon,
+ seon_jong: PARTY_MAP_SHADOWS.SeonJong,
+ michael: PARTY_MAP_SHADOWS.Michael
+};
+function paintBattleSilhouette(sprite, kind){
+ const filter=PARTY_BATTLE_SHADOWS[kind];
+ if(filter)sprite.style.filter=filter;
+}
 function setAsset(actor,asset,paused=false){
  if(!asset)return;
  const uniform=actor.width==null&&!actor.child;
@@ -1751,6 +1761,7 @@ function drawBattlePose(f,pose,restart=false){
  const width=idle.bounds.w*idleScale;
  f.node.style.width=width+'px';f.node.style.height=f.height+'px';
  const img=document.createElement('img');img.alt='';img.draggable=false;
+ paintBattleSilhouette(img,f.kind);
  Object.assign(img.style,{width:a.width*scale+'px',height:a.height*scale+'px',left:(width/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px'});
  const url=restart?URL.createObjectURL(a.blob):a.url;
  // Il vecchio fotogramma resta visibile finché il successivo è caricato.
@@ -3555,6 +3566,7 @@ const loadFirstBeforeExtras=loadFirstBattle;loadFirstBattle=async function(){con
 const loadPartyBeforeExtras=loadPartyBattle;loadPartyBattle=async function(kind){const [assets]=await Promise.all([loadPartyBeforeExtras(kind),loadCombatExtras()]);firstBattleAssets.seoyoon.item=combatExtras.seoyoonItem;return assets;};
 function renderKnockedOut(f){if(!combatExtras||f.deferKO)return;const id=f.member||f.kind,a=combatExtras[id+'KO'];if(!a){f.node.classList.add('knocked-out');return;}if(f.pose==='ko'&&f.koAsset===a&&f.koRenderedHeight===f.height)return;const idle=firstBattleAssets[id].idle;
  const nodeWidth=idle.bounds.w*f.height/idle.bounds.h,scale=f.height*1.188/a.bounds.w,anchor=a.bounds.x+a.bounds.w/2,ground=a.bounds.y+a.bounds.h,canvas=document.createElement('canvas');canvas.width=a.width;canvas.height=a.height;canvas.getContext('2d').drawImage(a.image,0,0);
+ paintBattleSilhouette(canvas,f.kind);
  Object.assign(canvas.style,{position:'absolute',width:a.width*scale+'px',height:a.height*scale+'px',left:(nodeWidth/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px',imageRendering:'pixelated',pointerEvents:'none'});
  ++f.play;for(const old of f.node.querySelectorAll('img:not(.protective-blend-icon,.stop-status-icon),canvas')){if(old.dataset.temporaryUrl)URL.revokeObjectURL(old.dataset.temporaryUrl);old.remove();}f.node.append(canvas);f.image=canvas;f.pose='ko';f.koAsset=a;f.koRenderedHeight=f.height;f.node.classList.add('ko-sprite');f.node.classList.remove('knocked-out');f.node.style.width=nodeWidth+'px';f.node.style.height=f.height+'px';
 }
