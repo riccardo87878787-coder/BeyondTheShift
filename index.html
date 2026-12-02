@@ -406,6 +406,27 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 </style>
 </head>
 <body>
+<!-- Silhouette preview for map actors using protagonist assets. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+ <defs>
+  <filter id="map-shadow-guy-1" color-interpolation-filters="sRGB">
+   <feFlood flood-color="#202d44" result="shadowColor"/>
+   <feComposite in="shadowColor" in2="SourceAlpha" operator="in"/>
+  </filter>
+  <filter id="map-shadow-girl-1" color-interpolation-filters="sRGB">
+   <feFlood flood-color="#37243e" result="shadowColor"/>
+   <feComposite in="shadowColor" in2="SourceAlpha" operator="in"/>
+  </filter>
+  <filter id="map-shadow-girl-2" color-interpolation-filters="sRGB">
+   <feFlood flood-color="#233a36" result="shadowColor"/>
+   <feComposite in="shadowColor" in2="SourceAlpha" operator="in"/>
+  </filter>
+  <filter id="map-shadow-guy-2" color-interpolation-filters="sRGB">
+   <feFlood flood-color="#45302b" result="shadowColor"/>
+   <feComposite in="shadowColor" in2="SourceAlpha" operator="in"/>
+  </filter>
+ </defs>
+</svg>
 <!-- 05 · HTML -->
 <main id="game">
   <div id="scene" aria-hidden="true">
@@ -605,6 +626,13 @@ function createActor(height=54,width=null){
  return {node,height,width,images:new Map(),active:null,paused:false,visibleHeight:height};
 }
 let openingMapEnemy=null;
+const PARTY_MAP_SHADOWS = {
+ Riccardogif: "url(#map-shadow-guy-1)",
+ Seoyoon: "url(#map-shadow-girl-1)",
+ SeonJong: "url(#map-shadow-girl-2)",
+ Michael: "url(#map-shadow-guy-2)"
+};
+
 function setAsset(actor,asset,paused=false){
  if(!asset)return;
  const uniform=actor.width==null&&!actor.child;
@@ -613,6 +641,8 @@ function setAsset(actor,asset,paused=false){
  actor.renderedHeight=height;
  const key=asset.key+(paused&&asset.freeze?"|pause":"");let image=actor.images.get(key);
  if(!image){image=document.createElement("img");image.src=paused&&asset.freeze?asset.freeze:asset.file;image.alt="";image.draggable=false;actor.images.set(key,image);actor.node.appendChild(image);}
+ const partyShadow = PARTY_MAP_SHADOWS[asset.file.split("/", 1)[0]];
+ image.style.filter = partyShadow || "";
  for(const im of actor.images.values())im.hidden=im!==image;
  const b=asset.b,scale=actor.width?actor.width/b.w:height/(uniform?(asset.visibleBody??Math.max(1,asset.foot-b.y)):asset.fixed?asset.body:b.h);
  const originX=asset.fixed?asset.image.naturalWidth/2:b.x+b.w/2;
