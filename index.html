@@ -633,14 +633,14 @@ const PARTY_MAP_SHADOWS = {
  Michael: "url(#map-shadow-guy-2)"
 };
 
-const PARTY_BATTLE_SHADOWS = {
+const PARTY_MEMBER_SHADOWS = {
  riccardo: PARTY_MAP_SHADOWS.Riccardogif,
  seoyoon: PARTY_MAP_SHADOWS.Seoyoon,
  seon_jong: PARTY_MAP_SHADOWS.SeonJong,
  michael: PARTY_MAP_SHADOWS.Michael
 };
-function paintBattleSilhouette(sprite, kind){
- const filter=PARTY_BATTLE_SHADOWS[kind];
+function paintPartySilhouette(sprite, kind){
+ const filter=PARTY_MEMBER_SHADOWS[kind];
  if(filter)sprite.style.filter=filter;
 }
 function setAsset(actor,asset,paused=false){
@@ -1143,7 +1143,7 @@ window.TaraiParty={members:partyMembers,slots:partySlots,updateMember,assignMemb
 let godMode=false;
 const MENU_TEXT={ko:['아이템','스킬','장비','상태','대형','저장','설정','언어'],en:['Item','Skills','Equip','Status','Form','Save','Options','Language']};
 function renderMenu(){
- $('partySlots').replaceChildren();for(const id of partySlots){const slot=document.createElement('div');slot.className='party-slot';$('partySlots').appendChild(slot);if(!id)continue;const m=partyMembers[id],card=document.createElement('div');card.className='member-card';card.dataset.member=id;const img=document.createElement('img');img.src=m.card;img.alt='';card.appendChild(img);const data=document.createElement('div');data.className='member-data';const name=document.createElement('strong');name.textContent=m.name[language];data.appendChild(name);for(const value of [(language==='ko'?'레벨 ':'Lv ')+m.level,'HP '+m.hp+'/'+m.maxHp,'EP '+m.ep+'/'+m.maxEp]){const row=document.createElement('div');row.className='stat-row';row.textContent=value;data.appendChild(row);if(value.startsWith('HP')||value.startsWith('EP')){const meter=document.createElement('div'),fill=document.createElement('span'),ep=value.startsWith('EP');meter.className='meter'+(ep?' ep':'');fill.style.width=(ep?(m.maxEp?m.ep/m.maxEp:0):m.hp/m.maxHp)*100+'%';meter.appendChild(fill);data.appendChild(meter);}}card.appendChild(data);slot.appendChild(card);}
+ $('partySlots').replaceChildren();for(const id of partySlots){const slot=document.createElement('div');slot.className='party-slot';$('partySlots').appendChild(slot);if(!id)continue;const m=partyMembers[id],card=document.createElement('div');card.className='member-card';card.dataset.member=id;const img=document.createElement('img');img.src=m.card;img.alt='';paintPartySilhouette(img,id);card.appendChild(img);const data=document.createElement('div');data.className='member-data';const name=document.createElement('strong');name.textContent=m.name[language];data.appendChild(name);for(const value of [(language==='ko'?'레벨 ':'Lv ')+m.level,'HP '+m.hp+'/'+m.maxHp,'EP '+m.ep+'/'+m.maxEp]){const row=document.createElement('div');row.className='stat-row';row.textContent=value;data.appendChild(row);if(value.startsWith('HP')||value.startsWith('EP')){const meter=document.createElement('div'),fill=document.createElement('span'),ep=value.startsWith('EP');meter.className='meter'+(ep?' ep':'');fill.style.width=(ep?(m.maxEp?m.ep/m.maxEp:0):m.hp/m.maxHp)*100+'%';meter.appendChild(fill);data.appendChild(meter);}}card.appendChild(data);slot.appendChild(card);}
  $('menuNav').replaceChildren();MENU_TEXT[language].forEach((text,index)=>{const b=document.createElement('button');b.textContent=text;b.dataset.menuIndex=index;b.onclick=()=>{if(autoMenu)return;if(index===0)openInventory();else if(index===7)openLanguage();};$('menuNav').appendChild(b);});
  const god=document.createElement('button');god.id='godToggle';god.type='button';
  god.disabled=autoMenu;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));
@@ -1567,6 +1567,7 @@ function renderEquip(){
  $('equipName').textContent=m.name[language]||m.name.en;$('equipLevel').textContent='Lv '+m.level;
  $('equipPortrait').dataset.member=equipMember;
  $('equipPortrait').style.backgroundImage='url("'+m.card+'")';
+ paintPartySilhouette($('equipPortrait'),equipMember);
  for(const id of ['equipPrev','equipNext']){$(id).hidden=characters.length<2||equipTutorial;}
  $('equipSlots').replaceChildren();
  for(const slot of EQUIP_SLOTS){const b=document.createElement('button');b.className='equip-slot';b.setAttribute('aria-pressed',String(slot===equipSlot));const item=EQUIP_ITEMS[slots[slot]],img=document.createElement('img');img.src=equipIconSource(item,slot);img.alt='';b.appendChild(img);const words=document.createElement('span'),label=document.createElement('strong'),value=document.createElement('small');label.textContent=EQUIP_LABELS[slot];value.textContent=item?item.name:'Empty';words.append(label,value);b.appendChild(words);b.onclick=()=>{equipSlot=slot;equipSelected=null;renderEquip();};$('equipSlots').appendChild(b);}
@@ -1761,7 +1762,7 @@ function drawBattlePose(f,pose,restart=false){
  const width=idle.bounds.w*idleScale;
  f.node.style.width=width+'px';f.node.style.height=f.height+'px';
  const img=document.createElement('img');img.alt='';img.draggable=false;
- paintBattleSilhouette(img,f.kind);
+ paintPartySilhouette(img,f.kind);
  Object.assign(img.style,{width:a.width*scale+'px',height:a.height*scale+'px',left:(width/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px'});
  const url=restart?URL.createObjectURL(a.blob):a.url;
  // Il vecchio fotogramma resta visibile finché il successivo è caricato.
@@ -3566,7 +3567,7 @@ const loadFirstBeforeExtras=loadFirstBattle;loadFirstBattle=async function(){con
 const loadPartyBeforeExtras=loadPartyBattle;loadPartyBattle=async function(kind){const [assets]=await Promise.all([loadPartyBeforeExtras(kind),loadCombatExtras()]);firstBattleAssets.seoyoon.item=combatExtras.seoyoonItem;return assets;};
 function renderKnockedOut(f){if(!combatExtras||f.deferKO)return;const id=f.member||f.kind,a=combatExtras[id+'KO'];if(!a){f.node.classList.add('knocked-out');return;}if(f.pose==='ko'&&f.koAsset===a&&f.koRenderedHeight===f.height)return;const idle=firstBattleAssets[id].idle;
  const nodeWidth=idle.bounds.w*f.height/idle.bounds.h,scale=f.height*1.188/a.bounds.w,anchor=a.bounds.x+a.bounds.w/2,ground=a.bounds.y+a.bounds.h,canvas=document.createElement('canvas');canvas.width=a.width;canvas.height=a.height;canvas.getContext('2d').drawImage(a.image,0,0);
- paintBattleSilhouette(canvas,f.kind);
+ paintPartySilhouette(canvas,f.kind);
  Object.assign(canvas.style,{position:'absolute',width:a.width*scale+'px',height:a.height*scale+'px',left:(nodeWidth/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px',imageRendering:'pixelated',pointerEvents:'none'});
  ++f.play;for(const old of f.node.querySelectorAll('img:not(.protective-blend-icon,.stop-status-icon),canvas')){if(old.dataset.temporaryUrl)URL.revokeObjectURL(old.dataset.temporaryUrl);old.remove();}f.node.append(canvas);f.image=canvas;f.pose='ko';f.koAsset=a;f.koRenderedHeight=f.height;f.node.classList.add('ko-sprite');f.node.classList.remove('knocked-out');f.node.style.width=nodeWidth+'px';f.node.style.height=f.height+'px';
 }
