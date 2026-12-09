@@ -31,6 +31,12 @@ button:focus-visible{outline:3px solid #ffda77}button.active{background:#596c49;
 /* 04 · CARICAMENTO E EDITOR */
 #loading{position:absolute;inset:0;z-index:20;display:grid;place-content:center;padding:25px;background:#162b35;text-align:center}#loading p{max-width:280px;font-size:13px;line-height:1.5}[hidden]{display:none!important}
 #editor{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#10232d;font-size:12px}
+
+.map-size-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;padding:6px 8px;border:1px solid #9bbbc766;border-radius:7px;background:#102631}
+.map-size-controls label{white-space:nowrap}
+#mapSizeRange{width:clamp(95px,24vw,180px);accent-color:#f6d78e}
+#mapSizeValue{min-width:110px;font-variant-numeric:tabular-nums;text-align:center}
+#mapSizeReset{min-width:44px}
 #toolbar{display:flex;flex-wrap:wrap;gap:5px;padding:7px}#toolbar button{min-height:36px;padding:6px;font-size:11px}
 #editorHint{padding:8px;min-height:45px;background:#203c49;line-height:1.4}#editorView{position:relative;flex:1;min-height:0;overflow:hidden}
 #editorCanvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
@@ -455,6 +461,12 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
     <button id="editorFinish">Chiudi forma</button><button id="editorBase">Imposta base</button><button id="editorUndo">Annulla</button><button id="editorDelete">Elimina</button>
     <button id="editorPlus">+</button><button id="editorMinus">−</button><button id="editorFit">Mappa intera</button><button id="editorExport">Copia dati</button><button id="editorClose">Gioca</button>
   </div>
+  <div id="mapSizeControls" class="map-size-controls">
+    <label for="mapSizeRange">Dimensione mappa</label>
+    <input id="mapSizeRange" type="range" min="50" max="200" step="1" value="100">
+    <output id="mapSizeValue" for="mapSizeRange"></output>
+    <button id="mapSizeReset" type="button">100%</button>
+  </div>
   <div id="editorHint"></div><div id="editorView"><canvas id="editorCanvas"></canvas></div>
   <div id="exportPanel" hidden><strong>Collisioni e profondità</strong><div>Il salvataggio nel browser non modifica GitHub. Copia questi dati per aggiornare il codice.</div><textarea id="exportData" readonly></textarea><button id="exportCopy">Copia</button><button id="exportClose">Indietro</button></div>
 </section>
@@ -553,6 +565,21 @@ const player={x:512,y:366,direction:"down",moving:false,radius:5,actor:null};
 const npcs=[],vehicles=[],missing=new Set(),cache=new Map(),held=new Map();
 const playerAssets={idle:{},walk:{}},vehicleAssets={bus:[],car:[]};
 let ready=false,lastTime=0,zoom=CONFIG.zoom,viewWidth=1,viewHeight=1,intro=true,depthNodes=[];
+const MAP_SIZE_KEY='beyond-the-shift-map-sizes-v1';
+const mapSizeByLocation=new Map();
+try{
+ const stored=JSON.parse(localStorage.getItem(MAP_SIZE_KEY));
+ for(const [id,size] of Object.entries(stored||{})){
+  if(Number.isInteger(size)&&size>=50&&size<=200&&size!==100)mapSizeByLocation.set(id,size);
+ }
+}catch(_){}
+let baseMapZoom=CONFIG.zoom;
+const mapSizeFactor=()=> (mapSizeByLocation.get(locationId)??100)/100;
+function setBaseMapZoom(value){
+ baseMapZoom=value;
+ zoom=value*mapSizeFactor();
+}
+const mapActorByNode=new WeakMap();
 let nextBus=random(2,5),nextCar=random(1,4);
 const film={phase:"loading",time:0,anchor:{x:730,y:1360}};
 let dialogue=null,reactionTime=0,trainRun=0;
@@ -623,7 +650,9 @@ function loadAsset(file,fixed=false,child=false){
 }
 function createActor(height=54,width=null){
  const node=document.createElement("div");node.className="actor";node.hidden=true;scene.appendChild(node);
- return {node,height,width,images:new Map(),active:null,paused:false,visibleHeight:height};
+ const actor={node,height,width,images:new Map(),active:null,paused:false,visibleHeight:height};
+ mapActorByNode.set(node,actor);
+ return actor;
 }
 let openingMapEnemy=null;
 const PARTY_MAP_SHADOWS = {
@@ -646,7 +675,7 @@ function paintPartySilhouette(sprite, kind){
 function setAsset(actor,asset,paused=false){
  if(!asset)return;
  const uniform=actor.width==null&&!actor.child;
- const height=actor.fixedScreenHeight?actor.fixedScreenHeight/zoom:uniform?56*1.05/zoom*(actor===player.actor||actor.matchPlayer?1:.9):actor.height;
+ const height=actor.fixedScreenHeight?actor.fixedScreenHeight/zoom:uniform?56*1.05/zoom*(actor===player.actor||actor.matchPlayer?1:.9):actor.height/mapSizeFactor();
  if(actor.active===asset&&actor.paused===paused&&actor.renderedHeight===height){actor.node.hidden=false;return;}
  actor.renderedHeight=height;
  const key=asset.key+(paused&&asset.freeze?"|pause":"");let image=actor.images.get(key);
@@ -817,8 +846,8 @@ function updateCamera(){
 }
 function resize(){const r=game.getBoundingClientRect();viewWidth=Math.max(1,r.width);viewHeight=Math.max(1,r.height);updateCamera();if(ready)updateInteractionUI();}
 new ResizeObserver(resize).observe(game);
-$("zoomIn").onclick=()=>{if(intro||dialogue||locked())return;zoom=clamp(zoom+.2*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.minZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.maxZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1));updateCamera();};
-$("zoomOut").onclick=()=>{if(intro||dialogue||locked())return;zoom=clamp(zoom-.2*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.minZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.maxZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1));updateCamera();};
+$("zoomIn").onclick=()=>{if(intro||dialogue||locked())return;setBaseMapZoom(clamp(baseMapZoom+.2*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.minZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.maxZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1)));updateCamera();};
+$("zoomOut").onclick=()=>{if(intro||dialogue||locked())return;setBaseMapZoom(clamp(baseMapZoom-.2*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.minZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.maxZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1)));updateCamera();};
 function drawPlayer(){
  if(intro&&!["exit","speech"].includes(film.phase)){player.actor.node.hidden=true;return;}
  const mode=player.moving?"walk":"idle";
@@ -829,7 +858,7 @@ function drawPlayer(){
 function beginIntro(){
  closeDialogue(false);resetInput();reactionTime=0;intro=true;
  player.x=CONFIG.entrance.x;player.y=CONFIG.entrance.y;player.direction="down";player.actor.node.hidden=true;
- film.phase="pan";film.time=0;film.anchor={x:730,y:1360};zoom=CONFIG.introZoom;
+ film.phase="pan";film.time=0;film.anchor={x:730,y:1360};setBaseMapZoom(CONFIG.introZoom);
  trainRun++;$("train").onload=null;$("train").onerror=null;$("train").removeAttribute("src");$("trainWindow").hidden=true;
  updateCamera();updateInteractionUI();
 }
@@ -842,8 +871,8 @@ function updateIntro(dt){
   if(film.time>=CONFIG.panSeconds){film.anchor={x:512,y:90};film.phase="trainLoading";film.time=0;playTrain();}
  }else if(film.phase==="train"&&film.time>=CONFIG.trainArrival+.1){film.phase="descend";film.time=0;}
  else if(film.phase==="descend"){
-  const t=smooth(film.time/CONFIG.descendSeconds);film.anchor={x:512,y:90+(448-90)*t};zoom=CONFIG.introZoom+(CONFIG.zoom-CONFIG.introZoom)*t;
-  if(film.time>=CONFIG.descendSeconds){film.phase="exit";film.time=0;film.anchor={x:512,y:448};zoom=CONFIG.zoom;}
+  const t=smooth(film.time/CONFIG.descendSeconds);film.anchor={x:512,y:90+(448-90)*t};setBaseMapZoom(CONFIG.introZoom+(CONFIG.zoom-CONFIG.introZoom)*t);
+  if(film.time>=CONFIG.descendSeconds){film.phase="exit";film.time=0;film.anchor={x:512,y:448};setBaseMapZoom(CONFIG.zoom);}
  }else if(film.phase==="exit"){
   const old=player.y;player.y=Math.min(CONFIG.start.y,player.y+93.75*dt);player.moving=player.y>old;
   if(player.y>=CONFIG.start.y){player.moving=false;film.phase="speech";openSpeech(INTRO_LINES,{type:"intro"});}
@@ -902,7 +931,7 @@ function closeDialogue(question=true){
  if(!dialogue)return;
  const previous=dialogue;dialogue=null;$("speech").hidden=true;
  if(!previous.cucchiaioReturn&&previous.target?.owner&&!previous.target.owner.mapPainted){const n=previous.target.owner;n.talking=false;n.direction=n.previousDirection||n.direction;drawNpc(n);}
- if(previous.type==="intro"){intro=false;film.phase="play";zoom=CONFIG.zoom;}
+ if(previous.type==="intro"){intro=false;film.phase="play";setBaseMapZoom(CONFIG.zoom);}
  if(question&&!languageUnlocked&&previous.type==="npc")reactionTime=2;
  resetInput();
 }
@@ -1081,7 +1110,7 @@ async function changeLocation(id){
   showLocation(id);
   const start=id==='office'?OFFICE.start:{x:755,y:1490};
   Object.assign(player,start,{direction:id==='office'?'up':'down'});
-  zoom=id==='office'?OFFICE_VIEW.zoom:CONFIG.zoom;
+  setBaseMapZoom(id==='office'?OFFICE_VIEW.zoom:CONFIG.zoom);
   drawPlayer();updateCamera();await new Promise(requestAnimationFrame);
  }catch(error){$('status').textContent=error.message;}
  finally{
@@ -1276,7 +1305,7 @@ async function startBusDeparture(){
  $('fade').style.transition='opacity 3s ease-in-out';$('fade').classList.add('black');
  try{
   await Promise.all([wait(3100),loadHongdeonMap()]);if(epoch!==sceneEpoch)return;
-  showLocation('hongdeon');Object.assign(player,HONGDEON.start,{direction:'up',moving:false});zoom=HONGDEON.zoom;drawPlayer();updateCamera();arrived=true;
+  showLocation('hongdeon');Object.assign(player,HONGDEON.start,{direction:'up',moving:false});setBaseMapZoom(HONGDEON.zoom);drawPlayer();updateCamera();arrived=true;
   await wait(150);if(epoch!==sceneEpoch)return;$('fade').classList.remove('black');await wait(3100);if(epoch!==sceneEpoch)return;
  }catch(error){
   if(epoch!==sceneEpoch)return;$('fade').classList.remove('black');hongTravelError=error.message;$('status').textContent=hongTravelError;await wait(3100);
@@ -1480,7 +1509,7 @@ async function useCucchiaioPortal(p){
   if(epoch!==sceneEpoch)return;
   saveWorld();showLocation(p.to);
   Object.assign(player,p.spawn,{direction:p.direction,moving:false});
-  nearestFree(player);zoom=CONFIG.zoom;drawPlayer();
+  nearestFree(player);setBaseMapZoom(CONFIG.zoom);drawPlayer();
   if(returning)stageCucchiaioReturn();
   updateCamera();await new Promise(requestAnimationFrame);
  }catch(e){clearCucchiaioReturn();$('status').textContent=e.message;notice(e.message);}
@@ -1504,11 +1533,11 @@ const cameraBeforeFixedZoom=updateCamera;
 updateCamera=function(){
  if(!intro){
   if(isInterior(locationId)){
-   zoom=CONFIG.minZoom*(CONFIG.spriteHeight/CUCCHIAIO[locationId].cameraHeight);
+   setBaseMapZoom(CONFIG.minZoom*(CONFIG.spriteHeight/CUCCHIAIO[locationId].cameraHeight));
   }else if(locationId==='office'){
-   zoom=Math.max(viewWidth/CONFIG.width,viewHeight/CONFIG.height);
+   setBaseMapZoom(Math.max(viewWidth/CONFIG.width,viewHeight/CONFIG.height));
   }else{
-   zoom=locationId==='hongdeon'?HONGDEON.playZoom:locationId==='city'?CITY_PLAY_ZOOM:CONFIG.minZoom;
+   setBaseMapZoom(locationId==='hongdeon'?HONGDEON.playZoom:locationId==='city'?CITY_PLAY_ZOOM:CONFIG.minZoom);
   }
  }
  cameraBeforeFixedZoom();
@@ -3119,7 +3148,7 @@ const showBeforeDungeon=showLocation;showLocation=function(id){
  for(const v of vehicles)v.actor.node.hidden=true;$('trainWindow').hidden=true;storyNightLighting.hidden=true;scene.classList.remove('story-night');buildDungeonLayer();dungeonLayer.hidden=false;dungeonLastPosition={x:player.x,y:player.y};document.querySelector('.eyebrow').textContent='MART · B1';refreshNightObjective();
 };
 const drawBeforeDungeon=drawPlayer;drawPlayer=function(){if(locationId!=='mart-dungeon')return drawBeforeDungeon();if(player.actor.height!==DUNGEON.playerHeight){player.actor.height=DUNGEON.playerHeight;player.actor.active=null;}renderBeforeScale();};
-const cameraBeforeDungeon=updateCamera;updateCamera=function(){if(locationId!=='mart-dungeon')return cameraBeforeDungeon();zoom=1.05;camera.x=clamp(player.x-viewWidth/zoom/2,0,Math.max(0,1024-viewWidth/zoom));camera.y=clamp(player.y-viewHeight/zoom/2,0,Math.max(0,1536-viewHeight/zoom));scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';};
+const cameraBeforeDungeon=updateCamera;updateCamera=function(){if(locationId!=='mart-dungeon')return cameraBeforeDungeon();setBaseMapZoom(1.05);camera.x=clamp(player.x-viewWidth/zoom/2,0,Math.max(0,1024-viewWidth/zoom));camera.y=clamp(player.y-viewHeight/zoom/2,0,Math.max(0,1536-viewHeight/zoom));scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';};
 const targetsBeforeDungeon=allTargets;allTargets=function(){return locationId==='mart-dungeon'?[]:targetsBeforeDungeon();};
 const objectiveBeforeDungeon=refreshNightObjective;refreshNightObjective=function(){if(locationId==='mart-dungeon'){setTextIfChanged('objective',tr('Explore the warehouse')+' · '+dungeonProgress().opened.length+'/10');return;}objectiveBeforeDungeon();};
 const statusBeforeDungeon=updateStatus;updateStatus=function(){if(locationId==='mart-dungeon'){$('status').textContent=tr('MART Basement · Floor 1');return;}statusBeforeDungeon();};
@@ -4078,7 +4107,7 @@ function warehouseActorHeight(){
  return view.actorHeight*view.zoom/zoom;
 }
 const drawBeforeShop=drawPlayer;drawPlayer=function(){if(!isYeonnamArea(locationId)&&!isMartShop(locationId)&&!isMartRoom(locationId))return drawBeforeShop();const height=warehouseActorHeight();if(player.actor.height!==height){player.actor.height=height;player.actor.active=null;}renderBeforeScale();};
-const cameraBeforeShop=updateCamera;updateCamera=function(){if(!isYeonnamArea(locationId)&&!isMartShop(locationId)&&!isMartRoom(locationId))return cameraBeforeShop();zoom=locationId===YEONNAM.id?YEONNAM.zoom:locationId===SEON_HOUSE.id?SEON_HOUSE.zoom:MART_DUNGEON_VIEW.zoom*(locationId==='mart-e'?.5:1);const w=viewWidth/zoom,h=viewHeight/zoom;camera.x=CONFIG.width>w?clamp(player.x-w/2,0,CONFIG.width-w):(CONFIG.width-w)/2;camera.y=CONFIG.height>h?clamp(player.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';};
+const cameraBeforeShop=updateCamera;updateCamera=function(){if(!isYeonnamArea(locationId)&&!isMartShop(locationId)&&!isMartRoom(locationId))return cameraBeforeShop();setBaseMapZoom(locationId===YEONNAM.id?YEONNAM.zoom:locationId===SEON_HOUSE.id?SEON_HOUSE.zoom:MART_DUNGEON_VIEW.zoom*(locationId==='mart-e'?.5:1));const w=viewWidth/zoom,h=viewHeight/zoom;camera.x=CONFIG.width>w?clamp(player.x-w/2,0,CONFIG.width-w):(CONFIG.width-w)/2;camera.y=CONFIG.height>h?clamp(player.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';};
 const targetsBeforeShop=allTargets;allTargets=function(){return isMartShop(locationId)||isMartRoom(locationId)?[]:targetsBeforeShop();};
 
 const COPYRIGHT_LINES=[['Girl 1','Wait… those frying-pan spins, and then behind your back… You remind me of that guy from Final—'],['Guy 1','SHH! We don’t have the copyright!'],['Girl 1','For the pose?'],['Guy 1','As long as it’s a frying pan, we can say I’m cooking.'],['Girl 1','With the frying pan behind your back?'],['Guy 1','Experimental cooking. Now let’s go.']];
@@ -6554,7 +6583,7 @@ showLocation=function(id){
 const cameraBeforeSewers=updateCamera;
 updateCamera=function(){
  if(!sewerRoomKey())return cameraBeforeSewers();
- zoom=.95;
+ setBaseMapZoom(.95);
  const w=viewWidth/zoom,h=viewHeight/zoom;
  camera.x=CONFIG.width>w?clamp(player.x-w/2,0,CONFIG.width-w):(CONFIG.width-w)/2;
  camera.y=CONFIG.height>h?clamp(player.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;
@@ -7124,7 +7153,7 @@ updateCamera=function(){
   }
   return result;
  }
- zoom=.95;const w=viewWidth/zoom,h=viewHeight/zoom;
+ setBaseMapZoom(.95);const w=viewWidth/zoom,h=viewHeight/zoom;
  const focus=mangwonScene?.fixedFocus||player;
  camera.x=CONFIG.width>w?clamp(focus.x-w/2,0,CONFIG.width-w):(CONFIG.width-w)/2;
  camera.y=CONFIG.height>h?clamp(focus.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;
@@ -8165,6 +8194,51 @@ checkpointOptions.onclick=function(event){
   film.phase='play';
   trainRun++;
  });
+};
+
+/* Edit Map: salva la dimensione per mappa usando le coordinate originali. */
+const mapSizeInput=$('mapSizeRange');
+const mapSizeOutput=$('mapSizeValue');
+const showBeforeMapSize=showLocation;
+showLocation=function(id){
+ showBeforeMapSize(id);
+ setBaseMapZoom(baseMapZoom);
+};
+function paintMapSizeControl(){
+ const percent=mapSizeByLocation.get(locationId)??100;
+ mapSizeInput.value=String(percent);
+ const width=Math.round(CONFIG.width*percent/100);
+ const height=Math.round(CONFIG.height*percent/100);
+ mapSizeOutput.textContent=percent+'% · '+width+' × '+height;
+}
+function applyMapSize(value){
+ if(!editor.open)return;
+ const percent=clamp(Math.round(Number(value)),50,200);
+ if(!Number.isFinite(percent))return;
+ const previous=mapSizeByLocation.get(locationId)??100;
+ if(previous===percent)return;
+ if(percent===100)mapSizeByLocation.delete(locationId);
+ else mapSizeByLocation.set(locationId,percent);
+ let saved=true;
+ try{
+  localStorage.setItem(MAP_SIZE_KEY,JSON.stringify(Object.fromEntries(mapSizeByLocation)));
+ }catch(_){saved=false;}
+ setBaseMapZoom(baseMapZoom);
+ updateCamera();
+ for(const node of scene.querySelectorAll('.actor:not([hidden])')){
+  const actor=mapActorByNode.get(node);
+  if(actor?.active&&actor.width==null)setAsset(actor,actor.active,actor.paused);
+ }
+ paintMapSizeControl();
+ zoomEditor(percent/previous);
+ if(!saved)notice('Dimensione cambiata per questa sessione. Impossibile salvarla nel browser.');
+}
+mapSizeInput.addEventListener('input',()=>applyMapSize(mapSizeInput.value));
+$('mapSizeReset').onclick=()=>applyMapSize(100);
+const editorOpenBeforeMapSize=$('editorOpen').onclick;
+$('editorOpen').onclick=function(){
+ editorOpenBeforeMapSize.call(this);
+ if(editor.open)paintMapSizeControl();
 };
 
 pendingNightSave=readRpgSave();
