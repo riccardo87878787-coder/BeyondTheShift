@@ -576,9 +576,10 @@ try{
 let baseMapZoom=CONFIG.zoom;
 const companyInteriorSizeIds=new Set(Array.from({length:19},(_,i)=>'company-test-'+(14+i)));
 const b3InteriorSizeIds=new Set(Array.from({length:7},(_,i)=>'company-test-'+(26+i)));
-const defaultMapSize=id=>b3InteriorSizeIds.has(id)?91:companyInteriorSizeIds.has(id)?50:100;
+const gangnamDefaultMapSizes={gangnam:200,'gangnam-boutique':50};
+const defaultMapSize=id=>gangnamDefaultMapSizes[id]??(b3InteriorSizeIds.has(id)?91:companyInteriorSizeIds.has(id)?50:100);
 // Old visual overrides are kept for previous builds; these rooms start at 50%.
-const mapSizeStorageId=id=>b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
+const mapSizeStorageId=id=>Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
 const effectiveMapSize=id=>mapSizeByLocation.get(mapSizeStorageId(id))??defaultMapSize(id);
 const mapSizeFactor=()=>effectiveMapSize(locationId)/100;
 function setBaseMapZoom(value){
@@ -8277,7 +8278,7 @@ const gangnamWater=GANGNAM_ASSETS+'acqua-fontana-gangnam.gif';
 const gangnamCurtain=GANGNAM_ASSETS+'file_0000000072c882098eb2990e33720e71.png';
 const gangnamAreas={
  [GANGNAM_STREET]:{
-  title:'Gangnam',file:'file_0000000034a48209aef76749889c469d.png',
+  title:'Gangnam',file:'5d73bd55-b371-418b-9480-5232307c960b.png',
   blocked:[
    [23,0,226,287],[267,0,489,287],[533,0,706,279],[790,0,926,282],
    [960,0,1125,288],[1160,0,1528,230],
