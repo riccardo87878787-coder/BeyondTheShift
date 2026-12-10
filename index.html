@@ -7091,7 +7091,7 @@ function mangwonImage(src,cache=mangwonImages){
  return cache.get(src);
 }
 function loadMangwonArea(id){
- const a=MANGWON_AREAS[id],loads=[mangwonImage(a.src||MANGWON_ROOT+a.file)];
+ const a=MANGWON_AREAS[id],loads=[mangwonImage(a.src||MANGWON_ROOT+a.file),...(a.overlays||[]).map(src=>mangwonImage(src))];
  if(id==='mangwon-street')loads.push(mangwonImage(MANGWON_BACKGROUNDS.street,mangwonBattleImages),...['seoyoon','seon_jong','michael'].map(partyDialogueAssets));
  if(id==='mangwon-restaurant')loads.push(mangwonImage(MART_SAVE_SPRITE));
  if(id==='mangwon-basement')loads.push(loadMangwonActors(),mangwonImage(MANGWON_BACKGROUNDS.agents,mangwonBattleImages),loadDungeonCombat(['han','kang']));
@@ -8268,6 +8268,133 @@ const editorOpenBeforeMapSize=$('editorOpen').onclick;
 $('editorOpen').onclick=function(){
  editorOpenBeforeMapSize.call(this);
  if(editor.open)paintMapSizeControl();
+};
+
+/* Gangnam: exterior and clothing boutique. Coordinates refer to the source art. */
+const GANGNAM_STREET='gangnam',GANGNAM_SHOP='gangnam-boutique';
+const GANGNAM_ASSETS='Gangnam/';
+const gangnamWater=GANGNAM_ASSETS+'acqua-fontana-gangnam.gif';
+const gangnamCurtain=GANGNAM_ASSETS+'file_0000000072c882098eb2990e33720e71.png';
+const gangnamAreas={
+ [GANGNAM_STREET]:{
+  title:'Gangnam',file:'file_0000000034a48209aef76749889c469d.png',
+  blocked:[
+   [23,0,226,287],[267,0,489,287],[533,0,706,279],[790,0,926,282],
+   [960,0,1125,288],[1160,0,1528,230],
+   [22,317,253,546],[290,317,495,550],[544,319,727,389],[772,319,917,389],
+   [960,319,1106,550],[1106,327,1329,550],[1364,319,1530,550],
+   [1182,238,1263,286],[1426,238,1505,286],[546,496,632,544],[825,496,913,544],
+   [746,93,778,110],[746,162,778,180],[746,232,778,252],
+   [70,657,252,692],[313,657,497,691],[655,644,851,694],[988,657,1178,691],[1274,657,1487,691],
+   [22,755,390,929],[390,755,492,943],[535,754,727,939],[768,753,1041,942],
+   [1096,754,1259,940],[1310,759,1527,942],
+   ...[78,220,347,467,576,704,836,1001,1131,1269,1433].map(x=>[x-9,578,x+9,599]),
+   ...[118,221,358,466,573,705,820,907,1013,1170,1295,1432].map(x=>[x-9,728,x+9,750])
+  ],
+  layers:[
+   [1190,246,65,30],[1434,246,63,30],[555,504,69,31],[834,504,71,31]
+  ]
+ },
+ [GANGNAM_SHOP]:{
+  title:'Gangnam · Boutique',file:'file_0000000089d0820994bb3c3db316bee5.png',
+  blocked:[
+   [0,0,1536,175],[0,175,81,1024],[1454,175,1536,1024],
+   [0,685,507,1024],[507,726,573,1024],[1031,686,1536,1024],[958,726,1031,1024],
+   [82,230,356,341],[82,337,175,675],[105,173,131,206],
+   [410,175,1190,229],[1190,175,1454,285],[1371,298,1455,676],
+   [444,284,558,459],[1030,285,1145,459],[650,292,923,384],[650,407,904,500],
+   [274,486,486,618],[1088,484,1290,615],[605,576,914,710]
+  ]
+ }
+};
+for(const [id,area] of Object.entries(gangnamAreas)){
+ const src=GANGNAM_ASSETS+area.file;
+ const overlays=area.layers?[gangnamWater]:[gangnamCurtain];
+ MANGWON_AREAS[id]={title:area.title,src,ref:[1536,1024],width:1536,height:1024,overlays};
+ registerEditableMap({
+  id,map:src,width:1536,height:1024,version:'gangnam-v1',
+  world:{collisions:area.blocked.map(([l,t,r,b])=>rect(l,t,r-l,b-t)),depth:[]}
+ });
+}
+
+const showBeforeGangnam=showLocation;
+showLocation=function(id){
+ dungeonLayer.querySelectorAll('.gangnam-water,.gangnam-curtain').forEach(node=>node.remove());
+ showBeforeGangnam(id);
+ if(!Object.hasOwn(gangnamAreas,id))return;
+ if(id===GANGNAM_STREET){
+  for(const [x,y,w,h] of gangnamAreas[id].layers){
+   // Crop the transparent margins without covering the stone rims.
+   placeMartObject(gangnamWater,x+w/2,y+h,w,h,'gangnam-water');
+  }
+ }else{
+  // The uploaded sheet contains both poses; the left crop is the closed curtain.
+  const curtain=document.createElement('div');
+  curtain.className='gangnam-curtain';
+  Object.assign(curtain.style,{
+   position:'absolute',left:'1242px',top:'173px',width:'164px',height:'112px',
+   backgroundImage:'url("'+gangnamCurtain+'")',
+   backgroundSize:'456.76px 171.46px',backgroundPosition:'-32.71px -33.73px',
+   backgroundRepeat:'no-repeat',pointerEvents:'none',zIndex:'28510'
+  });
+  dungeonLayer.append(curtain);
+ }
+ dungeonLayer.hidden=false;
+};
+
+const gangnamDoors={
+ [GANGNAM_STREET]:{
+  to:GANGNAM_SHOP,x:1211,y:559,halfWidth:27,direction:'up',
+  spawn:{x:768,y:935,direction:'up'},label:'Enter the clothing shop'
+ },
+ [GANGNAM_SHOP]:{
+  to:GANGNAM_STREET,x:768,y:985,halfWidth:90,direction:'down',
+  spawn:{x:1211,y:575,direction:'down'},label:'Return to the street'
+ }
+};
+bilingual('Enter the clothing shop','옷가게에 들어가기');
+bilingual('Gangnam · Boutique','강남 · 의류 매장');
+bilingual('Gangnam','강남');
+const objectiveBeforeGangnam=refreshNightObjective;
+refreshNightObjective=function(){
+ if(!Object.hasOwn(gangnamAreas,locationId))return objectiveBeforeGangnam();
+ setTextIfChanged('objective','');
+};
+const uiBeforeGangnam=updateInteractionUI;
+updateInteractionUI=function(){
+ uiBeforeGangnam();
+ const door=gangnamDoors[locationId];
+ if(!door||!ready||intro||locked()||dialogue||editor.open||!martNotice.hidden)return;
+ if(Math.hypot(player.x-door.x,player.y-door.y)*zoom>72)return;
+ warehouseMarker('gangnam-door-'+locationId,{x:door.x,y:door.y-35},()=>void changeSewerArea(door.to,door.spawn),door.label);
+};
+const travelBeforeGangnam=updateTravel;
+updateTravel=function(dt){
+ travelBeforeGangnam(dt);
+ const door=gangnamDoors[locationId];
+ if(!door||!player.moving||locked()||dialogue||intro||editor.open||document.hidden)return;
+ if(player.direction===door.direction&&Math.abs(player.x-door.x)<door.halfWidth&&Math.abs(player.y-door.y)<5){
+  void changeSewerArea(door.to,door.spawn);
+ }
+};
+const gangnamTestButton=document.createElement('button');
+gangnamTestButton.type='button';
+gangnamTestButton.dataset.checkpoint='gangnam';
+gangnamTestButton.textContent='Test Gangnam';
+checkpointOptions.append(gangnamTestButton);
+const checkpointBeforeGangnam=checkpointOptions.onclick;
+checkpointOptions.onclick=function(event){
+ if(event.target.closest('[data-checkpoint]')?.dataset.checkpoint!=='gangnam')
+  return checkpointBeforeGangnam.call(this,event);
+ setCheckpointOptions(false);
+ if(locked()||dialogue||!ready)return;
+ const wasIntro=intro;
+ intro=false;
+ void changeSewerArea(GANGNAM_STREET,{x:440,y:955,direction:'up'}).then(entered=>{
+  if(!entered){intro=wasIntro;return;}
+  film.phase='play';
+  trainRun++;
+ });
 };
 
 pendingNightSave=readRpgSave();
