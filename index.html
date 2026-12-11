@@ -7161,7 +7161,7 @@ updateCamera=function(){
   return result;
  }
  setBaseMapZoom(.95);const w=viewWidth/zoom,h=viewHeight/zoom;
- const focus=mangwonScene?.fixedFocus||player;
+ const focus=mangwonScene?.fixedFocus||boutiqueCameraFocus||player;
  camera.x=CONFIG.width>w?clamp(focus.x-w/2,0,CONFIG.width-w):(CONFIG.width-w)/2;
  camera.y=CONFIG.height>h?clamp(focus.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;
  scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';
@@ -7666,7 +7666,7 @@ function paintGroupLine(state){
  Object.assign(dialogue,{newGroup:true,type:owner?'npc':'story',target:owner?{type:'npc',owner}:null,newSpeaker:groupNames[id]||BLOCK_CIVILIANS[id]?.[0]||id});
  setSpeechText(words);pop($('speech'));updateInteractionUI();
 }
-async function runGroupScene(lines,extras={},unfold=true,beforeDialogue=null,formation=null){
+async function runGroupScene(lines,extras={},unfold=true,beforeDialogue=null,formation=null,beforeLine=null){
  if(groupScene||blockBusy)return false;
  const area=locationId,epoch=sceneEpoch;
  blockBusy=true;resetInput();
@@ -7675,7 +7675,7 @@ async function runGroupScene(lines,extras={},unfold=true,beforeDialogue=null,for
   const fields=unfold?await Promise.all(groupIds.map(partyDialogueAssets)):[];
   if(area!==locationId||epoch!==sceneEpoch)return false;
   const origin={x:player.x,y:player.y};
-  state=groupScene={origin,actors:{},lines,extras,index:0,resolve:()=>{},epoch,area};
+  state=groupScene={origin,actors:{},lines,extras,index:0,resolve:()=>{},epoch,area,beforeLine};
   for(const [i,pack] of fields.entries()){
    const [dx,dy,d=player.direction]=(formation||[[-32,12],[29,17],[0,35]])[i];
    const destination={x:origin.x+dx/zoom,y:origin.y+dy/zoom};
@@ -7701,8 +7701,16 @@ advanceSpeech=function(){
  if(!dialogue?.newGroup||speechPageIndex+1<speechPages.length)return speechBeforeBlock();
  const state=groupScene;
  if(!state){closeDialogue(false);return;}
- if(++state.index<state.lines.length)paintGroupLine(state);
- else{closeDialogue(false);state.resolve(true);}
+ if(++state.index===state.lines.length){closeDialogue(false);state.resolve(true);return;}
+ if(!state.beforeLine||!state.lines[state.index][2]){paintGroupLine(state);return;}
+ blockBusy=true;
+ closeDialogue(false);
+ Promise.resolve().then(()=>state.beforeLine(state,state.lines[state.index][2])).then(ok=>{
+  if(groupScene!==state||state.epoch!==sceneEpoch)return;
+  blockBusy=false;
+  if(ok)paintGroupLine(state);
+  else state.resolve(false);
+ },error=>{console.error(error);state.resolve(false);});
 };
 async function talkBlock(id){
  const s=blockState(),actor=blockActors[id];
@@ -8276,6 +8284,38 @@ const GANGNAM_STREET='gangnam',GANGNAM_SHOP='gangnam-boutique';
 const GANGNAM_ASSETS='Gangnam/';
 const gangnamWater=GANGNAM_ASSETS+'acqua-fontana-gangnam.gif';
 const gangnamCurtain=GANGNAM_ASSETS+'file_0000000072c882098eb2990e33720e71.png';
+const BOUTIQUE_CLERK=GANGNAM_ASSETS+'commessa_gangnam_fermo_giu.png';
+const BOUTIQUE_SUIT='gangnam_office_suit';
+const BOUTIQUE_CHECKOUT={x:280,y:223};
+const BOUTIQUE_FITTING_DOOR={x:1320,y:310};
+const BOUTIQUE_FITTING_ROOM={x:1320,y:249};
+let boutiqueClerk=null,boutiqueCurtain=null,boutiqueCameraFocus=null;
+ITEM_CATALOG[BOUTIQUE_SUIT]={
+ name:'Office Suit',keyItem:true,description:'A dark jacket and trousers for Girl 1.'
+};
+bilingual('Office Suit','정장');
+bilingual('A dark jacket and trousers for Girl 1.','Girl 1을 위한 짙은색 재킷과 바지.');
+const BOUTIQUE_LINES=[
+ ['Shop Clerk','Good morning. Can I help you?','어서 오세요. 뭐 찾으세요?'],
+ ['seoyoon','I need a suit for an interview. A dark jacket and trousers.','면접에 입고 갈 정장이 필요해요. 짙은색 재킷이랑 바지요.'],
+ ['Shop Clerk','When’s the interview?','면접은 언제예요?'],
+ ['seoyoon','In half an hour.','30분 뒤요.'],
+ ['michael','Twenty minutes.','20분이야.'],
+ ['michael','Give or take.','뭐, 대충.'],
+ ['Shop Clerk','Then let me find you something to try on right away.','그럼 바로 입어 보실 만한 걸 드릴게요.'],
+ ['Shop Clerk','These should fit. The fitting room’s at the back on the right.','이게 맞으실 것 같아요. 탈의실은 오른쪽 안쪽이에요.'],
+ ['seoyoon','If they ask what my biggest weakness is, what do I tell them?','제일 큰 단점이 뭐냐고 물으면 뭐라고 하지?','try-on'],
+ ['riccardo','That you bring three people along to job interviews.','면접 볼 때 셋이나 데리고 간다고 해.','reply'],
+ ['seoyoon','Well? How does it look?','어때? 잘 어울려?','emerge'],
+ ['seon_jong','Looks good. Hold on, your collar’s folded under.','잘 어울려. 잠깐, 옷깃이 접혔어.'],
+ ['seoyoon','Thanks. I’ll take it. Can I keep it on?','고마워. 이걸로 할게요. 입고 가도 돼요?','return'],
+ ['Shop Clerk','Of course. I’ll take the tag off. Would you like a bag for the clothes you came in with?','그럼요. 택 떼 드릴게요. 입고 오신 옷은 봉투에 담아 드릴까요?'],
+ ['seoyoon','Yes, please.','네, 부탁드려요.'],
+ ['Shop Clerk','Good luck with the interview.','면접 잘 보세요!'],
+ ['seoyoon','Thanks.','감사합니다.']
+].map(([speaker,en,ko,action])=>{bilingual(en,ko);return [speaker,en,action];});
+bilingual('Welcome back.','다시 오셨네요.');
+const BOUTIQUE_AFTER_PURCHASE=[['Shop Clerk','Welcome back.']];
 const gangnamAreas={
  [GANGNAM_STREET]:{
   title:'Gangnam',file:'5d73bd55-b371-418b-9480-5232307c960b.png',
@@ -8310,7 +8350,7 @@ const gangnamAreas={
 };
 for(const [id,area] of Object.entries(gangnamAreas)){
  const src=GANGNAM_ASSETS+area.file;
- const overlays=area.layers?[gangnamWater]:[gangnamCurtain];
+ const overlays=area.layers?[gangnamWater]:[gangnamCurtain,BOUTIQUE_CLERK];
  MANGWON_AREAS[id]={title:area.title,src,ref:[1536,1024],width:1536,height:1024,overlays};
  registerEditableMap({
   id,map:src,width:1536,height:1024,version:'gangnam-v1',
@@ -8320,6 +8360,10 @@ for(const [id,area] of Object.entries(gangnamAreas)){
 
 const showBeforeGangnam=showLocation;
 showLocation=function(id){
+ boutiqueClerk?.actor.node.remove();
+ boutiqueClerk=null;
+ boutiqueCurtain=null;
+ boutiqueCameraFocus=null;
  dungeonLayer.querySelectorAll('.gangnam-water,.gangnam-curtain').forEach(node=>node.remove());
  showBeforeGangnam(id);
  if(!Object.hasOwn(gangnamAreas,id))return;
@@ -8339,9 +8383,100 @@ showLocation=function(id){
    backgroundRepeat:'no-repeat',pointerEvents:'none',zIndex:'28510'
   });
   dungeonLayer.append(curtain);
+  boutiqueCurtain=curtain;
+  void loadAsset(BOUTIQUE_CLERK).then(asset=>{
+   if(!asset||locationId!==GANGNAM_SHOP||boutiqueCurtain!==curtain)return;
+   boutiqueClerk=mangwonActor(asset,BOUTIQUE_CHECKOUT);
+   updateInteractionUI();
+  });
  }
  dungeonLayer.hidden=false;
 };
+
+function setBoutiqueCurtain(open){
+ if(boutiqueCurtain)boutiqueCurtain.style.backgroundPosition=open?'-253.4px -33.73px':'-32.71px -33.73px';
+}
+async function focusBoutique(point){
+ const from=boutiqueCameraFocus||player;
+ return mangwonTween(420,t=>{
+  boutiqueCameraFocus={x:from.x+(point.x-from.x)*smooth(t),y:from.y+(point.y-from.y)*smooth(t)};
+ });
+}
+function boutiquePath(actor,to){
+ const corners=[];
+ let previous=actor,direction=null;
+ for(const point of cinematicPath(actor,to)){
+  const next=facing(point.x-previous.x,point.y-previous.y);
+  if(direction&&next!==direction)corners.push(previous);
+  direction=next;
+  previous=point;
+ }
+ return [...corners,previous,to];
+}
+async function walkBoutiqueActor(actor,points){
+ for(const to of points){
+  const {x,y}=actor,dx=to.x-x,dy=to.y-y,distance=Math.hypot(dx,dy);
+  if(distance<.1)continue;
+  const d=facing(dx,dy);
+  const idle=actor.pack.idleAssets[d]||actor.pack.idleAssets.down;
+  const walk=actor.pack.walkAssets[d]||idle;
+  if(!await mangwonTween(distance*1000/260,t=>{
+   mangwonMoveActor(actor,t===1?idle:walk,x+dx*t,y+dy*t);
+   boutiqueCameraFocus=actor;
+  }))return false;
+ }
+ return true;
+}
+async function boutiqueBeat(state,action){
+ const girl=state.actors.seoyoon;
+ if(action==='try-on'){
+  if(!await focusBoutique(girl))return false;
+  if(!await walkBoutiqueActor(girl,boutiquePath(girl,BOUTIQUE_FITTING_DOOR)))return false;
+  drawReturnActor(girl,girl.pack.idleAssets.up);
+  setBoutiqueCurtain(true);
+  if(!await mangwonTween(230,()=>{}))return false;
+  if(!await walkBoutiqueActor(girl,[BOUTIQUE_FITTING_ROOM]))return false;
+  girl.actor.node.hidden=true;
+  setBoutiqueCurtain(false);
+ }else if(action==='reply'){
+  return focusBoutique(player);
+ }else if(action==='emerge'){
+  if(!await focusBoutique(BOUTIQUE_FITTING_DOOR))return false;
+  setBoutiqueCurtain(true);
+  if(!await mangwonTween(230,()=>{}))return false;
+  if(!await walkBoutiqueActor(girl,[BOUTIQUE_FITTING_DOOR]))return false;
+  setBoutiqueCurtain(false);
+ }else if(action==='return'){
+  if(!await walkBoutiqueActor(girl,boutiquePath(girl,girl.destination)))return false;
+  if(!await focusBoutique(player))return false;
+ }
+ return true;
+}
+function nearBoutiqueCheckout(){
+ return locationId===GANGNAM_SHOP&&boutiqueClerk&&player.x>=205&&player.x<=355&&player.y>=345&&player.y<=420;
+}
+async function talkBoutiqueClerk(){
+ if(!nearBoutiqueCheckout()||locked()||dialogue)return;
+ if(inventory[BOUTIQUE_SUIT]>0){
+  await runGroupScene(BOUTIQUE_AFTER_PURCHASE,{'Shop Clerk':boutiqueClerk},false);
+  return;
+ }
+ const epoch=sceneEpoch;
+ player.direction='up';
+ drawPlayer();
+ const formation=[[369,350],[204,432],[326,442]]
+  .map(([x,y])=>[(x-player.x)*zoom,(y-player.y)*zoom,'up']);
+ try{
+  if(await runGroupScene(BOUTIQUE_LINES,{'Shop Clerk':boutiqueClerk},true,null,formation,boutiqueBeat)&&sceneEpoch===epoch){
+   inventory[BOUTIQUE_SUIT]=1;
+  }
+ }finally{
+  boutiqueCameraFocus=null;
+  setBoutiqueCurtain(false);
+  updateCamera();
+  updateInteractionUI();
+ }
+}
 
 const gangnamDoors={
  [GANGNAM_STREET]:{
@@ -8365,7 +8500,10 @@ const uiBeforeGangnam=updateInteractionUI;
 updateInteractionUI=function(){
  uiBeforeGangnam();
  const door=gangnamDoors[locationId];
- if(!door||!ready||intro||locked()||dialogue||editor.open||!martNotice.hidden)return;
+ if(!door||!ready||intro||locked()||dialogue||editor.open||menuOpen||!martNotice.hidden)return;
+ if(nearBoutiqueCheckout()){
+  warehouseMarker('gangnam-clerk',{x:boutiqueClerk.x,y:headY(boutiqueClerk)},()=>void talkBoutiqueClerk(),'Talk','dots');
+ }
  if(Math.hypot(player.x-door.x,player.y-door.y)*zoom>72)return;
  warehouseMarker('gangnam-door-'+locationId,{x:door.x,y:door.y-35},()=>void changeSewerArea(door.to,door.spawn),door.label);
 };
