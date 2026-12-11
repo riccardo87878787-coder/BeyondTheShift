@@ -577,7 +577,7 @@ try{
 let baseMapZoom=CONFIG.zoom;
 const companyInteriorSizeIds=new Set(Array.from({length:19},(_,i)=>'company-test-'+(14+i)));
 const b3InteriorSizeIds=new Set(Array.from({length:7},(_,i)=>'company-test-'+(26+i)));
-const gangnamDefaultMapSizes={gangnam:200,'gangnam-boutique':50};
+const gangnamDefaultMapSizes={gangnam:200,'gangnam-boutique':38};
 const defaultMapSize=id=>gangnamDefaultMapSizes[id]??(b3InteriorSizeIds.has(id)?91:companyInteriorSizeIds.has(id)?50:100);
 // Old visual overrides are kept for previous builds; these rooms start at 50%.
 const mapSizeStorageId=id=>Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
