@@ -801,7 +801,7 @@ function updateTraffic(dt){
 function polygonPath(ctx,p){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();}
 function makeDepth(p,baseY){
  const xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys)),w=Math.ceil(Math.max(...xs))-x,h=Math.ceil(Math.max(...ys))-y;if(w<1||h<1)return;
- const shopMap=mapImage.style.imageRendering==='auto'&&isMartShop(locationId);
+ const shopMap=mapImage.style.imageRendering==='auto'&&(isMartShop(locationId)||locationId==='yeonnam'||locationId==='gangnam');
  const density=shopMap?Math.max(1,Math.min(3,window.devicePixelRatio||1)):1;
  const c=document.createElement("canvas");c.className="depth-piece";c.width=Math.ceil(w*density);c.height=Math.ceil(h*density);
  Object.assign(c.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px",zIndex:Math.round(baseY*100+30)});
@@ -1326,18 +1326,88 @@ const openBeforeInventory=openMenu;openMenu=function(scripted=false){openBeforeI
 $('menuOpen').onclick=()=>openMenu();$('menuClose').onclick=()=>closeMenu();
 
 
+// Geometry is authored on the original 1x painting. Only Yeonhui uses double world units.
+function districtWorld(district){
+ const scale=district==='hongdeon'?2:1;
+ const collisions=[],depth=[];
+ const poly=points=>points.map(([x,y])=>[x*scale,y*scale]);
+ function box(l,t,r,b){return poly(rect(l,t,r-l,b-t));}
+ function walls(rows){for(const row of rows)collisions.push(box(...row));}
+ function foreground(l,t,r,b,footHeight){
+  walls([[l,b-footHeight,r,b]]);
+  depth.push({polygon:box(l,t,r,b),baseY:b*scale});
+ }
+ function trees(points,w,h){
+  for(const [x,y] of points){
+   walls([[x-7,y-7,x+7,y+3]]);
+   depth.push({polygon:poly([[x-6,y],[x-6,y-h*.25],[x-w/2,y-h*.48],[x-w*.42,y-h*.83],[x,y-h],[x+w*.42,y-h*.83],[x+w/2,y-h*.48],[x+6,y-h*.25],[x+6,y]]),baseY:y*scale});
+  }
+ }
+ if(district==='hongdeon'){
+  walls([[0,0,1024,25],[0,25,35,178],[114,25,388,218],[5,194,234,349],[234,217,292,271],
+   [452,26,694,293],[730,28,899,256],[895,119,1024,269],
+   [0,373,303,410],[0,405,14,670],[0,630,180,670],[221,630,300,670],[289,405,303,670],
+   [124,448,220,481],[96,555,155,621],[25,483,72,511],[195,499,236,527],
+   [309,318,475,481],[300,477,446,667],[582,397,747,667],[845,466,1024,658],
+   [730,270,776,431],[834,412,1024,465],[1004,272,1024,463],[770,333,804,351],[816,316,871,348],[902,319,978,365],
+   [5,1107,434,1375],[555,1114,990,1360],[566,1360,701,1374],[832,1360,990,1374]]);
+  foreground(0,725,438,1052,289);
+  foreground(570,711,943,980,215);
+  foreground(556,983,705,1046,29);foreground(807,981,951,1046,29);
+  walls([[551,1046,706,1067],[810,1046,956,1067],[566,956,602,1000],[913,954,960,1003]]);
+  foreground(611,1380,771,1467,26);
+  trees([[56,1460],[359,1462],[960,1464],[270,355],[268,529],[54,456],[415,167],[637,383],[699,382]],68,88);
+  walls([[145,1444,203,1467],[261,1444,316,1467],[563,1442,608,1467],[824,1442,890,1467]]);
+  for(const [x,y] of [[451,998],[544,997],[560,662],[591,399],[434,249],[711,280],[177,608],[101,478]])foreground(x-5,y-87,x+5,y,9);
+  for(const [l,r] of [[8,434],[556,984]])depth.push({polygon:box(l,1114,r,1190),baseY:1190*scale});
+ }else if(district==='yeonnam'){
+  walls([[0,0,231,319],[227,0,268,207],[875,0,1101,316],[1157,0,1263,302],[1263,0,1332,245],[1332,0,1536,300],
+   [0,395,255,668],[0,592,106,724],[892,390,1092,674],[1164,411,1512,621],[1174,621,1281,650],[1358,621,1500,650],
+   [0,798,300,941],[888,798,1120,982],[1193,774,1493,932],
+   [15,975,71,1008],[239,975,297,1008],[1194,976,1252,1008],[1418,976,1470,1008]]);
+  for(const [l,t,r,b] of [[0,350,255,395],[900,371,1092,390],[1164,369,1512,411],[8,747,288,798],[898,719,1120,798],[1200,716,1480,774]])
+   depth.push({polygon:box(l,t,r,b),baseY:b});
+  // Keep both footbridges open, including their approaches.
+  for(const path of [[[648,0],[661,69],[701,100],[645,160],[671,208],[697,235],[657,310]],
+   [[673,350],[710,412],[715,450],[679,480],[688,520],[741,575],[705,628],[646,700],[697,783],[682,811]],
+   [[673,848],[724,908],[692,965],[673,1024]]]){
+   const bank=d=>path.map(([x,y])=>[x+d,y]);
+   collisions.push(poly([...bank(-19),...bank(19).reverse()]));
+  }
+  trees([[411,306],[466,158],[495,83],[815,291],[816,150],[407,540],[392,778],[842,535],[849,801],[480,1020],[844,949]],83,135);
+  for(const [x,y] of [[738,155],[791,308],[767,545],[731,726],[801,903]])foreground(x-5,y-68,x+5,y,8);
+  walls([[784,200,823,264],[791,453,830,511],[776,700,808,758],[834,859,873,909]]);
+ }else{
+  walls([[56,0,260,41],[307,0,520,41],[560,0,770,41],[812,0,969,41],[1410,0,1536,41],
+   [50,147,254,438],[305,145,511,453],[576,142,968,292],[1026,0,1370,442],[1412,146,1518,440],
+   [1026,439,1096,501],[1296,439,1374,501],[563,182,589,418],[943,179,975,418],
+   [36,781,258,956],[312,780,518,954],[664,781,994,950],[1042,785,1501,958],
+   [902,899,994,958],[669,934,742,955],[818,934,889,955]]);
+  foreground(40,450,231,581,105);
+  for(const [l,r] of [[36,258],[312,518],[664,994],[1042,1501]])depth.push({polygon:box(l,747,r,785),baseY:785});
+  for(const [l,r] of [[60,236],[327,495],[590,951],[1040,1344],[1434,1536]])foreground(l,640,r,661,14);
+  const ellipse=(x,y,w,h)=>poly(Array.from({length:20},(_,i)=>[x+Math.cos(i*Math.PI/10)*w,y+Math.sin(i*Math.PI/10)*h]));
+  collisions.push(ellipse(766,462,124,46));
+  depth.push({polygon:poly([[645,465],[653,434],[690,420],[685,352],[722,309],[793,296],[829,347],[851,381],[841,415],[888,449],[875,492],[764,510],[658,486]]),baseY:471});
+  for(const x of [595,938])foreground(x-10,470,x+10,514,20);
+  for(const [l,r] of [[40,123],[187,255],[324,389],[452,511],[667,769],[831,911],[1101,1187],[1340,1455]])foreground(l,991,r,1016,13);
+  for(const y of [590,741])trees([84,216,348,480,630,778,921,1080,1192,1320,1483].map(x=>[x,y]),49,65);
+  for(const x of [575,964,309,512,1419,1516])foreground(x-4,448,x+4,513,8);
+ }
+ return {collisions,depth};
+}
+
 /* HONGDEON · MAPPA UNICA, COLLISIONI E PROFONDITÀ */
-const HONGDEON={map:'Map/hongdeon_hd.jpg',width:2048,height:3072,playerHeight:CONFIG.spriteHeight*1.5625,zoom:CONFIG.zoom,playZoom:CONFIG.minZoom/1.25,start:{x:900,y:2800}};
+const HONGDEON={map:'Newmap/972a8030-0d2d-47d1-91ab-1bfc8d52fa67.png',width:2048,height:3072,playerHeight:CONFIG.spriteHeight*1.5625,zoom:CONFIG.zoom,playZoom:CONFIG.minZoom/1.25,start:{x:982,y:2840}};
 const HONGDEON_PLAYER_HEIGHT=HONGDEON.playerHeight*1.25;
 const PLAYER_WALK_SCREEN_SPEED=CONFIG.speed*HONGDEON.playZoom;
-const HONG_WORLD_VERSION='hongdeon-courtyard-map-2026-11-08-v2',HONG_WORLD_KEY='hongdeon-courtyard-collisions-depth';
+const HONG_WORLD_VERSION='yeonhui-newmap-v1',HONG_WORLD_KEY='hongdeon-courtyard-collisions-depth';
 const hongPoly=p=>p.map(([x,y])=>[x*2,y*2]);
 const hongRect=(x,y,w,h)=>hongPoly(rect(x,y,w,h));
-// Coordinate esportate e confermate dal giocatore.
-let hongWorld={"collisions":[[[34,448],[474,448],[474,584],[34,584]],[[270,384],[474,384],[474,616],[270,616]],[[480,448],[836,448],[836,524],[480,524]],[[918,398],[1360,398],[1360,568],[918,568]],[[1466,392],[1888,392],[1888,528],[1466,528]],[[638,774],[994,774],[994,876],[638,876]],[[1172,834],[1416,834],[1416,950],[1172,950]],[[1694,1100],[2008,1100],[2008,1242],[1694,1242]],[[654,1158],[928,1158],[928,1316],[654,1316]],[[1142,1150],[1548,1150],[1548,1318],[1142,1318]],[[18,1638],[308,1638],[308,1846],[18,1846]],[[432,1768],[860,1768],[860,1956],[432,1956]],[[1116,1750],[1610,1750],[1610,1914],[1116,1914]],[[1806,1732],[2022,1732],[2022,1984],[1806,1984]],[[328,2396],[822,2396],[822,2616],[328,2616]],[[1124,2420],[1684,2420],[1684,2628],[1124,2628]],[[1806,2422],[2026,2422],[2026,2620],[1806,2620]],[[0,0],[2048,0],[2048,46],[0,46]],[[0,0],[10,0],[10,3072],[0,3072]],[[2038,0],[2048,0],[2048,3072],[2038,3072]],[[0,3062],[2048,3062],[2048,3072],[0,3072]],[[0,628],[158,628],[158,688],[0,688]],[[232,628],[474,628],[474,688],[232,688]],[[0,1266],[284,1266],[284,1332],[0,1332]],[[372,1266],[526,1266],[526,1332],[372,1332]],[[0,818],[16,818],[16,1266],[0,1266]],[[510,886],[528,886],[528,1266],[510,1266]],[[1490,550],[2036,550],[2036,566],[1490,566]],[[2022,560],[2040,560],[2040,840],[2022,840]],[[1630,832],[2036,832],[2036,894],[1630,894]],[[1496,580],[1516,580],[1516,828],[1496,828]],[[1514,832],[1554,832],[1554,888],[1514,888]],[[12,2066],[224,2066],[224,2096],[12,2096]],[[162,1838],[232,1838],[232,2068],[162,2068]],[[278,2034],[786,2034],[786,2070],[278,2070]],[[16,2594],[318,2594],[318,2626],[16,2626]],[[324,2600],[530,2600],[530,2626],[324,2626]],[[590,2600],[828,2600],[828,2626],[590,2626]],[[113,2838],[181,2837],[179,2884],[109,2887]],[[659,2838],[727,2837],[729,2886],[659,2888]],[[1890,2830],[1922,2830],[1922,2874],[1890,2874]],[[96,1190],[124,1190],[124,1240],[96,1240]],[[76,922],[104,922],[104,978],[76,978]],[[594,1270],[614,1270],[614,1316],[594,1316]],[[1102,1268],[1124,1268],[1124,1316],[1102,1316]],[[266,2022],[284,2022],[284,2078],[266,2078]],[[40,2030],[60,2030],[60,2080],[40,2080]],[[798,292],[818,292],[818,344],[798,344]],[[670,194],[690,194],[690,244],[670,244]],[[862,476],[872,476],[872,492],[862,492]],[[1416,544],[1426,544],[1426,560],[1416,560]],[[1444,1018],[1454,1018],[1454,1034],[1444,1034]],[[552,1300],[562,1300],[562,1316],[552,1316]],[[1672,1300],[1682,1300],[1682,1316],[1672,1316]],[[360,1548],[370,1548],[370,1564],[360,1564]],[[1752,1782],[1762,1782],[1762,1798],[1752,1798]],[[118,2554],[128,2554],[128,2570],[118,2570]],[[298,2866],[308,2866],[308,2882],[298,2882]],[[1482,2866],[1492,2866],[1492,2882],[1482,2882]],[[198,942],[208,942],[208,958],[198,958]],[[280,1216],[290,1216],[290,1232],[280,1232]],[[1104,2816],[1122,2816],[1122,2838],[1104,2838]],[[1372,2816],[1390,2816],[1390,2838],[1372,2838]],[[1162,2802],[1298,2802],[1298,2838],[1162,2838]],[[1312,2760],[1380,2760],[1380,2830],[1312,2830]],[[170,1180],[258,1180],[258,1198],[170,1198]],[[346,994],[398,994],[398,1010],[346,1010]],[[56,974],[126,974],[126,992],[56,992]],[[176,914],[192,914],[192,942],[176,942]],[[346,914],[362,914],[362,942],[346,942]],[[1054,2028],[1132,2028],[1132,2052],[1054,2052]],[[1550,2027],[1634,2027],[1634,2052],[1550,2052]],[[1058,1901],[1114,1901],[1114,1942],[1058,1942]],[[1570,1901],[1626,1901],[1626,1942],[1570,1942]],[[1126,1984],[1250,1984],[1250,2018],[1126,2018]],[[1436,1984],[1566,1984],[1566,2018],[1436,2018]],[[528,2842],[638,2842],[638,2874],[528,2874]],[[1018,2837],[1094,2837],[1094,2870],[1018,2870]],[[1520,2842],[1628,2842],[1628,2874],[1520,2874]],[[1654,636.8],[1764,636.8],[1764,676],[1654,676]],[[1780,700],[1956,700],[1956,780],[1780,780]],[[1836,772.4],[1940,772.4],[1940,798],[1836,798]],[[1600,746.4],[1718,746.4],[1718,784],[1600,784]]],"depth":[{"name":"Case nord-ovest","baseY":582,"polygon":[[34,390],[264,390],[264,284],[302,200],[462,194],[490,130],[676,130],[676,446],[832,446],[832,526],[480,526],[480,624],[240,624],[240,582],[34,582]]},{"name":"Casa nord centrale","baseY":570,"polygon":[[918,120],[1360,120],[1360,570],[918,570]]},{"name":"Case nord-est","baseY":528,"polygon":[[1466,210],[1570,210],[1570,148],[1888,148],[1888,528],[1466,528]]},{"name":"Casa isolato alto","baseY":876,"polygon":[[624,652],[856,652],[856,622],[956,622],[990,714],[990,876],[624,876]]},{"name":"Casa sopra lavanderia","baseY":950,"polygon":[[1172,678],[1220,658],[1370,658],[1416,708],[1416,950],[1172,950]]},{"name":"Casa destra parco","baseY":1244,"polygon":[[1684,954],[1746,898],[1862,898],[2008,970],[2008,1244],[1684,1244]]},{"name":"Panetteria","baseY":1318,"polygon":[[656,978],[852,978],[852,956],[928,956],[928,1318],[656,1318]]},{"name":"Lavanderia","baseY":1320,"polygon":[[1140,980],[1444,980],[1444,1030],[1544,1082],[1544,1320],[1140,1320]]},{"name":"Palazzo bordo sinistro","baseY":1846,"polygon":[[16,1422],[308,1422],[308,1846],[16,1846]]},{"name":"Casa centro sinistra","baseY":1956,"polygon":[[440,1588],[502,1498],[798,1498],[860,1564],[860,1956],[394,1956],[394,1782],[440,1782]]},{"name":"Ristorante Cucchiaio","baseY":1922,"polygon":[[1110,1572],[1162,1500],[1216,1464],[1496,1464],[1558,1502],[1616,1570],[1616,1922],[1110,1922]]},{"name":"Casa destra centrale","baseY":1988,"polygon":[[1804,1502],[1884,1436],[1994,1436],[2022,1488],[2022,1988],[1804,1988]]},{"name":"Casa sud-ovest","baseY":2620,"polygon":[[320,2222],[402,2142],[720,2142],[822,2210],[822,2620],[320,2620]]},{"name":"MART","baseY":2630,"polygon":[[1120,2188],[1216,2188],[1216,2146],[1594,2146],[1688,2226],[1688,2630],[1120,2630]]},{"name":"Casa sud-est","baseY":2622,"polygon":[[1804,2208],[1878,2134],[1986,2134],[2026,2190],[2026,2622],[1804,2622]]},{"name":"Albero fermata sinistra","baseY":2872,"polygon":[[107,2678],[183,2678],[240,2747.3],[215.3,2800.76],[164,2814.62],[165.89999999999998,2872],[126,2872],[126,2814.62],[74.7,2796.8],[50,2741.36]]},{"name":"Albero fermata destra","baseY":2874,"polygon":[[1868.8,2672],[1947.2,2672],[2006,2744.8],[1980.52,2800.96],[1927.6,2815.52],[1929.56,2874],[1888.4,2874],[1888.4,2815.52],[1835.48,2796.8],[1810,2738.56]]},{"name":"Albero parco ingresso","baseY":1240,"polygon":[[75.8,1014],[142.2,1014],[192,1094.5],[170.42,1156.6],[125.6,1172.7],[127.25999999999999,1240],[92.4,1240],[92.4,1172.7],[47.58,1152],[26,1087.6]]},{"name":"Albero parco alto","baseY":978,"polygon":[[59.6,750],[120.39999999999999,750],[166,831.9],[146.24,895.08],[105.2,911.46],[106.72,978],[74.80000000000001,978],[74.80000000000001,911.46],[33.760000000000005,890.4],[14,824.88]]},{"name":"Albero davanti Bakery","baseY":1316,"polygon":[[583,1136],[627,1136],[660,1198.3],[645.7,1246.36],[616,1258.82],[617.1,1316],[594,1316],[594,1258.82],[564.3,1242.8],[550,1192.96]]},{"name":"Albero davanti Laundry","baseY":1316,"polygon":[[1091.8,1134],[1142.2,1134],[1180,1197.7],[1163.62,1246.84],[1129.6,1259.58],[1130.86,1316],[1104.4,1316],[1104.4,1259.58],[1070.38,1243.2],[1054,1192.24]]},{"name":"Albero tra case sinistra","baseY":2078,"polygon":[[253.4,1858],[292.6,1858],[322,1937.1],[309.26,1998.12],[282.8,2013.94],[283.78,2078],[263.2,2078],[263.2,2013.94],[236.74,1993.6],[224,1930.32]]},{"name":"Albero fioriera sud sinistra","baseY":2080,"polygon":[[31.4,1836],[70.6,1836],[100,1922.8],[87.26,1989.76],[60.8,2007.12],[61.78,2080],[41.2,2080],[41.2,2007.12],[14.74,1984.8],[2,1915.36]]},{"name":"Albero nord centrale","baseY":344,"polygon":[[781.2,130],[830.8,130],[868,207.7],[851.88,267.64],[818.4,283.17999999999995],[819.64,344],[793.6,344],[793.6,283.17999999999995],[760.12,263.2],[744,201.04000000000002]]},{"name":"Albero nord piazza","baseY":244,"polygon":[[659,38],[703,38],[736,111.5],[721.7,168.2],[692,182.89999999999998],[693.1,244],[670,244],[670,182.89999999999998],[640.3,164],[626,105.2]]},{"name":"Lampione alto sinistro","baseY":492,"polygon":[[860,326],[874,326],[878,346],[870,366],[870,482],[876,492],[858,492],[864,482],[864,366],[856,346]]},{"name":"Lampione alto destro","baseY":560,"polygon":[[1414,394],[1428,394],[1432,414],[1424,434],[1424,550],[1430,560],[1412,560],[1418,550],[1418,434],[1410,414]]},{"name":"Lampione curva est","baseY":1034,"polygon":[[1442,874],[1456,874],[1460,894],[1452,914],[1452,1024],[1458,1034],[1440,1034],[1446,1024],[1446,914],[1438,894]]},{"name":"Lampione Bakery","baseY":1316,"polygon":[[550,1120],[564,1120],[568,1140],[560,1160],[560,1306],[566,1316],[548,1316],[554,1306],[554,1160],[546,1140]]},{"name":"Lampione Laundry","baseY":1316,"polygon":[[1670,1116],[1684,1116],[1688,1136],[1680,1156],[1680,1306],[1686,1316],[1668,1316],[1674,1306],[1674,1156],[1666,1136]]},{"name":"Lampione incrocio sinistro","baseY":1564,"polygon":[[358,1396],[372,1396],[376,1416],[368,1436],[368,1554],[374,1564],[356,1564],[362,1554],[362,1436],[354,1416]]},{"name":"Lampione Cucchiaio est","baseY":1798,"polygon":[[1750,1600],[1764,1600],[1768,1620],[1760,1640],[1760,1788],[1766,1798],[1748,1798],[1754,1788],[1754,1640],[1746,1620]]},{"name":"Lampione sud-ovest","baseY":2570,"polygon":[[116,2360],[130,2360],[134,2380],[126,2400],[126,2560],[132,2570],[114,2570],[120,2560],[120,2400],[112,2380]]},{"name":"Lampione fermata sinistro","baseY":2882,"polygon":[[296,2688],[310,2688],[314,2708],[306,2728],[306,2872],[312,2882],[294,2882],[300,2872],[300,2728],[292,2708]]},{"name":"Lampione fermata destro","baseY":2882,"polygon":[[1480,2684],[1494,2684],[1498,2704],[1490,2724],[1490,2872],[1496,2882],[1478,2882],[1484,2872],[1484,2724],[1476,2704]]},{"name":"Lampione parco nord","baseY":958,"polygon":[[196,868],[210,868],[214,888],[206,908],[206,948],[212,958],[194,958],[200,948],[200,908],[192,888]]},{"name":"Lampione parco sud","baseY":1232,"polygon":[[278,1110],[292,1110],[296,1130],[288,1150],[288,1222],[294,1232],[276,1232],[282,1222],[282,1150],[274,1130]]},{"name":"Pensilina fermata","baseY":2834,"polygon":[[1100,2682],[1384,2682],[1404,2722],[1392,2734],[1392,2834],[1372,2834],[1372,2734],[1122,2734],[1122,2834],[1104,2834],[1104,2734],[1090,2728]]},{"name":"Panchina parco ingresso","baseY":1198,"polygon":[[164,1146],[262,1146],[262,1198],[164,1198]]},{"name":"Panchina parco curva","baseY":1012,"polygon":[[346,968],[408,996],[398,1016],[338,994]]},{"name":"Panchina parco sinistra","baseY":994,"polygon":[[52,946],[134,966],[124,994],[46,972]]},{"name":"Pergolato","baseY":940,"polygon":[[154,842],[228,782],[350,802],[390,852],[360,862],[360,942],[348,942],[348,862],[190,854],[190,940],[176,940],[176,854]]},{"name":"Fioriera o tavolino","baseY":2052,"polygon":[[1054,2004],[1132,2004],[1132,2052],[1054,2052]]},{"name":"Fioriera o tavolino","baseY":2052,"polygon":[[1550,2002],[1634,2002],[1634,2052],[1550,2052]]},{"name":"Fioriera o tavolino","baseY":1942,"polygon":[[1058,1860],[1114,1860],[1114,1942],[1058,1942]]},{"name":"Fioriera o tavolino","baseY":1942,"polygon":[[1570,1860],[1626,1860],[1626,1942],[1570,1942]]},{"name":"Fioriera o tavolino","baseY":2018,"polygon":[[1126,1950],[1250,1950],[1250,2018],[1126,2018]]},{"name":"Fioriera o tavolino","baseY":2018,"polygon":[[1436,1950],[1566,1950],[1566,2018],[1436,2018]]},{"name":"Fioriera o tavolino","baseY":2874,"polygon":[[528,2810],[638,2810],[638,2874],[528,2874]]},{"name":"Fioriera o tavolino","baseY":2870,"polygon":[[1018,2804],[1094,2804],[1094,2870],[1018,2870]]},{"name":"Fioriera o tavolino","baseY":2874,"polygon":[[1520,2810],[1628,2810],[1628,2874],[1520,2874]]},{"name":"Gioco parco","baseY":676,"polygon":[[1642,578],[1776,578],[1776,676],[1642,676]]},{"name":"Gioco parco","baseY":780,"polygon":[[1768,580],[1968,580],[1968,780],[1768,780]]},{"name":"Gioco parco","baseY":798,"polygon":[[1824,734],[1952,734],[1952,798],[1824,798]]},{"name":"Gioco parco","baseY":784,"polygon":[[1588,690],[1730,690],[1730,784],[1588,784]]},{"name":"Oggetto 56","baseY":2842,"polygon":[[686,2839],[687,2811],[676,2789],[668,2789],[662,2790],[654,2786],[656,2781],[647,2783],[639,2783],[638,2778],[648,2771],[653,2760],[649,2762],[643,2766],[639,2767],[636,2768],[631,2769],[623,2764],[622,2758],[617,2757],[612,2752],[614,2748],[622,2748],[628,2748],[619,2742],[615,2735],[619,2734],[622,2729],[627,2733],[635,2732],[633,2726],[627,2718],[634,2712],[636,2719],[640,2721],[642,2714],[647,2714],[648,2720],[652,2720],[655,2714],[661,2714],[659,2719],[663,2715],[667,2709],[663,2705],[658,2705],[656,2700],[651,2698],[646,2698],[642,2696],[648,2689],[651,2692],[656,2690],[662,2690],[663,2687],[659,2685],[653,2681],[657,2678],[662,2675],[665,2678],[671,2680],[676,2679],[679,2675],[676,2673],[676,2670],[681,2670],[685,2672],[683,2668],[685,2663],[689,2665],[689,2662],[687,2659],[690,2658],[694,2660],[693,2664],[698,2662],[699,2665],[702,2667],[705,2668],[704,2672],[701,2675],[701,2678],[701,2682],[706,2681],[711,2680],[713,2677],[717,2675],[720,2673],[723,2672],[724,2674],[727,2677],[729,2681],[724,2682],[725,2687],[721,2690],[717,2691],[713,2693],[710,2695],[711,2701],[714,2702],[717,2705],[721,2701],[725,2701],[727,2707],[732,2706],[735,2703],[734,2699],[737,2697],[741,2701],[739,2704],[744,2702],[749,2698],[753,2700],[751,2704],[751,2708],[757,2709],[756,2712],[751,2714],[752,2717],[751,2722],[746,2721],[745,2723],[743,2726],[741,2729],[738,2736],[736,2738],[737,2743],[742,2739],[746,2740],[749,2742],[754,2740],[758,2741],[763,2737],[766,2741],[764,2745],[766,2749],[767,2757],[767,2763],[767,2769],[765,2773],[760,2770],[760,2776],[752,2778],[747,2782],[746,2785],[744,2790],[739,2789],[736,2793],[734,2796],[727,2784],[723,2785],[722,2788],[726,2789],[726,2793],[724,2795],[715,2795],[712,2789],[709,2793],[706,2799],[703,2804],[700,2810],[700,2816],[700,2824],[700,2834],[701,2842]]}]};
+let hongWorld=districtWorld('hongdeon');
 try{const saved=JSON.parse(localStorage.getItem(HONG_WORLD_KEY));if(saved?.version===HONG_WORLD_VERSION&&validWorld(saved.world))hongWorld=saved.world;}catch(_){}
 let hongMapPromise=null,hongMapImage=null,hongTravelError='';
-function loadHongdeonMap(){if(!hongMapPromise)hongMapPromise=new Promise((resolve,reject)=>{const im=new Image();im.decoding='async';im.onload=()=>{hongMapImage=im;resolve(im);};im.onerror=()=>{hongMapPromise=null;reject(Error('Impossibile caricare '+HONGDEON.map));};im.src=HONGDEON.map+'?v=20261108-courtyard';});return hongMapPromise;}
+function loadHongdeonMap(){if(!hongMapPromise)hongMapPromise=new Promise((resolve,reject)=>{const im=new Image();im.decoding='async';im.onload=()=>{hongMapImage=im;resolve(im);};im.onerror=()=>{hongMapPromise=null;reject(Error('Impossibile caricare '+HONGDEON.map));};im.src=HONGDEON.map+'?v=newmap-v1';});return hongMapPromise;}
 const showBeforeHongdeon=showLocation;
 showLocation=function(id){
  if(locationId==='hongdeon')hongWorld=world;
@@ -1349,7 +1419,7 @@ showLocation=function(id){
  locationId='hongdeon';world=hongWorld;npcs.splice(0);player.actor.height=HONGDEON.playerHeight;player.actor.active=null;
  clearMarkers();for(const b of markerNodes.values())b.remove();markerNodes.clear();doorButton.hidden=true;
  for(const v of vehicles)v.actor.node.hidden=true;$('trainWindow').hidden=true;depthNodes.forEach(n=>n.remove());depthNodes=[];
- mapImage.onload=()=>{if(locationId==='hongdeon')rebuildDepth();};mapImage.src=hongMapImage?.src||HONGDEON.map+'?v=20261108-courtyard';rebuildDepth();$('objective').textContent='Find Cucchiaio';
+ mapImage.onload=()=>{if(locationId==='hongdeon')rebuildDepth();};mapImage.src=hongMapImage?.src||HONGDEON.map+'?v=newmap-v1';rebuildDepth();$('objective').textContent='Find Cucchiaio';
 };
 const targetsBeforeHongdeon=allTargets;allTargets=function(){return locationId==='hongdeon'?[]:targetsBeforeHongdeon();};
 function clearHongDepth(){
@@ -1499,8 +1569,8 @@ const saveBeforeCucchiaio=saveWorld;saveWorld=function(){if(!isInterior(location
 const targetsBeforeCucchiaio=allTargets;allTargets=function(){return isInterior(locationId)?[]:targetsBeforeCucchiaio();};
 const statusBeforeCucchiaio=updateStatus;updateStatus=function(){if(isInterior(locationId)){$('status').textContent=CUCCHIAIO[locationId].name;return;}statusBeforeCucchiaio();};
 const PORTALS=[
- {from:'hongdeon',to:'restaurant',x:1360,y:1950,r:110,label:'Enter Cucchiaio',spawn:{x:510,y:1210},direction:'up'},
- {from:'restaurant',to:'hongdeon',x:510,y:1240,r:65,label:'Exit Cucchiaio',spawn:{x:1360,y:1950},direction:'down'},
+ {from:'hongdeon',to:'restaurant',x:1510,y:2012,r:110,label:'Enter Cucchiaio',spawn:{x:510,y:1210},direction:'up'},
+ {from:'restaurant',to:'hongdeon',x:510,y:1240,r:65,label:'Exit Cucchiaio',spawn:{x:1510,y:2012},direction:'down'},
  {from:'restaurant',to:'quarters',x:909,y:705,r:64,label:'Go upstairs',spawn:{x:909,y:720},direction:'down'},
  {from:'quarters',to:'restaurant',x:909,y:705,r:64,label:'Go downstairs',spawn:{x:909,y:730},direction:'down'}
 ];
@@ -2078,7 +2148,7 @@ function paintStoryNight(){
  const active=storyNight&&locationId==='hongdeon';scene.classList.toggle('story-night',active);storyNightLighting.hidden=!active;
  if(!active)return;const width=Math.max(1,Math.round(viewWidth)),height=Math.max(1,Math.round(viewHeight));if(storyNightLighting.width!==width||storyNightLighting.height!==height){storyNightLighting.width=width;storyNightLighting.height=height;}
  const ctx=storyNightLighting.getContext('2d');ctx.clearRect(0,0,width,height);
- const lamps=[[1760,1620],[557,1140],[1680,1136],[365,1416],[305,2708],[1490,2704],[867,346],[1420,414],[1450,894]];
+ const lamps=[[900,1834],[1088,1834],[1120,1180],[1180,668],[870,342],[1422,396],[354,1094],[202,866]];
  for(const [x,y] of lamps){const p=screenPosition({x,y}),r=90*zoom;if(p.x< -r||p.x>width+r||p.y< -r||p.y>height+r)continue;const g=ctx.createRadialGradient(p.x,p.y,1,p.x,p.y,r);g.addColorStop(0,'rgba(255,189,72,.55)');g.addColorStop(.2,'rgba(255,160,45,.24)');g.addColorStop(1,'rgba(255,140,20,0)');ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,r*2,r*2);}
 }
 function storyLines(){return dialogue?.dinnerStory?.kind==='post-service'?POST_SERVICE_LINES:HUNGRY_LINES;}
@@ -2115,14 +2185,19 @@ function hungrySpriteHalfWidth(asset=hungryWalkAsset){return asset?HONGDEON.play
 function hungryRouteClear(spawn,asset=hungryWalkAsset){
  const radius=10,half=hungrySpriteHalfWidth(asset);
  // Anche il bordo destro dello sprite deve restare fuori dall'inquadratura.
- if(spawn.x<radius||spawn.x+half>=camera.x-12||spawn.x>=player.x-100||Math.abs(spawn.y-player.y)>.5)return false;
- for(let x=spawn.x;x<player.x-25;x+=8){if(!staticFree(x,spawn.y,radius))return false;if(npcs.some(n=>n!==storyEnemy&&Math.hypot(x-n.x,spawn.y-n.y)<radius+(n.radius||9)))return false;}
+ if(spawn.x+half>=camera.x-12||spawn.x>=player.x-100||Math.abs(spawn.y-player.y)>.5)return false;
+ for(let x=Math.max(radius,spawn.x);x<player.x-25;x+=8){if(!staticFree(x,spawn.y,radius))return false;if(npcs.some(n=>n!==storyEnemy&&Math.hypot(x-n.x,spawn.y-n.y)<radius+(n.radius||9)))return false;}
  return true;
 }
 function findHungrySpawn(){
  const rightmost=Math.floor(camera.x-hungrySpriteHalfWidth()-24);
  for(let x=rightmost;x>=Math.max(10,rightmost-120);x-=12){const spawn={x,y:player.y};if(hungryRouteClear(spawn))return spawn;}
- // Si lascia il controllo al giocatore finché trova un corridoio adatto.
+ // Wide screens can show the entire street. Walk in from the left edge
+ // only where the path from the boundary to the player is unobstructed.
+ if(rightmost<10){
+  const entrance={x:Math.min(-12,rightmost),y:player.y};
+  if(hungryRouteClear(entrance))return entrance;
+ }
  return null;
 }
 async function startHungryEncounter(candidate=null){
@@ -2342,8 +2417,8 @@ function openProgressionPage(view){if(autoMenu)return;progressionView=view;reset
 $('progressionBack').onclick=()=>{progressionPage.hidden=true;$('menuNav').querySelector('[data-menu-index="'+(progressionView==='skills'?1:3)+'"]')?.focus();};
 const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=!(nearMartSavePoint()||atSewerSavePoint());save.onclick=()=>{if(autoMenu||save.disabled||!(nearMartSavePoint()||atSewerSavePoint()))return;save.textContent=tr(saveRpgGame()?'Saved':'Save failed');};}if(!progressionPage.hidden)renderProgressionPage();};
 const closeBeforeProgression=closeMenu;closeMenu=function(){if(!autoMenu)progressionPage.hidden=true;closeBeforeProgression();};
-function saveRpgGame(){if(!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
-function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
+function saveRpgGame(){if(!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
+function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
 const beginBeforeProgression=beginIntro;beginIntro=function(){progressionPage.hidden=true;for(const id of ['seon_jong','michael']){partyMembers[id].joined=false;const slot=partySlots.indexOf(id);if(slot>=0)partySlots[slot]=null;}beginBeforeProgression();resetProgression();equipSeoyoonStarter();renderMenu();};
 resetProgression();equipSeoyoonStarter();
 battleStats=function(){return totalStats('riccardo');};
@@ -2482,14 +2557,19 @@ async function resumeNightGame(beforeRestore=null){
   inventory={};for(const [id,n] of Object.entries(data.inventory||{}))if(ITEM_CATALOG[id]&&Number.isFinite(n))inventory[id]=clamp(Math.trunc(n),0,999);won=clamp(Math.trunc(data.won)||0,0,LIMITS.won);language=data.language==='ko'?'ko':'en';jobAssigned=!!data.jobAssigned;languageUnlocked=jobAssigned;menuUnlocked=!!data.menuUnlocked;
   nightState={...data.story,phase:data.story.phase==='after-battle-dialogue'?'return-inside':data.story.phase,firstVictoryReward:!!data.story.firstVictoryReward};storyPhase=nightState.phase==='before-victory'?'before-service':'complete';storyNight=!['before-victory','morning','morning-complete'].includes(nightState.phase);storyCamera=null;storyEncounter=null;setStoryBusy(false);workUniformEnabled=!!data.workUniformEnabled;
   if(data.dungeon||isMartRoom(data.location))dungeonState=restoreMartProgress(data.dungeon);showLocation(data.location);const savedPosition=data.location==='mart-shop'?legacyMartShopPosition(data.player):{
-   x:Number(data.player?.x)||CUCCHIAIO[data.location]?.start.x||1360,
-   y:Number(data.player?.y)||CUCCHIAIO[data.location]?.start.y||1950
+   x:Number(data.player?.x)||CUCCHIAIO[data.location]?.start.x||1510,
+   y:Number(data.player?.y)||CUCCHIAIO[data.location]?.start.y||2012
   };
+  if(!data.districtLayout){
+   if(data.location==='hongdeon')Object.assign(savedPosition,HONGDEON.start);
+   if(data.location==='yeonnam')Object.assign(savedPosition,YEONNAM.spawn);
+   if(data.location==='gangnam')Object.assign(savedPosition,{x:578,y:960});
+  }
   if(data.location==='sewer-g'){
    const ratio=sewerScale('g')/(data.sewerMapScale||6);
    savedPosition.x*=ratio;savedPosition.y*=ratio;
   }
-  if(isMangwonArea(data.location)){const a=MANGWON_AREAS[data.location],[w,h]=data.mangwonMapSize||MANGWON_PREVIOUS_SIZE[data.location];savedPosition.x*=a.width/w;savedPosition.y*=a.height/h;}
+  if(isMangwonArea(data.location)){const a=MANGWON_AREAS[data.location],[w,h]=data.mangwonMapSize||MANGWON_PREVIOUS_SIZE[data.location]||[a.width,a.height];savedPosition.x*=a.width/w;savedPosition.y*=a.height/h;}
   Object.assign(player,savedPosition,{direction:Object.hasOwn(VECTORS,data.player?.direction)?data.player.direction:'down',moving:false});if(!nearestFree(player)&&isMartRoom(data.location))Object.assign(player,martRoomEntry(data.location));if(isSewerRoom(data.location)||isMangwonArea(data.location))resetSewerEncounters();updateCamera();drawPlayer();syncNightSeoyoon();renderMenu();refreshNightObjective();bedDismissed=nearFirstBed();if(nightState.phase==='morning')void startMorningScene();
   if(!await nightWait(50,epoch))return false;fade.style.transition='opacity 650ms linear';fade.classList.remove('black');if(!await nightWait(700,epoch))return false;fade.style.transition='';fade.style.zIndex='';nightTransition=false;updateInteractionUI();return true;
  }catch(e){if(epoch===nightEpoch){nightTransition=false;fade.classList.remove('black');fade.style.transition='';fade.style.zIndex='';notice('Unable to resume: '+e.message);}return false;}
@@ -2787,12 +2867,12 @@ const originalRetryBattle=$('battleRetry').onclick;$('battleRetry').onclick=()=>
 window.TaraiPartyBattle={start:startRescueBattle,getState:()=>partyBattle?{phase:firstBattlePhase,current:partyBattle.current,queue:[...partyBattle.queue],fighters:firstBattleFighters.map(f=>({id:f.id,kind:f.kind,hp:f.hp(),home:f.home,guard:f.guard})),rewarded:partyBattle.rewarded}:null};
 
 /* Morning Hongdeon: four fleeing civilians, reveal camera, rescue and MART lead. */
-const CHAOS={map:'Map/bca7ef0e-ebef-464c-9313-4596c14176b0.png',victim:{file:'Npc/persona_seduta_spaventata.gif',x:1080,y:3020,height:78},enemy:{file:'Enemy/nemico_mappa_attacco_giu-1.gif',x:1080,y:2920,height:HONGDEON.playerHeight*1.5625},pan:1100,triggerDistance:180,
+const CHAOS={map:'Newmap/82bf64f5-5f3e-4c5a-aca6-5e8b0c6c019b.png',victim:{file:'Npc/persona_seduta_spaventata.gif',x:988,y:3020,height:78},enemy:{file:'Enemy/nemico_mappa_attacco_giu-1.gif',x:988,y:2920,height:HONGDEON.playerHeight*1.5625},pan:1100,triggerDistance:180,
  civilians:[
- {file:'Npc/file_000000000c4c81fda7d862734d1541d2.gif',x:1000,y:2050,height:106,line:'Run!'},
- {file:'Npc/file_00000000f9608212a185e7ce98e4f087.gif',x:1740,y:2120,height:106,line:'Stay away from them!'},
- {file:'Npc/file_000000001d0481f5aa8f124182dde37b.gif',x:1120,y:2070,height:106,line:'He bit someone!'},
- {file:'Npc/file_00000000ab1c81f590bbf056d011526d.gif',x:1380,y:2130,height:106,line:'What is happening?!'}
+ {file:'Npc/file_000000000c4c81fda7d862734d1541d2.gif',x:968,y:2050,height:106,line:'Run!'},
+ {file:'Npc/file_00000000f9608212a185e7ce98e4f087.gif',x:1730,y:2170,height:106,line:'Stay away from them!'},
+ {file:'Npc/file_000000001d0481f5aa8f124182dde37b.gif',x:1020,y:2070,height:106,line:'He bit someone!'},
+ {file:'Npc/file_00000000ab1c81f590bbf056d011526d.gif',x:1380,y:2170,height:106,line:'What is happening?!'}
  ]};
 let chaosBusy=false,chaosCamera=null,chaosEpoch=0,chaosActors=[],chaosLoading=null,chaosImage=null,chaosImagePromise=null,resumingChaos=false,chaosBubbleTime=0,chaosCivilianIndex=0,chaosBooting=false,chaosExitTime=0,chaosCompanionVisible=false;
 function chaosProgress(){return nightState.chaos||(nightState.chaos={stage:'new',revealed:false});}
@@ -2820,7 +2900,7 @@ function syncChaosActors(){const active=locationId==='hongdeon'&&chaosEnabled(),
 const chaosDrawNpcBefore=drawNpc;drawNpc=function(n){if(n&&chaosActors.includes(n)){normalizeChaosAppearance(n);place(n.actor,n.x,n.y);return;}if(n?.id==='seoyoon'&&chaosCompanionVisible&&locationId==='hongdeon'){n.height=HONGDEON.playerHeight*1.25;n.actor.height=n.height;const a=n.moving?n.walkAssets[n.direction]:n.idleAssets[n.direction];setAsset(n.actor,a||n.idleAssets.down);place(n.actor,n.x,n.y);return;}return chaosDrawNpcBefore(n);};
 const chaosShowBefore=showLocation;showLocation=function(id){chaosShowBefore(id);if(id==='hongdeon'&&chaosEnabled()){if(chaosImage){hongMapImage=chaosImage;mapImage.src=chaosImage.src;rebuildDepth();}void Promise.all([loadChaosImage(),loadChaosActors()]).then(([im])=>{if(locationId!=='hongdeon'||!chaosEnabled())return;hongMapImage=im;mapImage.src=im.src;rebuildDepth();syncChaosActors();}).catch(e=>notice(e.message));}syncChaosActors();};
 // Only the added obstructions change collision; buildings retain existing geometry.
-const CHAOS_BLOCKS=[rect(1630,2715,418,357),rect(0,2700,235,372),rect(655,1310,215,125),rect(1255,1985,110,65)];
+const CHAOS_BLOCKS=[rect(0,2850,265,177),rect(1712,2910,238,118),rect(676,2080,168,66),rect(1660,2720,256,48)];
 const chaosStaticBefore=staticFree;staticFree=function(x,y,r=CONFIG.radius){return chaosStaticBefore(x,y,r)&&!(locationId==='hongdeon'&&chaosEnabled()&&CHAOS_BLOCKS.some(p=>hitsPolygon(x,y,r,p)));};
 const chaosCameraBefore=updateCamera;updateCamera=function(){chaosCameraBefore();if(locationId!=='hongdeon'||!chaosCamera)return;const p=chaosCamera,w=viewWidth/zoom,h=viewHeight/zoom;camera.x=clamp(p.x-w/2,0,Math.max(0,CONFIG.width-w));camera.y=clamp(p.y-h/2,0,Math.max(0,CONFIG.height-h));scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';};
 async function panChaos(to,epoch){const from=chaosCamera||{x:player.x,y:player.y};const start=performance.now();return new Promise(resolve=>{function frame(now){if(epoch!==chaosEpoch||locationId!=='hongdeon'){resolve(false);return;}const u=smooth((now-start)/CHAOS.pan);chaosCamera={x:from.x+(to.x-from.x)*u,y:from.y+(to.y-from.y)*u};updateCamera();updateInteractionUI();if(u<1)requestAnimationFrame(frame);else resolve(true);}requestAnimationFrame(frame);});}
@@ -2889,7 +2969,7 @@ async function jumpToChaosExitTest(){
   equipTutorial=false;equipTransition=false;equipPage.inert=false;jobAssigned=true;languageUnlocked=true;menuUnlocked=true;
   equipState=freshEquipState();equipState.stage='done';for(const id of RICCARDO_STARTER_ITEMS){equipState.owned[id]=1;equipmentFor('riccardo')[EQUIP_ITEMS[id].slot]=id;}equipSeoyoonStarter();
   partyMembers.riccardo.joined=true;partyMembers.seoyoon.joined=true;partyMembers.seon_jong.joined=partyMembers.michael.joined=false;partySlots.splice(0,4,'riccardo','seoyoon',null,null);resetProgression();partyMembers.riccardo.exp=60;partyMembers.riccardo.level=levelFromExp(60);for(const id of ['riccardo','seoyoon'])syncMemberProgression(id,{refill:true});inventory={};
-  hongMapImage=chaosImage;showLocation('hongdeon');Object.assign(player,{x:1360,y:1950,direction:'down',moving:false});nearestFree(player);drawPlayer();syncNightSeoyoon();syncChaosActors();updateCamera();renderMenu();refreshNightObjective();clearMarkers();resetInput();
+  hongMapImage=chaosImage;showLocation('hongdeon');Object.assign(player,{x:1510,y:2012,direction:'down',moving:false});nearestFree(player);drawPlayer();syncNightSeoyoon();syncChaosActors();updateCamera();renderMenu();refreshNightObjective();clearMarkers();resetInput();
   await wait(50);fade.classList.remove('black');await wait(430);
  }catch(e){console.error(e);notice('Unable to start the exit test: '+e.message);}
  finally{fade.classList.remove('black');fade.style.transition=previous.transition;fade.style.zIndex=previous.zIndex;chaosTestJumping=false;paintTestShortcuts();updateInteractionUI();}
@@ -3214,7 +3294,7 @@ async function enterDungeonTest(saved=null,beforeRestore=null,checkpoint='dungeo
   nightState.cucchiaioReturnSeen=true;sewerTestReturn=mangwonCheckpoint?null:SEWER_SURFACE;
   if(mangwonCheckpoint)Object.assign(sewerProgress(),{grate:true,drained:true,circuit:'g',fuse:true,fuseInstalled:true,terminals:7,complete:true});
  }
- showLocation(roomId);const spawn=blockCheckpoint?{...blockPoint([592,641]),direction:'up'}:mangwonCheckpoint?{...mangwonPoint(roomId,MANGWON_ENTRY),direction:'up'}:sewerCheckpoint?{...sewerPoint('a',SEWER_START),direction:'right'}:afterRecruitment?{x:1360,y:1925,direction:'up'}:checkpoint==='boss'?{x:768,y:418,direction:'down'}:martRoomEntry(roomId),position=saved?.location===roomId?saved.player:null;Object.assign(player,spawn,position,{direction:Object.hasOwn(VECTORS,position?.direction)?position.direction:spawn.direction,moving:false});if(!nearestFree(player))Object.assign(player,spawn);dungeonLastPosition={x:player.x,y:player.y};dungeonGrace=200;if(fourMemberCheckpoint)resetSewerEncounters();updateCamera();drawPlayer();renderMenu();refreshNightObjective();clearMarkers();resetInput();await wait(50);fade.classList.remove('black');await wait(430);fade.style.transition='';fade.style.zIndex='';
+ showLocation(roomId);const spawn=blockCheckpoint?{...blockPoint([592,641]),direction:'up'}:mangwonCheckpoint?{...mangwonPoint(roomId,MANGWON_ENTRY),direction:'up'}:sewerCheckpoint?{...sewerPoint('a',SEWER_START),direction:'right'}:afterRecruitment?{x:1510,y:2020,direction:'up'}:checkpoint==='boss'?{x:768,y:418,direction:'down'}:martRoomEntry(roomId),position=saved?.location===roomId?saved.player:null;Object.assign(player,spawn,position,{direction:Object.hasOwn(VECTORS,position?.direction)?position.direction:spawn.direction,moving:false});if(!nearestFree(player))Object.assign(player,spawn);dungeonLastPosition={x:player.x,y:player.y};dungeonGrace=200;if(fourMemberCheckpoint)resetSewerEncounters();updateCamera();drawPlayer();renderMenu();refreshNightObjective();clearMarkers();resetInput();await wait(50);fade.classList.remove('black');await wait(430);fade.style.transition='';fade.style.zIndex='';
  }catch(e){console.error(e);notice(e.message);$('fade').classList.remove('black');$('fade').style.zIndex='';$('fade').style.transition='';return false;}
  finally{dungeonJumping=false;paintTestShortcuts();updateInteractionUI();}
  return true;
@@ -3957,7 +4037,7 @@ const MART_SHOP={
  spawn:shopPoint(500,1140),exit:shopPoint(500,1158),boxes:shopPoint(550,357),
  boxMarker:shopPoint(550,305),exitMarker:shopPoint(500,1103),returnFromStockroom:shopPoint(550,390),
  exitRange:65*MART_SHOP_SCALE,boxRange:76*MART_SHOP_SCALE,
- outside:{x:1345,y:2630},returnPoint:{x:1345,y:2670}
+ outside:{x:1580,y:2738},returnPoint:{x:1590,y:2770}
 };
 const MART_SHOPS={
  'mart-shop':MART_SHOP,
@@ -3978,17 +4058,20 @@ const MART_SHOPS={
 };
 const MART_ENTRANCES={
  city:{door:{x:307,y:1101},returnPoint:{x:307,y:1115},range:53},
- hongdeon:{door:MART_SHOP.outside,returnPoint:MART_SHOP.returnPoint,range:110}
+ hongdeon:{door:MART_SHOP.outside,returnPoint:MART_SHOP.returnPoint,range:76},
+ yeonnam:{door:{x:1338,y:944},returnPoint:{x:1338,y:957},range:43},
+ gangnam:{door:{x:414,y:966},returnPoint:{x:414,y:979},range:42}
 };
 function isMartShop(id){return Object.hasOwn(MART_SHOPS,id);}
 function martShopForStreet(id){
+ if(id==='yeonnam'||id==='gangnam')return 'mart-'+id;
  return id==='city'?'mart-station':equipState.stage==='new'?'mart-hongdeon-clean':'mart-shop';
 }
 const shopImages=new Map();
 let warehouseBusy=false;
 function martProgress(){if(!nightState.mart)nightState.mart={heardPassage:chaosProgress().stage==='done',visited:false,storyDungeon:false,dungeon:null};return nightState.mart;}
 function storyDungeonMode(){return !!nightState?.mart?.storyDungeon;}
-function isWarehouseArea(id){return isMartShop(id)||id==='mart-dungeon'||isMartRoom(id);}
+function isWarehouseArea(id){return isYeonnamArea(id)||isMartShop(id)||id==='mart-dungeon'||isMartRoom(id);}
 function loadShopImage(id){
  if(!shopImages.has(id)){
   const shop=MART_SHOPS[id];
@@ -3998,8 +4081,8 @@ function loadShopImage(id){
  return shopImages.get(id);
 }
 const YEONNAM={
- id:'yeonnam',map:'Map/ca5adee5-6351-48a4-b33c-1a3b2a551288.png',width:1536,height:1024,
- spawn:{x:224,y:918},houseDoor:{x:1260,y:311},zoom:1.2
+ id:'yeonnam',map:'Newmap/e43df9be-509e-4a7e-83af-910f2d431661.png',width:1536,height:1024,
+ spawn:{x:211,y:957},houseDoor:{x:1296,y:277},zoom:1.2
 };
 const SEON_HOUSE={
  id:'seon-house',width:1448,height:1086,zoom:.27,
@@ -4065,16 +4148,15 @@ registerStaffedMart('mart-hongdeon-clean',[
  {name:'West aisle',bounds:[468,428,123,487]},{name:'East aisle',bounds:[697,428,124,487]},
  {name:'Wall shelves',bounds:[878,320,91,810]}
 ]);
+// Separate shop IDs preserve each street's return point even after loading.
+for(const street of ['yeonnam','gangnam']){
+ const id='mart-'+street;
+ MART_SHOPS[id]={...MART_SHOPS['mart-hongdeon-clean'],street};
+ const source=MAP_EDITOR_REGISTRY.get('mart-hongdeon-clean');
+ registerEditableMap({...source,id,key:'tarai-map-editor:'+id,world:copy(source.world)});
+}
 registerEditableMap({
- id:YEONNAM.id,map:YEONNAM.map,width:YEONNAM.width,height:YEONNAM.height,version:'yeonnam-v1',
- world:{collisions:[
-  // Building footprints between the streets, plus the park pond and bus shelter.
-  [0,0,325,304],[384,0,77,304],[615,0,102,304],[771,0,321,304],[1156,0,380,304],
-  [0,369,326,255],[384,383,45,229],[472,427,109,390],[652,370,62,208],
-  [772,374,320,218],[1154,370,382,247],
-  [0,675,326,222],[650,680,67,216],[773,677,318,218],[1156,675,380,220],
-  [577,910,114,47],[728,913,28,37]
- ].map(args=>rect(...args)),depth:[]}
+ id:YEONNAM.id,map:YEONNAM.map,width:YEONNAM.width,height:YEONNAM.height,version:'yeonnam-newmap-v1',world:districtWorld('yeonnam')
 });
 registerEditableMap({
  id:SEON_HOUSE.id,map:SEON_HOUSE.map,width:SEON_HOUSE.width,height:SEON_HOUSE.height,version:'seon-house-v1',
@@ -4184,7 +4266,10 @@ function paintWarehouseMarkers(){
  if(shop){
   $('editorOpen').hidden=false;
   if(martNear(shop.exit.x,shop.exit.y,shop.exitRange))
-   warehouseMarker('exit-mart',shop.exitMarker,()=>{const outside=locationId==='mart-station'?'city':'hongdeon';void changeWarehouseArea(outside,MART_ENTRANCES[outside].returnPoint,'down');},'Exit MART');
+   warehouseMarker('exit-mart',shop.exitMarker,()=>{const outside=MART_SHOPS[locationId].street||(locationId==='mart-station'?'city':'hongdeon');
+    const point=MART_ENTRANCES[outside].returnPoint;
+    if(outside==='gangnam')void changeSewerArea(outside,{...point,direction:'down'});
+    else void changeWarehouseArea(outside,point,'down');},'Exit MART');
   if(shop.talk&&martNear(shop.talk.x,shop.talk.y,36))
    warehouseMarker('mart-cashier',shop.clerkHead,()=>shopCashierSpeech(MART_SHOPS[locationId].greeting,'greeting'),'Talk','dots');
   if(locationId==='mart-shop'&&martProgress().heardPassage&&martNear(shop.boxes.x,shop.boxes.y,shop.boxRange))
@@ -4201,7 +4286,7 @@ const uiBeforeWarehouseStory=updateInteractionUI;updateInteractionUI=function(){
 const statusBeforeWarehouse=updateStatus;updateStatus=function(){if(isMartRoom(locationId)){$('status').textContent=tr(MART_ROOMS[locationId].name);return;}if(isMartShop(locationId)){$('status').textContent='MART';return;}if(isYeonnamArea(locationId)){setTextIfChanged('status',tr(locationId===YEONNAM.id?'Yeonnam-dong':'Girl 2’s house'));return;}statusBeforeWarehouse();};
 
 const fireLayer=document.createElement('div');fireLayer.id='streetFires';fireLayer.style='position:absolute;inset:0;pointer-events:none';scene.append(fireLayer);
-for(const fire of [{x:545,y:563,h:142},{x:786,y:1378,h:154},{x:302,y:2988,h:184}]){const im=document.createElement('img');im.src='Equip/Icone/fuoco_strada_loop.gif';im.alt='';im.className='street-fire';const w=fire.h*.75;Object.assign(im.style,{left:(fire.x-w/2)+'px',top:(fire.y-fire.h*.89)+'px',width:w+'px',height:fire.h+'px',zIndex:String(Math.round(fire.y*100+35))});fireLayer.append(im);}
+for(const fire of [{x:224,y:2950,h:145},{x:1756,y:2966,h:97}]){const im=document.createElement('img');im.src='Equip/Icone/fuoco_strada_loop.gif';im.alt='';im.className='street-fire';const w=fire.h*.75;Object.assign(im.style,{left:(fire.x-w/2)+'px',top:(fire.y-fire.h*.89)+'px',width:w+'px',height:fire.h+'px',zIndex:String(Math.round(fire.y*100+35))});fireLayer.append(im);}
 function syncStreetFires(){fireLayer.hidden=locationId!=='hongdeon'||!chaosEnabled();}
 const showBeforeStreetFire=showLocation;showLocation=function(id){showBeforeStreetFire(id);syncStreetFires();};
 const travelBeforeWarehouse=updateTravel;updateTravel=function(dt){travelBeforeWarehouse(dt);syncStreetFires();if(isWarehouseArea(locationId))for(const b of testShortcuts.children)b.hidden=true;if(isMartShop(locationId)||isMartRoom(locationId))testShortcuts.hidden=true;};
@@ -4934,7 +5019,7 @@ advanceSpeech=function(){
 };
 
 function enterMartFromStreet(){
- if(!jobAssigned){openSpeech([MART_DOOR_THOUGHT],{type:'story'});return;}
+ if(!jobAssigned&&locationId!=='gangnam'&&locationId!=='yeonnam'){openSpeech([MART_DOOR_THOUGHT],{type:'story'});return;}
  const id=martShopForStreet(locationId);
  void changeWarehouseArea(id,MART_SHOPS[id].spawn,'up');
 }
@@ -6355,7 +6440,7 @@ const SEWER_LINKS=[
  ['e',[129,264],'g',[78,44],'g'],['f',[427,288],'g',[419,44],'g']
 ];
 const SEWER_START=[33,168],SEWER_STAIRS=[258,158],SEWER_TERMINALS=[[45,266],[463,195],[170,230]];
-const SEWER_SURFACE={id:'hongdeon',x:1360,y:1925,direction:'up'};
+const SEWER_SURFACE={id:'hongdeon',x:1034,y:1960,direction:'up'};
 const SEWER_ENEMIES={
  sewer_pendolare:{name:'Commuter',level:5,hp:65,attack:22,defense:4,speed:12,exp:120,slug:'pendolare'},
  sewer_addetto:{name:'Maintenance Worker',level:6,hp:86,attack:25,defense:7,speed:8,exp:135,slug:'addetto_condotte',skill:{id:'low_sweep',name:'Low Sweep',power:.83,status:'blind',effect:'sewer_water'}},
@@ -7868,7 +7953,7 @@ updateInteractionUI=function(){
    ()=>void changeSewerArea(MANGWON_BLOCK,{...blockPoint([1129,876]),direction:'up'}),'Climb back to Mangwon-dong');
 };
 const CUCCHIAIO_EVENING=[["seoyoon", "So, what do we do with that list?"], ["riccardo", "Honestly, we've got enough problems already. I'd try to find a way to the airport."], ["seon_jong", "I agree. We don't even know who those two men are."], ["michael", "They attacked me, tied me up and left me on the kitchen floor. I'd at least like to know why."], ["seoyoon", "And why did they have a list of restaurants? What were they looking for?"], ["riccardo", "It might have nothing to do with what's happening in the city."], ["michael", "What if it's all connected?"], ["seon_jong", "We don't have any proof."], ["seoyoon", "But we have an address. Cucchiaio and that restaurant in Mangwon are the only two names that haven't been crossed out."], ["michael", "We could check it out tomorrow morning."], ["riccardo", "I don't think that's a great idea."], ["seoyoon", "Getting to the airport won't be easy under the current circumstances either."], ["seon_jong", "What if we run into those two again?"], ["michael", "I'm not looking for a fight. I just want to understand what's going on."], ["riccardo", "Fine. We'll take a look, but at the first sign of danger, we turn back."], ["seon_jong", "Promise me?"], ["seoyoon", "I promise."], ["michael", "All right."], ["seoyoon", "It's getting late. We can spend the night here and leave tomorrow morning."], ["michael", "Works for me."], ["riccardo", "Let's hope tomorrow is a better day."]];
-const SEOUL_SAVE_POINTS={city:{x:150,y:501},quarters:{x:854,y:732},hongdeon:{x:900,y:2800},[YEONNAM.id]:YEONNAM.spawn,[MANGWON_BLOCK]:blockPoint([592,641])};
+const SEOUL_SAVE_POINTS={city:{x:150,y:501},quarters:{x:854,y:732},hongdeon:{x:982,y:2840},[YEONNAM.id]:{x:320,y:937},[MANGWON_BLOCK]:blockPoint([592,641])};
 let seoulSaveMarker=null, cucchiaioEveningBusy=false;
 function nearSeoulSavePoint(){
  const point=SEOUL_SAVE_POINTS[locationId];
@@ -8283,7 +8368,7 @@ $('editorOpen').onclick=function(){
 /* Gangnam: exterior and clothing boutique. Coordinates refer to the source art. */
 const GANGNAM_STREET='gangnam',GANGNAM_SHOP='gangnam-boutique';
 const GANGNAM_ASSETS='Gangnam/';
-const gangnamWater=GANGNAM_ASSETS+'acqua-fontana-gangnam.gif';
+const districtAnimations={gangnam:'Newmap/COEX.gif',yeonnam:'Newmap/Yeonnam-water.gif'};
 const gangnamCurtain=GANGNAM_ASSETS+'file_0000000072c882098eb2990e33720e71.png';
 const BOUTIQUE_CLERK=GANGNAM_ASSETS+'commessa_gangnam_fermo_giu.png';
 const BOUTIQUE_SUIT='gangnam_office_suit';
@@ -8319,23 +8404,7 @@ bilingual('Welcome back.','다시 오셨네요.');
 const BOUTIQUE_AFTER_PURCHASE=[['Shop Clerk','Welcome back.']];
 const gangnamAreas={
  [GANGNAM_STREET]:{
-  title:'Gangnam',file:'5d73bd55-b371-418b-9480-5232307c960b.png',
-  blocked:[
-   [23,0,226,287],[267,0,489,287],[533,0,706,279],[790,0,926,282],
-   [960,0,1125,288],[1160,0,1528,230],
-   [22,317,253,546],[290,317,495,550],[544,319,727,389],[772,319,917,389],
-   [960,319,1106,550],[1106,327,1329,550],[1364,319,1530,550],
-   [1182,238,1263,286],[1426,238,1505,286],[546,496,632,544],[825,496,913,544],
-   [746,93,778,110],[746,162,778,180],[746,232,778,252],
-   [70,657,252,692],[313,657,497,691],[655,644,851,694],[988,657,1178,691],[1274,657,1487,691],
-   [22,755,390,929],[390,755,492,943],[535,754,727,939],[768,753,1041,942],
-   [1096,754,1259,940],[1310,759,1527,942],
-   ...[78,220,347,467,576,704,836,1001,1131,1269,1433].map(x=>[x-9,578,x+9,599]),
-   ...[118,221,358,466,573,705,820,907,1013,1170,1295,1432].map(x=>[x-9,728,x+9,750])
-  ],
-  layers:[
-   [1190,246,65,30],[1434,246,63,30],[555,504,69,31],[834,504,71,31]
-  ]
+  title:'Gangnam',src:'Newmap/274800d5-6386-46dc-bc68-0a0874c73f5e.png'
  },
  [GANGNAM_SHOP]:{
   title:'Gangnam · Boutique',file:'file_0000000089d0820994bb3c3db316bee5.png',
@@ -8350,12 +8419,12 @@ const gangnamAreas={
  }
 };
 for(const [id,area] of Object.entries(gangnamAreas)){
- const src=GANGNAM_ASSETS+area.file;
- const overlays=area.layers?[gangnamWater]:[gangnamCurtain,BOUTIQUE_CLERK];
+ const src=area.src||GANGNAM_ASSETS+area.file;
+ const overlays=id===GANGNAM_STREET?[districtAnimations.gangnam]:[gangnamCurtain,BOUTIQUE_CLERK];
  MANGWON_AREAS[id]={title:area.title,src,ref:[1536,1024],width:1536,height:1024,overlays};
  registerEditableMap({
   id,map:src,width:1536,height:1024,version:'gangnam-v1',
-  world:{collisions:area.blocked.map(([l,t,r,b])=>rect(l,t,r-l,b-t)),depth:[]}
+  world:id===GANGNAM_STREET?districtWorld(id):{collisions:area.blocked.map(([l,t,r,b])=>rect(l,t,r-l,b-t)),depth:[]}
  });
 }
 
@@ -8365,33 +8434,33 @@ showLocation=function(id){
  boutiqueClerk=null;
  boutiqueCurtain=null;
  boutiqueCameraFocus=null;
- dungeonLayer.querySelectorAll('.gangnam-water,.gangnam-curtain').forEach(node=>node.remove());
+ scene.querySelectorAll('.district-animation,.gangnam-curtain').forEach(node=>node.remove());
  showBeforeGangnam(id);
- if(!Object.hasOwn(gangnamAreas,id))return;
- if(id===GANGNAM_STREET){
-  for(const [x,y,w,h] of gangnamAreas[id].layers){
-   // Crop the transparent margins without covering the stone rims.
-   placeMartObject(gangnamWater,x+w/2,y+h,w,h,'gangnam-water');
-  }
- }else{
-  // The uploaded sheet contains both poses; the left crop is the closed curtain.
-  const curtain=document.createElement('div');
-  curtain.className='gangnam-curtain';
-  Object.assign(curtain.style,{
-   position:'absolute',left:'1242px',top:'173px',width:'164px',height:'112px',
-   backgroundImage:'url("'+gangnamCurtain+'")',
-   backgroundSize:'456.76px 171.46px',backgroundPosition:'-32.71px -33.73px',
-   backgroundRepeat:'no-repeat',pointerEvents:'none',zIndex:'28510'
-  });
-  dungeonLayer.append(curtain);
-  boutiqueCurtain=curtain;
-  void loadAsset(BOUTIQUE_CLERK).then(asset=>{
-   if(!asset||locationId!==GANGNAM_SHOP||boutiqueCurtain!==curtain)return;
-   boutiqueClerk=mangwonActor(asset,BOUTIQUE_CHECKOUT);
-   placeBoutiqueClerk();
-   updateInteractionUI();
-  });
+ if(districtAnimations[id]){
+  const layer=document.createElement('img');
+  layer.alt='';layer.className='district-animation';
+  layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
+  layer.src=districtAnimations[id];
+  mapImage.after(layer);
  }
+ if(id!==GANGNAM_SHOP)return;
+ // The uploaded sheet contains both poses; the left crop is the closed curtain.
+ const curtain=document.createElement('div');
+ curtain.className='gangnam-curtain';
+ Object.assign(curtain.style,{
+  position:'absolute',left:'1242px',top:'173px',width:'164px',height:'112px',
+  backgroundImage:'url("'+gangnamCurtain+'")',
+  backgroundSize:'456.76px 171.46px',backgroundPosition:'-32.71px -33.73px',
+  backgroundRepeat:'no-repeat',pointerEvents:'none',zIndex:'28510'
+ });
+ dungeonLayer.append(curtain);
+ boutiqueCurtain=curtain;
+ void loadAsset(BOUTIQUE_CLERK).then(asset=>{
+  if(!asset||locationId!==GANGNAM_SHOP||boutiqueCurtain!==curtain)return;
+  boutiqueClerk=mangwonActor(asset,BOUTIQUE_CHECKOUT);
+  placeBoutiqueClerk();
+  updateInteractionUI();
+ });
  dungeonLayer.hidden=false;
 };
 function placeBoutiqueClerk(){
@@ -8499,12 +8568,12 @@ async function talkBoutiqueClerk(){
 
 const gangnamDoors={
  [GANGNAM_STREET]:{
-  to:GANGNAM_SHOP,x:1211,y:559,halfWidth:27,direction:'up',
+  to:GANGNAM_SHOP,x:780,y:957,halfWidth:32,direction:'up',
   spawn:{x:768,y:935,direction:'up'},label:'Enter the clothing shop'
  },
  [GANGNAM_SHOP]:{
   to:GANGNAM_STREET,x:768,y:985,halfWidth:90,direction:'down',
-  spawn:{x:1211,y:575,direction:'down'},label:'Return to the street'
+  spawn:{x:780,y:974,direction:'down'},label:'Return to the street'
  }
 };
 bilingual('Enter the clothing shop','옷가게에 들어가기');
@@ -8515,9 +8584,20 @@ refreshNightObjective=function(){
  if(!Object.hasOwn(gangnamAreas,locationId))return objectiveBeforeGangnam();
  setTextIfChanged('objective','');
 };
+const receptionDoors={
+ gangnam:{x:1198,y:461,to:'company-test-0',spawn:{x:768,y:870,direction:'up'},label:'Enter the company'},
+ 'company-test-0':{x:768,y:905,to:'gangnam',spawn:{x:1198,y:515,direction:'down'},label:'Return to the street'}
+};
+bilingual('Enter the company','회사에 들어가기');
 const uiBeforeGangnam=updateInteractionUI;
 updateInteractionUI=function(){
  uiBeforeGangnam();
+ const reception=receptionDoors[locationId];
+ if(reception&&ready&&!intro&&!locked()&&!dialogue&&!editor.open&&!menuOpen&&martNotice.hidden&&
+    Math.hypot(player.x-reception.x,player.y-reception.y)*zoom<90){
+  warehouseMarker('reception-'+locationId,{x:reception.x,y:reception.y-44},
+   ()=>void changeSewerArea(reception.to,reception.spawn),reception.label);
+ }
  const door=gangnamDoors[locationId];
  if(!door||!ready||intro||locked()||dialogue||editor.open||menuOpen||!martNotice.hidden)return;
  if(nearBoutiqueCheckout()){
@@ -8548,7 +8628,7 @@ checkpointOptions.onclick=function(event){
  if(locked()||dialogue||!ready)return;
  const wasIntro=intro;
  intro=false;
- void changeSewerArea(GANGNAM_STREET,{x:440,y:955,direction:'up'}).then(entered=>{
+ void changeSewerArea(GANGNAM_STREET,{x:578,y:960,direction:'up'}).then(entered=>{
   if(!entered){intro=wasIntro;return;}
   film.phase='play';
   trainRun++;
