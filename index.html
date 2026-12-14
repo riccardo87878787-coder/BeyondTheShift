@@ -200,6 +200,10 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #npcEditorPanel button{font-size:11px;padding:4px 7px}
 #npcEditorPanel details{font-size:11px}
 #npcEditorPanel textarea{display:block;width:100%;height:70px;margin:4px 0;user-select:text}
+#npcEditorPanel{max-height:42dvh}
+#npcEditorPanel [data-npc-tool],#npcMaskTools button{min-height:38px;padding:5px 9px}
+#npcMaskTools[hidden]{display:none}
+#npcEditorPanel summary{padding:4px 0;cursor:pointer}
 
 </style>
 <style>
@@ -8811,10 +8815,11 @@ let npcEditorLobbyPosition=person=>person;
 
 (() => {
  const storageKey='bts:npc-layout:1';
- const defaults={dx:0,dy:0,scale:100,rotation:0,depth:0,top:0,right:0,bottom:0,left:0};
+ const defaults={dx:0,dy:0,scale:100,rotation:0,depth:0,top:0,right:0,bottom:0,left:0,mask:[]};
  const limits={dx:[-4096,4096],dy:[-4096,4096],scale:[25,300],rotation:[-180,180],depth:[-2048,2048],top:[0,90],right:[0,90],bottom:[0,90],left:[0,90]};
  const layout=Object.create(null), applied=new WeakMap(), imageClips=new WeakMap();
  const registered=new WeakMap();
+ let tool='move',draft=[];
  let active=false,selected='',drag=null,entries=[],lastMap='',storageError=false;
 
  function parseSettings(value){
@@ -8824,6 +8829,10 @@ let npcEditorLobbyPosition=person=>person;
    }
    result.bottom=Math.min(result.bottom,95-result.top);
    result.right=Math.min(result.right,95-result.left);
+   if(Array.isArray(value?.mask)){
+     const vertices=value.mask.slice(0,64).filter(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite));
+     if(vertices.length>=3)result.mask=vertices.map(v=>v.map(n=>Math.round(clamp(n,0,100)*100)/100));
+   }
    return result;
  }
  function parseMap(data){
@@ -8900,6 +8909,14 @@ let npcEditorLobbyPosition=person=>person;
    const originalBottom=entry.lobby?.startsWith('reception-')?30:0;
    const bottom=Math.max(p.bottom,originalBottom);
    image.style.clipPath=p.top||p.right||bottom||p.left?`inset(${p.top}% ${p.right}% ${bottom}% ${p.left}%)`:original;
+   const maskKey=JSON.stringify(p.mask);
+   if(image.dataset.npcMask!==maskKey){
+     const shape=p.mask.length>=3?' M '+p.mask.map(([x,y])=>x+','+y).join(' L ')+' Z':'';
+     const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="white" fill-rule="evenodd" d="M 0,0 H 100 V 100 H 0 Z'+shape+'"/></svg>';
+     image.style.maskImage=shape?'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")':'';
+     image.style.maskSize=shape?'100% 100%':'';
+     image.dataset.npcMask=maskKey;
+   }
  }
  function sync(){
    if(!active&&!layout[locationId]){entries=[];return}
@@ -8933,7 +8950,12 @@ let npcEditorLobbyPosition=person=>person;
  $('editorClose').before(mode);
  const panel=document.createElement('div');
  panel.id='npcEditorPanel';panel.hidden=true;
- panel.innerHTML=`<div class="npc-editor-row"><label>Personaggio <select id="npcEditorSelect"></select></label><button id="npcEditorPan" type="button">Sposta mappa</button><button id="npcEditorReset" type="button">Ripristina NPC</button></div>
+ panel.innerHTML=`<div class="npc-editor-row"><label>Personaggio <select id="npcEditorSelect"></select></label></div>
+ <div class="npc-editor-row" id="npcTouchTools">
+  <button type="button" data-npc-tool="move">Sposta</button><button type="button" data-npc-tool="scale">Scala</button><button type="button" data-npc-tool="rotate">Ruota</button><button type="button" data-npc-tool="depth">Profondità</button><button type="button" data-npc-tool="mask">Disegna maschera</button><button type="button" data-npc-tool="pan">Vista</button><button type="button" id="npcNewDepthZone">Zona davanti</button>
+ </div>
+ <div class="npc-editor-row" id="npcMaskTools" hidden><button id="npcMaskUndo" type="button">Annulla punto</button><button id="npcMaskClose" type="button">Chiudi maschera</button><button id="npcMaskClear" type="button">Togli maschera</button></div>
+ <details><summary>Regolazioni precise</summary>
  <div class="npc-editor-fields">
  <label>X <input data-npc-field="dx" type="number" inputmode="numeric"></label>
  <label>Y <input data-npc-field="dy" type="number" inputmode="numeric"></label>
@@ -8943,7 +8965,7 @@ let npcEditorLobbyPosition=person=>person;
  <label>Taglio alto % <input data-npc-field="top" type="number" inputmode="numeric"></label>
  <label>Taglio destra % <input data-npc-field="right" type="number" inputmode="numeric"></label>
  <label>Taglio basso % <input data-npc-field="bottom" type="number" inputmode="numeric"></label>
- <label>Taglio sinistra % <input data-npc-field="left" type="number" inputmode="numeric"></label></div>
+ <label>Taglio sinistra % <input data-npc-field="left" type="number" inputmode="numeric"></label></div><button id="npcEditorReset" type="button">Ripristina NPC</button></details>
  <details><summary>Dati NPC della mappa</summary><textarea id="npcEditorData" aria-label="Dati NPC JSON" spellcheck="false"></textarea><button id="npcEditorExport" type="button">Esporta</button><button id="npcEditorImport" type="button">Importa</button></details>`;
  $('editorHint').before(panel);
  const dropdown=$('npcEditorSelect'),fields=[...panel.querySelectorAll('input')];
@@ -8957,7 +8979,7 @@ let npcEditorLobbyPosition=person=>person;
    }
    $('npcEditorReset').disabled=!selected;
  }
- function select(id){selected=id;dropdown.value=id;refreshFields();}
+ function select(id){if(selected!==id)draft=[];selected=id;dropdown.value=id;refreshFields();}
  function refreshActors(){
    sync();
    const signature=entries.map(e=>e.id).join('|');
@@ -8979,8 +9001,39 @@ let npcEditorLobbyPosition=person=>person;
    field.oninput=()=>{if(field.value!=='')change({[field.dataset.npcField]:field.valueAsNumber})};
    field.onchange=()=>{field.value=(mapLayout()[selected]||defaults)[field.dataset.npcField];save();paintEditor()};
  }
- let pan=false;
- $('npcEditorPan').onclick=()=>{pan=!pan;$('npcEditorPan').classList.toggle('active',pan);paintEditor()};
+ function touchTool(next){
+   tool=next;draft=[];
+   panel.querySelectorAll('[data-npc-tool]').forEach(button=>button.classList.toggle('active',button.dataset.npcTool===tool));
+   $('npcMaskTools').hidden=tool!=='mask';
+   paintEditor();
+ }
+ for(const button of panel.querySelectorAll('[data-npc-tool]'))button.onclick=()=>touchTool(button.dataset.npcTool);
+ $('npcNewDepthZone').onclick=()=>{
+   const layerButton=document.querySelector('#toolbar [data-layer="depth"]:not([hidden])');
+   if(!layerButton)return;
+   layerButton.click();
+   document.querySelector('#toolbar [data-tool="draw"]').click();
+   notice('Tocca i vertici della zona, poi Chiudi forma. Usa Imposta base per scegliere la profondità dell’arredo.');
+ };
+ $('npcMaskUndo').onclick=()=>{draft.pop();paintEditor()};
+ $('npcMaskClose').onclick=()=>{
+   if(!selected||draft.length<3)return;
+   change({mask:draft});draft=[];save();paintEditor();
+ };
+ $('npcMaskClear').onclick=()=>{draft=[];change({mask:[]});save();paintEditor()};
+ for(const button of panel.querySelectorAll('#npcTouchTools button,#npcMaskTools button')){
+   let touchAt=-Infinity;
+   const action=button.onclick;
+   button.onpointerup=event=>{
+     if(event.pointerType!=='touch'||button.disabled)return;
+     event.preventDefault();
+     touchAt=performance.now();
+     action.call(button,event);
+   };
+   button.onclick=event=>{
+     if(performance.now()-touchAt>450)action.call(button,event);
+   };
+ }
  $('npcEditorReset').onclick=()=>{if(!selected)return;delete mapLayout()[selected];save();sync();refreshFields();paintEditor()};
  $('npcEditorExport').onclick=()=>{
    const input=$('npcEditorData');
@@ -9009,11 +9062,61 @@ let npcEditorLobbyPosition=person=>person;
    c.save();c.translate(f.x,f.y);c.rotate(p.rotation*Math.PI/180);c.scale(p.scale/100,p.scale/100);
    c.save();c.beginPath();
    c.rect(f.left+f.width*p.left/100,f.top+f.height*p.top/100,f.width*(100-p.left-p.right)/100,f.height*(100-p.top-f.bottom)/100);
-   c.clip();c.drawImage(entry.image,f.left,f.top,f.width,f.height);c.restore();
+   c.clip();
+   if(p.mask.length>=3){
+     c.beginPath();c.rect(f.left,f.top,f.width,f.height);
+     p.mask.forEach(([x,y],i)=>{const px=f.left+f.width*x/100,py=f.top+f.height*y/100;if(i)c.lineTo(px,py);else c.moveTo(px,py)});
+     c.closePath();c.clip('evenodd');
+   }
+   c.drawImage(entry.image,f.left,f.top,f.width,f.height);c.restore();
    if(entry.id===selected){
      c.lineWidth=1.5/editor.scale/(p.scale/100);c.strokeStyle='#ffe090';
      c.strokeRect(f.left,f.top,f.width,f.height);
      c.fillStyle='#ffe090';c.beginPath();c.arc(0,0,3/editor.scale/(p.scale/100),0,Math.PI*2);c.fill();
+   }
+   c.restore();
+ }
+ function mapPoint(screen){
+   const [x,y]=worldPoint(screen);
+   return {x,y};
+ }
+ function localPoint(point,f){
+   const theta=-f.p.rotation*Math.PI/180,scale=f.p.scale/100;
+   const x=(point.x-f.x)/scale,y=(point.y-f.y)/scale;
+   return {x:x*Math.cos(theta)-y*Math.sin(theta),y:x*Math.sin(theta)+y*Math.cos(theta)};
+ }
+ function worldFromLocal(f,x,y){
+   const theta=f.p.rotation*Math.PI/180,k=f.p.scale/100;
+   return {x:f.x+k*(x*Math.cos(theta)-y*Math.sin(theta)),y:f.y+k*(x*Math.sin(theta)+y*Math.cos(theta))};
+ }
+ function handles(f){
+   const gap=25/editor.scale/(f.p.scale/100);
+   return {
+     scale:worldFromLocal(f,f.left+f.width+gap,f.top+f.height),
+     rotate:worldFromLocal(f,f.left+f.width/2,f.top-gap),
+     move:{x:f.x,y:f.y}
+   };
+ }
+ function drawHandles(c,entry){
+   const f=spriteFrame(entry),z=editor.scale,h=handles(f);
+   c.save();
+   for(const [key,point] of Object.entries(h)){
+     c.fillStyle=key===tool?'#ffe090':'#132d39';c.strokeStyle='#ffe090';c.lineWidth=2/z;
+     c.beginPath();c.arc(point.x,point.y,11/z,0,Math.PI*2);c.fill();c.stroke();
+     c.fillStyle=key===tool?'#132d39':'#fff4ce';c.font=`bold ${13/z}px system-ui`;c.textAlign='center';c.textBaseline='middle';
+     c.fillText({scale:'↔',rotate:'↻',move:'✥'}[key],point.x,point.y);
+   }
+   if(tool==='depth'){
+     const y=f.y+f.p.depth;
+     c.strokeStyle='#65e2ff';c.lineWidth=2/z;
+     c.setLineDash([5/z,4/z]);c.beginPath();c.moveTo(f.x-42/z,y);c.lineTo(f.x+42/z,y);c.stroke();c.setLineDash([]);
+     c.fillStyle='#65e2ff';c.beginPath();c.arc(f.x,y,6/z,0,Math.PI*2);c.fill();
+   }
+   if(tool==='mask'&&draft.length){
+     const list=draft.map(([x,y])=>worldFromLocal(f,f.left+f.width*x/100,f.top+f.height*y/100));
+     c.beginPath();list.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));
+     c.strokeStyle='#ff87d6';c.lineWidth=2/z;c.stroke();
+     for(const p of list){c.beginPath();c.arc(p.x,p.y,4/z,0,Math.PI*2);c.fillStyle='#ff87d6';c.fill()}
    }
    c.restore();
  }
@@ -9042,11 +9145,25 @@ let npcEditorLobbyPosition=person=>person;
      if(entry)drawEntry(c,entry);
      else c.drawImage(node,parseFloat(node.style.left),parseFloat(node.style.top),parseFloat(node.style.width),parseFloat(node.style.height));
    }
-   notice(storageError?'Memoria del browser piena. Esporta i dati NPC.':pan?'Trascina per spostare la vista.':'Tocca un NPC e trascinalo. X e Y sono lo spostamento dalla posizione originale. Profondità positiva lo porta davanti.');
+   const entry=entries.find(e=>e.id===selected);
+   if(entry)drawHandles(c,entry);
+   $('npcMaskClose').disabled=draft.length<3;
+   $('npcMaskUndo').disabled=!draft.length;
+   const guidance={
+     move:'Tocca un NPC e trascinalo. Usa ↔ per la scala e ↻ per la rotazione.',
+     scale:'Trascina la maniglia ↔ verso l’esterno o verso l’interno.',
+     rotate:'Trascina la maniglia ↻ attorno ai piedi del personaggio.',
+     depth:'Tocca sulla mappa l’altezza della base di profondità. Più in basso lo porta davanti.',
+     mask:'Tocca i vertici dell’area dello sprite da nascondere. Poi tocca Chiudi maschera.',
+     pan:'Trascina per spostare la vista.'
+   };
+   notice(storageError?'Memoria del browser piena. Esporta i dati NPC.':selected||tool==='pan'?guidance[tool]:'Tocca un NPC per selezionarlo.');
  };
  function setMode(value){
-   active=value;drag=null;pan=false;mode.setAttribute('aria-pressed',String(value));mode.classList.toggle('active',value);
-   panel.hidden=!value;$('npcEditorPan').classList.remove('active');
+   active=value;drag=null;draft=[];mode.setAttribute('aria-pressed',String(value));mode.classList.toggle('active',value);
+   panel.hidden=!value;
+   $('npcNewDepthZone').hidden=!document.querySelector('#toolbar [data-layer="depth"]:not([hidden])');
+   touchTool('move');
    for(const button of document.querySelectorAll('#toolbar [data-tool],#editorFinish,#editorBase,#editorUndo,#editorDelete,#editorExport')){
      button.classList.toggle('npc-editor-inactive',value);
    }
@@ -9067,18 +9184,44 @@ let npcEditorLobbyPosition=person=>person;
      const point=screenPoint(event);
      if(type==='pointerdown'){
        if(drag)return;
-       const world=worldPoint(point);
-       const hit=pan?null:entries.slice().sort((a,b)=>Number(b.node.style.zIndex)-Number(a.node.style.zIndex)).find(entry=>hits(world,entry));
+       const world=mapPoint(point);
+       const entry=entries.find(e=>e.id===selected);
+       if(entry&&tool==='depth'){
+         const f=spriteFrame(entry);change({depth:world.y-f.y});save();return;
+       }
+       if(entry&&tool==='mask'){
+         const f=spriteFrame(entry),local=localPoint(world,f);
+         if(draft.length<64)draft.push([clamp((local.x-f.left)/f.width*100,0,100),clamp((local.y-f.top)/f.height*100,0,100)]);
+         paintEditor();return;
+       }
+       if(entry&&tool!=='pan'){
+         const f=spriteFrame(entry),h=handles(f);
+         const handle=Object.keys(h).map(key=>({key,distance:Math.hypot(world.x-h[key].x,world.y-h[key].y)})).sort((a,b)=>a.distance-b.distance)[0];
+         const kind=(tool==='scale'||tool==='rotate')?tool:handle.distance<=16/editor.scale?handle.key:null;
+         if(kind){
+           drag={id:event.pointerId,point,kind,pivot:{x:f.x,y:f.y},start:world,p:f.p,dx:f.p.dx,dy:f.p.dy};
+           editorCanvas.setPointerCapture(event.pointerId);return;
+         }
+       }
+       const hit=tool==='pan'?null:entries.slice().sort((a,b)=>Number(b.node.style.zIndex)-Number(a.node.style.zIndex)).find(e=>hits(world,e));
        if(hit){
          select(hit.id);
          const p=mapLayout()[selected]||defaults;
-         drag={id:event.pointerId,point,dx:p.dx,dy:p.dy,kind:'npc'};
+         drag={id:event.pointerId,point,dx:p.dx,dy:p.dy,kind:'move'};
        }else drag={id:event.pointerId,point,x:editor.x,y:editor.y,kind:'pan'};
        editorCanvas.setPointerCapture(event.pointerId);paintEditor();
      }else if(drag?.id===event.pointerId&&type==='pointermove'){
        const dx=point.x-drag.point.x,dy=point.y-drag.point.y;
-       if(drag.kind==='npc')change({dx:drag.dx+dx/editor.scale,dy:drag.dy+dy/editor.scale});
-       else{editor.x=drag.x+dx;editor.y=drag.y+dy;paintEditor()}
+       if(drag.kind==='move')change({dx:drag.dx+dx/editor.scale,dy:drag.dy+dy/editor.scale});
+       else if(drag.kind==='scale'||drag.kind==='rotate'){
+         const current=mapPoint(point),{pivot,start,p}=drag;
+         const x=current.x-pivot.x,y=current.y-pivot.y,sx=start.x-pivot.x,sy=start.y-pivot.y;
+         if(drag.kind==='scale')change({scale:p.scale*Math.hypot(x,y)/Math.max(1,Math.hypot(sx,sy))});
+         else{
+           const rotation=p.rotation+(Math.atan2(y,x)-Math.atan2(sy,sx))*180/Math.PI;
+           change({rotation:((rotation+540)%360)-180});
+         }
+       }else{editor.x=drag.x+dx;editor.y=drag.y+dy;paintEditor()}
      }else if(drag?.id===event.pointerId){drag=null;save();paintEditor()}
    },true);
  }
