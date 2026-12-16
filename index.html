@@ -8682,7 +8682,7 @@ let npcEditorLobbyPosition=person=>person;
  const position=p=>npcEditorLobbyPosition(p);
  const entranceStory=()=>nightState.companyEntrance??={reception:false,badgePosition:null};
  const badgeId='company_staff_badge';
- const collisionPoint={x:768,y:879};
+ const collisionPoint={x:768,y:825};
  const publicDoors=[197,1337];
  let entranceSceneBusy=false,badgeNoticePending=false;
  const lockBeforeEntranceScene=locked;
@@ -8782,10 +8782,13 @@ let npcEditorLobbyPosition=person=>person;
      const assets=await Promise.all(['up','right','down'].map(direction=>loadAsset(COMPANY_LOBBY_ASSETS['worker-4-'+direction])));
      if(assets.some(asset=>!asset)||!inLobby())return;
      if(!await walkRico(collisionPoint.x,player.y,'down',220))return;
-     if(!await walkRico(collisionPoint.x,collisionPoint.y,'down',260))return;
+     const approach=player.y>collisionPoint.y?'up':'down';
+     if(!await walkRico(collisionPoint.x,collisionPoint.y,approach,260))return;
      const [up,right,down]=assets;
-     employee=mangwonActor(up,{x:783,y:922});
-     if(!await mangwonTween(260,t=>mangwonMoveActor(employee,up,783,922-33*t,t)))return;
+     const employeeX=collisionPoint.x+15;
+     const employeeStartY=collisionPoint.y+43;
+     employee=mangwonActor(up,{x:employeeX,y:employeeStartY});
+     if(!await mangwonTween(260,t=>mangwonMoveActor(employee,up,employeeX,employeeStartY-33*t,t)))return;
      bumpJump(player.actor);bumpJump(employee.actor);
      player.direction='down';drawPlayer();
      await wait(250);
@@ -8796,13 +8799,16 @@ let npcEditorLobbyPosition=person=>person;
      from={x:employee.x,y:employee.y};
      if(!await mangwonTween(1050,t=>mangwonMoveActor(employee,t===1?down:up,1056,from.y+(170-from.y)*t,t)))return;
      employee.actor.node.remove();employee=null;
-     entranceStory().badgePosition={x:collisionPoint.x+21,y:collisionPoint.y+2};
+     entranceStory().badgePosition={...collisionPoint};
      player.direction='up';drawPlayer();
    }finally{employee?.actor.node.remove();entranceSceneBusy=false;resetInput();updateInteractionUI()}
  }
- function leaveLobby(){
+ function hasPendingLobbyCollision(){
    const story=entranceStory();
-   if(story.reception&&!story.badgePosition&&!hasBadge()){
+   return story.reception&&!story.badgePosition&&!hasBadge();
+ }
+ function leaveLobby(){
+   if(hasPendingLobbyCollision()){
      void runToRestroom();return;
    }
    const exit=receptionDoors[floorId];
@@ -8855,7 +8861,9 @@ let npcEditorLobbyPosition=person=>person;
    if(player.direction==='up'&&player.y<=205&&publicDoors.some(x=>Math.abs(player.x-x)<48)){
      void turnBackOnStairs(player.x);return;
    }
-   if(player.direction==='down'&&player.y>=892&&Math.abs(player.x-collisionPoint.x)<61)leaveLobby();
+   const door=receptionDoors[floorId];
+   const exitThreshold=hasPendingLobbyCollision()?collisionPoint.y-20:door.y-13;
+   if(player.direction==='down'&&player.y>=exitThreshold&&Math.abs(player.x-door.x)<61)leaveLobby();
  };
 
  const roster=[
