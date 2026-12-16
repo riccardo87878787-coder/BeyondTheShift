@@ -8781,12 +8781,12 @@ let npcEditorLobbyPosition=person=>person;
    try{
      const assets=await Promise.all(['up','right','down'].map(direction=>loadAsset(COMPANY_LOBBY_ASSETS['worker-4-'+direction])));
      if(assets.some(asset=>!asset)||!inLobby())return;
-     if(!await walkRico(collisionPoint.x,player.y,'down',220))return;
-     const approach=player.y>collisionPoint.y?'up':'down';
-     if(!await walkRico(collisionPoint.x,collisionPoint.y,approach,260))return;
+     // Keep Rico exactly where the encounter was triggered; no automatic realignment.
+     const encounterPoint={x:player.x,y:player.y};
+     player.moving=false;player.direction='down';drawPlayer();
      const [up,right,down]=assets;
-     const employeeX=collisionPoint.x;
-     const employeeStartY=collisionPoint.y+43;
+     const employeeX=encounterPoint.x;
+     const employeeStartY=encounterPoint.y+43;
      employee=mangwonActor(up,{x:employeeX,y:employeeStartY});
      if(!await mangwonTween(260,t=>mangwonMoveActor(employee,up,employeeX,employeeStartY-33*t,t)))return;
      bumpJump(player.actor);bumpJump(employee.actor);
@@ -8799,7 +8799,7 @@ let npcEditorLobbyPosition=person=>person;
      from={x:employee.x,y:employee.y};
      if(!await mangwonTween(1050,t=>mangwonMoveActor(employee,t===1?down:up,1056,from.y+(170-from.y)*t,t)))return;
      employee.actor.node.remove();employee=null;
-     entranceStory().badgePosition={...collisionPoint};
+     entranceStory().badgePosition={...encounterPoint};
      player.direction='up';drawPlayer();
    }finally{employee?.actor.node.remove();entranceSceneBusy=false;resetInput();updateInteractionUI()}
  }
@@ -8862,7 +8862,7 @@ let npcEditorLobbyPosition=person=>person;
      void turnBackOnStairs(player.x);return;
    }
    const door=receptionDoors[floorId];
-   const exitThreshold=hasPendingLobbyCollision()?collisionPoint.y-20:door.y-13;
+   const exitThreshold=hasPendingLobbyCollision()?collisionPoint.y:door.y-13;
    if(player.direction==='down'&&player.y>=exitThreshold&&Math.abs(player.x-door.x)<61)leaveLobby();
  };
 
