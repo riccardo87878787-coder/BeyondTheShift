@@ -8680,6 +8680,184 @@ let npcEditorLobbyPosition=person=>person;
 (() => {
  const floorId='company-test-0';
  const position=p=>npcEditorLobbyPosition(p);
+ const entranceStory=()=>nightState.companyEntrance??={reception:false,badgePosition:null};
+ const badgeId='company_staff_badge';
+ const collisionPoint={x:768,y:879};
+ const publicDoors=[197,1337];
+ let entranceSceneBusy=false,badgeNoticePending=false;
+ const lockBeforeEntranceScene=locked;
+ locked=function(){return (entranceSceneBusy&&!dialogue?.newGroup)||lockBeforeEntranceScene()};
+ ITEM_CATALOG[badgeId]={name:'Staff Badge',keyItem:true,description:'A company employee’s badge, dropped in the lobby.'};
+ bilingual('Staff Badge','직원 출입증');
+ bilingual('You obtained the Staff Badge.','직원 출입증을 얻었습니다.');
+ bilingual('Pick up the badge','출입증 줍기');
+ bilingual('Receptionist','안내 직원');
+ bilingual('Employee','직원');
+
+ const receptionLines=[
+  ['riccardo','I need to speak to someone in charge.','책임자분을 만나야 합니다.'],
+  ['receptionA','Do you have an appointment?','예약하셨나요?'],
+  ['riccardo','No. Can you ask someone to come down? It’s urgent.','아니요. 누군가 내려와 주실 수 있나요? 급한 일이라서요.'],
+  ['receptionA','What is this about?','무슨 일이신가요?'],
+  ['riccardo','I’d rather speak directly to whoever handles it.','담당자에게 직접 말씀드리고 싶습니다.'],
+  ['receptionB','You can leave your contact details. The upper floors are for employees only.','연락처를 남겨 주세요. 위층은 직원만 출입할 수 있습니다.'],
+  ['riccardo','Fine. I understand.','네. 알겠습니다.']
+ ];
+ const discussionLines=[
+  ['seon_jong','I knew it. They just want us out of the way.','그럴 줄 알았어. 우리 보고 그냥 나가라는 거잖아.'],
+  ['michael','And we’re still here asking for permission.','그런데 우린 아직도 허락이나 구하고 있지.'],
+  ['seoyoon','Keep it down. The one on the right is watching us.','목소리 낮춰. 오른쪽 직원이 우릴 보고 있어.'],
+  ['riccardo','We need a way upstairs. Let’s look around.','위층에 갈 방법을 찾아야 해. 좀 둘러보자.']
+ ];
+ const bumpLines=[
+  ['rushingEmployee','Sorry, sorry! The restroom… ah, there it is!','죄송해요, 죄송해요! 화장실이… 아, 저기 있네요!']
+ ];
+ const badgeLines=[
+  ['riccardo','Ma’am! You dropped your—','저기요! 이거 떨어뜨리셨—'],
+  ['seon_jong','Shut up, idiot. Look what you’re holding.','조용히 해, 바보야. 손에 든 것 좀 봐.'],
+  ['riccardo','It’s hers.','그 사람 거잖아.'],
+  ['seon_jong','It’s our way upstairs.','위층에 갈 수 있는 방법이기도 해.'],
+  ['seoyoon','Put it away. The receptionists are still right there.','일단 넣어 둬. 안내 직원들이 아직 저기 있어.'],
+  ['michael','Let’s get out of here before anyone notices.','아무도 눈치채기 전에 여기서 나가자.']
+ ];
+ const stairBlockedEarly=[
+  ['receptionB','Excuse me! The stairs are for employees only. Please come back down.','잠시만요! 계단은 직원 전용입니다. 내려와 주세요.']
+ ];
+ const stairBlockedLater=[
+  ['receptionB','Hey! I told you the upper floors are off-limits.','거기요! 위층에는 올라가실 수 없다고 말씀드렸습니다.']
+ ];
+ for(const rows of [receptionLines,discussionLines,bumpLines,badgeLines,stairBlockedEarly,stairBlockedLater]){
+   for(const [,en,ko] of rows)bilingual(en,ko);
+ }
+ groupNames.receptionA='Receptionist';
+ groupNames.receptionB='Receptionist';
+ groupNames.rushingEmployee='Employee';
+ const groupFormation=[[-37,-10,'up'],[37,-10,'up'],[0,-33,'up']];
+ const hasBadge=()=>Boolean(inventory[badgeId]);
+ function receptionSpeakers(){
+   return Object.fromEntries(people.slice(0,2).map((person,i)=>{
+     const p=position(person);
+     return [i===0?'receptionA':'receptionB',{x:p.x,y:p.y,actor:{visibleHeight:p.height},mapPainted:true}];
+   }));
+ }
+ function inLobby(){return locationId===floorId}
+ async function walkRico(x,y,direction,duration=450){
+   const from={x:player.x,y:player.y};
+   player.direction=direction;
+   player.moving=true;
+   const done=await mangwonTween(duration,t=>{
+     player.x=from.x+(x-from.x)*t;
+     player.y=from.y+(y-from.y)*t;
+     updateCamera();drawPlayer();
+   });
+   player.moving=false;drawPlayer();
+   return done&&inLobby();
+ }
+ async function playReception(){
+   entranceSceneBusy=true;resetInput();
+   try{
+     if(!await runGroupScene(receptionLines,receptionSpeakers(),false))return;
+     const x=Math.min(player.x-145,1120);
+     if(!await walkRico(x,player.y,'left',540))return;
+     player.direction='up';drawPlayer();
+     if(await runGroupScene(discussionLines,{},true,null,groupFormation))entranceStory().reception=true;
+   }finally{entranceSceneBusy=false;resetInput();updateInteractionUI()}
+ }
+ async function turnBackOnStairs(x){
+   entranceSceneBusy=true;resetInput();
+   try{
+     await runGroupScene(entranceStory().reception?stairBlockedLater:stairBlockedEarly,receptionSpeakers(),false);
+     if(inLobby())await walkRico(x,263,'down',520);
+   }finally{entranceSceneBusy=false;resetInput();updateInteractionUI()}
+ }
+ function bumpJump(actor){
+   actor.node.animate?.([
+     {transform:'translateY(0)'},{transform:'translateY(-12px)',offset:.45},{transform:'translateY(0)'}
+   ],{duration:245,easing:'ease-out'});
+ }
+ async function runToRestroom(){
+   entranceSceneBusy=true;resetInput();
+   let employee=null;
+   try{
+     const assets=await Promise.all(['up','right','down'].map(direction=>loadAsset(COMPANY_LOBBY_ASSETS['worker-4-'+direction])));
+     if(assets.some(asset=>!asset)||!inLobby())return;
+     if(!await walkRico(collisionPoint.x,player.y,'down',220))return;
+     if(!await walkRico(collisionPoint.x,collisionPoint.y,'down',260))return;
+     const [up,right,down]=assets;
+     employee=mangwonActor(up,{x:783,y:922});
+     if(!await mangwonTween(260,t=>mangwonMoveActor(employee,up,783,922-33*t,t)))return;
+     bumpJump(player.actor);bumpJump(employee.actor);
+     player.direction='down';drawPlayer();
+     await wait(250);
+     if(!inLobby())return;
+     if(!await runGroupScene(bumpLines,{rushingEmployee:employee},false))return;
+     let from={x:employee.x,y:employee.y};
+     if(!await mangwonTween(450,t=>mangwonMoveActor(employee,right,from.x+(1056-from.x)*t,from.y-90*t,t)))return;
+     from={x:employee.x,y:employee.y};
+     if(!await mangwonTween(1050,t=>mangwonMoveActor(employee,t===1?down:up,1056,from.y+(170-from.y)*t,t)))return;
+     employee.actor.node.remove();employee=null;
+     entranceStory().badgePosition={x:collisionPoint.x+21,y:collisionPoint.y+2};
+     player.direction='up';drawPlayer();
+   }finally{employee?.actor.node.remove();entranceSceneBusy=false;resetInput();updateInteractionUI()}
+ }
+ function leaveLobby(){
+   const story=entranceStory();
+   if(story.reception&&!story.badgePosition&&!hasBadge()){
+     void runToRestroom();return;
+   }
+   const exit=receptionDoors[floorId];
+   void changeSewerArea(exit.to,exit.spawn);
+ }
+ async function talkAfterBadge(){
+   entranceSceneBusy=true;
+   try{
+     player.direction='up';drawPlayer();
+     await runGroupScene(badgeLines,{},true,null,groupFormation);
+   }finally{entranceSceneBusy=false;resetInput();updateInteractionUI()}
+ }
+ const closeNoticeBeforeBadge=closeMartNotice;
+ closeMartNotice=function(){
+   const beginTalk=badgeNoticePending&&inLobby();
+   badgeNoticePending=false;
+   if(beginTalk)entranceSceneBusy=true;
+   closeNoticeBeforeBadge();
+   if(beginTalk)void talkAfterBadge();
+ };
+ function takeBadge(){
+   const p=entranceStory().badgePosition;
+   if(!inLobby()||hasBadge()||locked()||dialogue||!p||Math.hypot(player.x-p.x,player.y-p.y)*zoom>55)return;
+   inventory[badgeId]=1;badgeNoticePending=true;
+   openMartNotice(tr('You obtained the Staff Badge.'));
+ }
+ const badgeGlow=document.createElement('button');
+ badgeGlow.type='button';badgeGlow.className='marker object sewer-fuse-glow';
+ badgeGlow.tabIndex=-1;badgeGlow.setAttribute('aria-hidden','true');
+ badgeGlow.style.pointerEvents='none';badgeGlow.hidden=true;
+ $('interactions').append(badgeGlow);
+ function paintEntranceMarkers(){
+   badgeGlow.hidden=true;
+   const marker=warehouseMarkers.get('company-staff-badge');if(marker)marker.hidden=true;
+   if(!inLobby()||locked()||dialogue||!martNotice.hidden||editor.open||menuOpen||!ready)return;
+   const p=entranceStory().badgePosition;
+   if(!p||hasBadge())return;
+   const screen=screenPosition(p);
+   if(screen.x>=0&&screen.x<=viewWidth&&screen.y>=0&&screen.y<=viewHeight){
+     badgeGlow.style.left=screen.x+'px';badgeGlow.style.top=screen.y+'px';badgeGlow.hidden=false;
+   }
+   if(Math.hypot(player.x-p.x,player.y-p.y)*zoom<=55){
+     warehouseMarker('company-staff-badge',{x:p.x,y:p.y-40/zoom},takeBadge,'Pick up the badge');
+   }
+ }
+ const travelBeforeEntranceScene=updateTravel;
+ updateTravel=function(dt){
+   if(!inLobby())return travelBeforeEntranceScene(dt);
+   if(!player.moving||locked()||dialogue||intro||editor.open||!martNotice.hidden)return;
+   if(player.direction==='up'&&player.y<=205&&publicDoors.some(x=>Math.abs(player.x-x)<48)){
+     void turnBackOnStairs(player.x);return;
+   }
+   if(player.direction==='down'&&player.y>=892&&Math.abs(player.x-collisionPoint.x)<61)leaveLobby();
+ };
+
  const roster=[
  ['reception-blu',1328,448,81,'Welcome. The stairs are on either side of the lifts.','어서 오세요. 계단은 엘리베이터 양쪽에 있어요.'],
  ['reception-bordeaux',1329,509,81,'The lab hasn’t answered since yesterday.','어제부터 연구실에서 전화를 안 받아요.'],
@@ -8800,6 +8978,7 @@ let npcEditorLobbyPosition=person=>person;
  const uiBeforeLobby=updateInteractionUI;
  updateInteractionUI=function(){
    uiBeforeLobby();
+   paintEntranceMarkers();
    if(speaking&&!dialogue){turnStaff(speaking,speaking.direction);speaking=null}
    talkTarget=-1;
    const old=warehouseMarkers.get('company-lobby-talk');if(old)old.hidden=true;
@@ -8809,8 +8988,10 @@ let npcEditorLobbyPosition=person=>person;
      const p=position(person);
      const range=Math.hypot(p.x-player.x,p.y-player.y);
      const reachable=p.direction?range<83:range<125&&player.x<1267;
-     if(reachable&&range<distance){nearest=i;distance=range}
+     if(reachable&&(i<2||entranceStory().reception)&&range<distance){nearest=i;distance=range}
    });
+   const exitMarker=warehouseMarkers.get('reception-'+floorId);
+   if(exitMarker&&!exitMarker.hidden)exitMarker.onclick=event=>{event.stopPropagation();if(!locked()&&!dialogue&&martNotice.hidden)leaveLobby()};
    if(nearest<0)return;
    talkTarget=nearest;
    const p=position(people[nearest]);
@@ -8818,7 +8999,8 @@ let npcEditorLobbyPosition=person=>person;
      const nearest=talkTarget;
      if(locationId!==floorId||nearest<0)return;
      const p=position(people[nearest]);
-     player.direction=facing(p.x-player.x,p.y-player.y);
+     player.direction=facing(p.x-player.x,p.y-player.y);drawPlayer();
+     if(nearest<2&&!entranceStory().reception){void playReception();return;}
      if(p.direction){turnStaff(p,facing(player.x-p.x,player.y-p.y));speaking=people[nearest]}
      const owner={x:p.x,y:p.y,actor:{visibleHeight:p.height},mapPainted:true};
      openSpeech([roster[nearest][4]],{target:{type:'npc',key:'company-lobby-'+nearest,owner}});
