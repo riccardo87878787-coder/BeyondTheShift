@@ -6788,6 +6788,7 @@ async function changeSewerArea(id,point,options={}){
   showLocation(id);
   Object.assign(player,point,{moving:false,direction:point.direction||'down'});
   nearestFree(player);updateCamera();drawPlayer();resetSewerEncounters(withinSewers);
+  if(options.beforeFadeIn)await options.beforeFadeIn();
   await new Promise(requestAnimationFrame);
   return true;
  }catch(error){
@@ -7827,7 +7828,7 @@ function paintGroupLine(state){
  const [id,words]=state.lines[state.index],owner=state.actors[id]||state.extras[id];
  if(!dialogue)openSpeech([''],{type:'story'});
  Object.assign(dialogue,{newGroup:true,type:owner?'npc':'story',target:owner?{type:'npc',owner}:null,newSpeaker:state.names?.[id]||groupNames[id]||BLOCK_CIVILIANS[id]?.[0]||id,
-  companyCeoBalloon:state.area==='company-test-13'&&id==='ceo'&&!!owner,
+  companyCeoBalloon:['company-test-13','company-test-8'].includes(state.area)&&id==='ceo'&&!!owner,
   companyRadioBalloon:state.area==='company-test-13'&&id==='radio'});
  setSpeechText(words);pop($('speech'));updateInteractionUI();
 }
@@ -10312,7 +10313,7 @@ const companyInfiltration=(()=> {
   ['michael','Try making us.','어디 한번 해 봐.'],
   ['ceoVoice','Lower your weapons. There’s no need.','무기를 내려. 그럴 필요 없어.'],
   ['riccardo','And who the hell are you?','당신은 대체 누구야?'],
-  ['ceo','The president of this company. You could say you’re my guests… although I never invited you.','이 회사의 대표입니다. 손님이라고 할 수도 있겠군요… 초대한 적은 없지만요.'],
+  ['ceo','Kwon Si-woo. The president of this company. You could say you’re my guests… although I never invited you.','권시우입니다. 이 회사의 대표죠. 손님이라고 할 수도 있겠군요… 초대한 적은 없지만요.'],
   ['ceo','Dr. Ma, I see we have guests.','마 박사, 손님이 오셨군요.'],
   ['ma','Rather persistent ones, I would say.','꽤 끈질긴 손님들이군요.'],
   ['ceo','Forgive the welcome. I imagine you’ve already met Dr. Ma, the head of our research projects.','환대가 부족했군요. 우리 연구를 총괄하는 마 박사는 이미 만나셨겠죠.'],
@@ -10340,6 +10341,532 @@ const companyInfiltration=(()=> {
  for(const [index,tag] of [[1,'scientists-stop'],[2,'ma-turn'],[10,'rico-advance'],[16,'surround'],[20,'ceo-arrive'],[21,'ceo-reveal'],[23,'ma-reveal'],[42,'soojin-arrive']])labLines[index][2]=tag;
  // The missing line is kept in the agreed sequence without moving the stage events.
  labLines.splice(26,0,['ceo',label('I see you’ve had a chance to visit the facility.','시설을 둘러보신 모양이군요.')]);
+
+
+ const ceoOffice='company-test-8';
+ const officePlayerPoint={x:768,y:475,direction:'down'};
+ const labelStoryRows=rows=>rows.map(([id,en,ko,tag])=>[id,label(en,ko),tag]);
+ const labContinuationRows=[
+ [
+  "riccardo",
+  "Are you all right? Did they do anything to you?",
+  "괜찮아? 무슨 짓이라도 당했어?",
+  "reunion"
+ ],
+ [
+  "soojin",
+  "No... I’m fine. I was afraid I’d never see you again.",
+  "아니… 괜찮아. 다시는 널 못 볼까 봐 무서웠어."
+ ],
+ [
+  "riccardo",
+  "It’s all right. I’m here now.",
+  "괜찮아. 이제 내가 왔잖아."
+ ],
+ [
+  "seon_jong",
+  "Thank goodness...",
+  "정말 다행이야…",
+  "reunion-pause"
+ ],
+ [
+  "ceo",
+  "A touching reunion.",
+  "감동적인 재회로군요."
+ ],
+ [
+  "riccardo",
+  "Why did you bring her here?",
+  "왜 수진이를 여기로 데려온 거야?",
+  "rico-turn-ceo"
+ ],
+ [
+  "seoyoon",
+  "And all those people in the cells? What have you done to them?",
+  "그리고 감방에 갇힌 사람들은? 그 사람들한테 무슨 짓을 한 거야?"
+ ],
+ [
+  "michael",
+  "We’ve fought those creatures halfway across the city. Don’t tell me you have nothing to do with it.",
+  "우린 도시 곳곳에서 그 괴물들과 싸웠어. 너희와 아무 상관도 없다는 말은 하지 마."
+ ],
+ [
+  "seon_jong",
+  "Those people... can they still be helped?",
+  "그 사람들은… 아직 도울 수 있는 건가요?"
+ ],
+ [
+  "ceo",
+  "So many questions.",
+  "질문이 참 많군요.",
+  "lab-pause"
+ ],
+ [
+  "riccardo",
+  "Then start answering them.",
+  "그럼 대답부터 해."
+ ],
+ [
+  "ceo",
+  "Very well. I believe you’re owed some explanations.",
+  "좋습니다. 아무래도 몇 가지 설명은 드려야겠군요."
+ ],
+ [
+  "ceo",
+  "Doctor, come with us.",
+  "박사님도 함께 가시죠.",
+  "ceo-turn-ma"
+ ],
+ [
+  "ma",
+  "Certainly.",
+  "그러겠습니다."
+ ],
+ [
+  "ceo",
+  "We’ll continue this conversation in my office. It’s considerably more comfortable than this place.",
+  "제 집무실에서 이야기를 계속하죠. 이곳보다 훨씬 편안할 겁니다.",
+  "ceo-turn-party"
+ ],
+ [
+  "seoyoon",
+  "Doesn’t look like we have much of a choice...",
+  "우리한테 선택권은 없는 것 같네…",
+  "escort-prepare"
+ ],
+ [
+  "riccardo",
+  "Stay close to me.",
+  "내 곁에 있어.",
+  "rico-turn-soojin"
+ ]
+];
+ const officeStoryRows=[
+ [
+  "ceo",
+  "Well... where shall we begin?",
+  "자… 어디서부터 시작할까요?"
+ ],
+ [
+  "riccardo",
+  "With what’s happening in the city.",
+  "도시에서 벌어지는 일부터."
+ ],
+ [
+  "ceo",
+  "Of course.",
+  "물론이죠."
+ ],
+ [
+  "ceo",
+  "Over the past few years, our company has developed various products for the food industry.",
+  "지난 몇 년간 저희 회사는 식품 산업을 위한 다양한 제품을 개발해 왔습니다.",
+  "office-pause"
+ ],
+ [
+  "seoyoon",
+  "What does that have to do with the people who attacked us?",
+  "그게 우리를 공격한 사람들과 무슨 상관인데?"
+ ],
+ [
+  "ceo",
+  "One product in particular has proven extremely profitable.",
+  "그중 한 제품이 특히 엄청난 수익을 가져다주었죠."
+ ],
+ [
+  "ma",
+  "A food additive. Developed to stimulate appetite and make consumers crave the product again.",
+  "식품 첨가제입니다. 식욕을 자극하고 소비자가 다시 그 제품을 찾게끔 개발했죠."
+ ],
+ [
+  "michael",
+  "An addiction.",
+  "중독이군."
+ ],
+ [
+  "ma",
+  "In rather simple terms, yes.",
+  "간단히 말하자면, 그렇습니다."
+ ],
+ [
+  "seon_jong",
+  "But... the people we met seemed hungry even after eating.",
+  "하지만… 저희가 만난 사람들은 먹고 난 뒤에도 배고파하는 것 같았어요."
+ ],
+ [
+  "ma",
+  "In some subjects, hunger gradually took precedence over every other need. Including the ability to control their own behavior.",
+  "일부 대상자에게는 굶주림이 점차 다른 모든 욕구를 압도했습니다. 자신의 행동을 통제하는 능력까지도 말이죠."
+ ],
+ [
+  "riccardo",
+  "That man... outside the restaurant that night...",
+  "그 남자… 그날 밤 식당 밖에서 만났던…",
+  "office-pause"
+ ],
+ [
+  "seoyoon",
+  "Wait. Are you saying you knew this stuff was addictive and kept selling it?",
+  "잠깐. 중독되는 걸 알면서 계속 팔았다는 거야?"
+ ],
+ [
+  "ceo",
+  "Certainly.",
+  "그렇습니다."
+ ],
+ [
+  "ceo",
+  "There wouldn’t have been much point in marketing it otherwise.",
+  "그렇지 않았다면 굳이 판매할 이유도 없었겠죠.",
+  "office-pause"
+ ],
+ [
+  "seoyoon",
+  "You disgust me.",
+  "역겨워."
+ ],
+ [
+  "ceo",
+  "You may judge our business practices however you like. However, no one anticipated what would happen next.",
+  "저희의 사업 방식을 어떻게 평가하시든 자유입니다. 하지만 이후에 일어날 일은 아무도 예상하지 못했죠."
+ ],
+ [
+  "riccardo",
+  "The infection.",
+  "감염."
+ ],
+ [
+  "ceo",
+  "Exactly.",
+  "정확합니다."
+ ],
+ [
+  "ma",
+  "By the time we observed the first cases of transmission, the product was already in circulation.",
+  "최초의 전파 사례를 확인했을 때는 이미 제품이 유통되고 있었습니다."
+ ],
+ [
+  "michael",
+  "And instead of warning the public, you tried to destroy the evidence.",
+  "사람들에게 알리는 대신 증거를 없애려 했군."
+ ],
+ [
+  "ceo",
+  "I see you’ve been quite thorough in your investigation.",
+  "꽤 철저하게 조사하셨군요."
+ ],
+ [
+  "riccardo",
+  "Those two men we met at the restaurants work for you.",
+  "식당에서 만났던 두 남자도 너희 회사 사람이야."
+ ],
+ [
+  "ceo",
+  "Han and Kang? Yes, they’re our associates.",
+  "한과 강 말입니까? 네, 저희 직원들입니다."
+ ],
+ [
+  "michael",
+  "They tried to kill us.",
+  "우리를 죽이려고 했어."
+ ],
+ [
+  "ceo",
+  "Apparently, without much success.",
+  "별다른 성과는 없었던 모양이군요."
+ ],
+ [
+  "riccardo",
+  "And the people you’re keeping locked up downstairs?",
+  "그럼 지하에 가둬 둔 사람들은?",
+  "office-rico-advance"
+ ],
+ [
+  "ma",
+  "They are subjects undergoing observation and treatment. We’re trying to counteract the effects of the additive.",
+  "관찰과 치료를 받고 있는 대상자들입니다. 첨가제의 영향을 억제하기 위해 노력하고 있죠."
+ ],
+ [
+  "seon_jong",
+  "But Soojin said some people came back to their cells... different.",
+  "하지만 수진 씨는 몇몇 사람들이 감방에 돌아왔을 때… 달라져 있었다고 했어요."
+ ],
+ [
+  "ma",
+  "Not every patient responds to treatment in the same way.",
+  "모든 환자가 치료에 같은 반응을 보이는 것은 아닙니다."
+ ],
+ [
+  "seon_jong",
+  "So you haven’t found a cure yet?",
+  "그럼 아직 치료법을 찾지 못한 건가요?"
+ ],
+ [
+  "ma",
+  "Not yet.",
+  "아직은요."
+ ],
+ [
+  "ceo",
+  "You see, despite what you may think, it’s very much in our interest to resolve this situation.",
+  "여러분이 어떻게 생각하시든, 저희도 이 상황을 해결해야 할 이유가 충분합니다."
+ ],
+ [
+  "seoyoon",
+  "To save people?",
+  "사람들을 구하기 위해서?"
+ ],
+ [
+  "ceo",
+  "To save our company, naturally.",
+  "당연히 회사를 살리기 위해서죠."
+ ],
+ [
+  "seoyoon",
+  "Unbelievable...",
+  "기가 막혀…",
+  "office-long-pause"
+ ],
+ [
+  "riccardo",
+  "So everything that’s happened, all those people... just for a little more money?",
+  "지금까지 일어난 모든 일과 그 많은 사람들을… 고작 돈을 더 벌려고?"
+ ],
+ [
+  "ceo",
+  "The past cannot be changed. I prefer to focus on what we can do now.",
+  "과거는 바꿀 수 없습니다. 지금 우리가 무엇을 할 수 있는지에 집중하고 싶군요."
+ ],
+ [
+  "ceo",
+  "I must admit, you’ve intrigued me. Four ordinary restaurant employees have managed to give my staff quite a bit of trouble.",
+  "솔직히 흥미롭습니다. 평범한 식당 직원 네 분이 제 직원들을 이렇게 애먹이다니요."
+ ],
+ [
+  "michael",
+  "Where are you going with this?",
+  "무슨 말을 하고 싶은 거지?"
+ ],
+ [
+  "ceo",
+  "A proposal to work together.",
+  "협력을 제안하고 싶습니다."
+ ],
+ [
+  "seoyoon",
+  "You’re kidding, right?",
+  "농담하는 거지?",
+  "office-pause"
+ ],
+ [
+  "ceo",
+  "Not at all. People with your abilities could be very useful to us. Naturally, you would be well compensated.",
+  "진심입니다. 여러분 같은 능력을 가진 분들은 저희에게 큰 도움이 될 겁니다. 물론 보상도 충분히 드리죠."
+ ],
+ [
+  "riccardo",
+  "After everything you’ve done to us, do you really think we’d work for you?",
+  "우리한테 그런 짓을 해 놓고 정말 우리가 널 위해 일할 거라고 생각해?"
+ ],
+ [
+  "ceo",
+  "It wouldn’t be the most surprising decision you’ve made today.",
+  "오늘 여러분이 내린 결정 중 가장 놀라운 것은 아닐 겁니다."
+ ],
+ [
+  "michael",
+  "The answer is no.",
+  "대답은 거절이다."
+ ],
+ [
+  "riccardo",
+  "Let’s go.",
+  "가자."
+ ],
+ [
+  "ceo",
+  "I’m afraid there’s been a misunderstanding.",
+  "아무래도 오해가 있었던 모양이군요.",
+  "office-block-exit"
+ ],
+ [
+  "ceo",
+  "I offered you the opportunity to work for me. Not the opportunity to leave.",
+  "저를 위해 일할 기회를 드렸습니다. 떠날 기회를 드린 것이 아니라요.",
+  "office-face-ceo"
+ ],
+ [
+  "seon_jong",
+  "But... you just gave Soojin back to us...",
+  "하지만… 방금 수진 씨를 돌려주셨잖아요…"
+ ],
+ [
+  "ceo",
+  "And I answered your questions. I think I’ve been rather generous.",
+  "질문에도 답해 드렸죠. 이 정도면 꽤 관대했다고 생각합니다."
+ ],
+ [
+  "riccardo",
+  "You bastard...",
+  "이 자식이…"
+ ],
+ [
+  "ceo",
+  "You know quite a lot that would be better kept confidential.",
+  "여러분은 비밀로 남겨 두는 편이 좋을 일을 너무 많이 알고 계십니다.",
+  "office-pause"
+ ],
+ [
+  "ceo",
+  "Detain them.",
+  "이들을 붙잡아.",
+  "office-order"
+ ],
+ [
+  "ceo",
+  "A pity. I think we could have worked very well together.",
+  "유감이군요. 아주 좋은 협력 관계가 될 수도 있었을 텐데.",
+  "office-depart"
+ ],
+ [
+  "michael",
+  "I saw that coming.",
+  "이럴 줄 알았어.",
+  "office-surround"
+ ],
+ [
+  "seoyoon",
+  "We couldn’t just have one quiet day, could we?",
+  "하루쯤은 조용히 보낼 수 없는 거야?"
+ ],
+ [
+  "riccardo",
+  "Soojin, get behind us!",
+  "수진아, 우리 뒤로 가!",
+  "office-ready"
+ ]
+];
+
+ const labContinuationLines=labelStoryRows(labContinuationRows);
+ const officeStoryLines=labelStoryRows(officeStoryRows);
+ label('Continue to the office','대표실로 이동');
+ label('The battle is not implemented yet.','전투는 아직 구현되지 않았습니다.');
+ let officeSceneActive=false;
+ const cameraBeforeOfficeScene=updateCamera;
+ updateCamera=function(...args){
+  const result=cameraBeforeOfficeScene.apply(this,args);
+  if(!officeSceneActive||locationId!==ceoOffice||!groupScene)return result;
+  const id=groupScene.lines[groupScene.index]?.[0];
+  const speaker=groupScene.extras[id]||groupScene.actors[id]||player;
+  const head=speaker.y-(speaker.actor?.visibleHeight||50/zoom);
+  const edge=screenPosition({x:speaker.x,y:head});
+  const minY=Math.min(150,viewHeight*.4),maxY=Math.max(minY,viewHeight-110);
+  camera.x=clamp(camera.x+(edge.x-clamp(edge.x,80,Math.max(80,viewWidth-80)))/zoom,0,Math.max(0,1536-viewWidth/zoom));
+  camera.y=clamp(camera.y+(edge.y-clamp(edge.y,minY,maxY))/zoom,0,Math.max(0,1024-viewHeight/zoom));
+  scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';
+  return result;
+ };
+ function faceRico(d){player.direction=d;player.moving=false;drawPlayer();}
+ function faceOfficeParty(actors,d){
+  faceRico(d);
+  for(const id of [...groupIds,'soojin'])faceBasementActor(actors[id],d);
+ }
+ async function loadOfficeCast(){
+  const [ceo,ma,soojin,...rest]=await Promise.all([
+   basementPack('ceo'),basementPack('ma'),basementPack('soojin'),
+   ...groupIds.map(id=>partyDialogueAssets(id)),
+   ...Array.from({length:4},(_,i)=>basementPack('soldier'+(i+1)))
+  ]);
+  return {ceo,ma,soojin,party:rest.slice(0,3),guards:rest.slice(3)};
+ }
+ function placeOfficeCast(cast){
+  const actors={};
+  actors.ceo=spawnBasementActor(cast.ceo,{x:768,y:832},'up');
+  actors.ma=spawnBasementActor(cast.ma,{x:1098,y:799},'up');
+  actors.soojin=spawnBasementActor(cast.soojin,{x:862,y:531},'down');
+  const partySpots=[{x:656,y:448},{x:875,y:448},{x:665,y:532}];
+  groupIds.forEach((id,i)=>actors[id]=spawnBasementActor(cast.party[i],partySpots[i],'down'));
+  const guardSpots=[{x:640,y:255},{x:895,y:255},{x:575,y:303},{x:965,y:303}];
+  cast.guards.forEach((pack,i)=>actors['officeGuard'+(i+1)]=spawnBasementActor(pack,guardSpots[i],'down'));
+  return actors;
+ }
+ async function runOfficeDialogue(actors){
+  officeSceneActive=true;
+  const guards=Array.from({length:4},(_,i)=>actors['officeGuard'+(i+1)]);
+  const names={...basementNames,ceo:'Kwon',ma:'Dr. Ma'};
+  try{
+   return await basementScene(officeStoryLines,actors,false,null,{
+    names,
+    beforeLine:async(q,tag)=>{
+     if(tag==='office-pause')await wait(320);
+     if(tag==='office-long-pause')await wait(650);
+     if(tag==='office-rico-advance'){
+      await Promise.all([walkPlayerInScene(768,525,550),walkBasementActor(actors.soojin,{x:858,y:546},500,'down')]);
+      faceRico('down');
+     }
+     if(tag==='office-block-exit'){
+      faceOfficeParty(actors,'up');
+      await Promise.all([walkPlayerInScene(768,425,700),...guards.map((a,i)=>walkBasementActor(a,{x:660+i*72,y:300},360,'down'))]);
+      faceRico('up');
+     }
+     if(tag==='office-face-ceo')faceOfficeParty(actors,'down');
+     if(tag==='office-order')faceBasementActor(actors.ceo,'up');
+     if(tag==='office-depart'){
+      // Stand at the side of the desk, prior to the final line.
+      await Promise.all([walkBasementActor(actors.ceo,{x:1080,y:832},1250,'up'),walkBasementActor(actors.ma,{x:1150,y:710},620,'up')]);
+     }
+     if(tag==='office-surround'){
+      const path=async(a,via)=>{for(const p of via){if(!await walkBasementActor(a,p,Math.max(300,Math.hypot(p.x-a.x,p.y-a.y)*4), 'up'))return;}a.actor.node.remove();};
+      const spots=[{x:595,y:390},{x:940,y:390},{x:590,y:550},{x:950,y:550}];
+      await Promise.all([
+       path(actors.ceo,[{x:1080,y:505},{x:1080,y:260},{x:768,y:260},{x:768,y:110}]),
+       path(actors.ma,[{x:1150,y:270},{x:768,y:270},{x:768,y:110}]),
+       ...guards.map((a,i)=>walkBasementActor(a,spots[i],850+i*100,facing(player.x-spots[i].x,player.y-spots[i].y)))
+      ]);
+      delete actors.ceo;delete actors.ma;
+      faceRico('up');
+      for(const id of groupIds)faceBasementActor(actors[id],facing(actors[id].x-player.x,actors[id].y-player.y));
+     }
+     if(tag==='office-ready')await walkBasementActor(actors.soojin,{x:768,y:555},600,'up');
+     return locationId===ceoOffice;
+    },
+    afterDialogue:()=>{
+     // The battle is a later implementation task. Leave the cast on the map.
+     state().officeBattlePending=true;
+     labFinishedActors=actors;
+    }
+   });
+  }finally{
+   officeSceneActive=false;
+   if(!state().officeBattlePending)for(const a of Object.values(actors))a.actor.node.remove();
+  }
+ }
+ async function continueToOffice(){
+  if(state().officeBattlePending)return true;
+  const cast=await loadOfficeCast();
+  let actors;
+  try{
+   if(locationId!==ceoOffice){
+    const entered=await changeSewerArea(ceoOffice,officePlayerPoint,{beforeFadeIn:()=>{actors=placeOfficeCast(cast);}});
+    if(!entered||locationId!==ceoOffice)return false;
+   }else{
+    await fadeInPlace(()=>{
+     Object.assign(player,officePlayerPoint,{moving:false});updateCamera();drawPlayer();
+     actors=placeOfficeCast(cast);
+    });
+   }
+   if(!actors)return false;
+   return await runOfficeDialogue(actors);
+  }finally{
+   if(!state().officeBattlePending&&actors)for(const a of Object.values(actors))a.actor.node.remove();
+  }
+ }
+ async function restartOfficeScene(){
+  if(busy||locationId!==ceoOffice||!state().labTransferReady||state().officeBattlePending)return false;
+  busy=true;resetInput();
+  try{return await continueToOffice();}
+  finally{busy=false;refreshNightObjective();updateInteractionUI();}
+ }
 
  function basementScene(script,extras={},unfold=true,formation=null,options={}){
   return runGroupScene(script,extras,unfold,options.beforeDialogue||null,formation,options.beforeLine||null,{names:options.names||{...basementNames},afterDialogue:options.afterDialogue});
@@ -10411,9 +10938,11 @@ const companyInfiltration=(()=> {
  }
 
  async function runLab(){
-  if(busy||locationId!==b4||!state().soojinFound||state().labFinished)return false;
+  if(busy||locationId!==b4||!state().soojinFound||state().officeBattlePending)return false;
   busy=true;resetInput();const actors={},names={...basementNames};
+  const existingCheckpoint=state().labFinished&&!state().labTransferReady;
   try{
+   if(state().labTransferReady)return await continueToOffice();
    const [ma,ceo,guard,soojin,staffA,staffB,staffC,ceoWalk,...soldiers]=await Promise.all([
     basementPack('ma'),basementPack('ceo'),basementPack('guard'),basementPack('soojin'),
     temporaryScientist(3),temporaryScientist(1),temporaryScientist(0),loadCeoEntranceWalk(),
@@ -10423,12 +10952,25 @@ const companyInfiltration=(()=> {
    actors.staffA=spawnBasementActor(staffA,{x:642,y:366},'left');
    actors.staffB=spawnBasementActor(staffB,{x:642,y:468},'left');
    actors.staffC=spawnBasementActor(staffC,{x:642,y:570},'left');
-   if(!await walkPlayerInScene(746,428,1050))return false;
-   player.direction='down';drawPlayer();
+   if(existingCheckpoint){
+    Object.assign(player,{x:746,y:463,moving:false});updateCamera();faceRico('up');
+    names.ceo='Kwon';names.ma='Dr. Ma';faceBasementActor(actors.ma,'up');
+    actors.ceo=spawnBasementActor(ceo,{x:746,y:299},'down');
+    actors.soojin=spawnBasementActor(soojin,{x:746,y:347},'down');
+    actors.escortA=spawnBasementActor(guard,{x:700,y:347},'down');
+    actors.escortB=spawnBasementActor(guard,{x:792,y:347},'down');
+    [{x:655,y:385},{x:835,y:385},{x:655,y:453},{x:835,y:453},{x:676,y:526},{x:815,y:526}].forEach((p,i)=>
+     actors['soldier'+(i+1)]=spawnBasementActor(soldiers[i],p,facing(player.x-p.x,player.y-p.y)));
+   }else{
+    if(!await walkPlayerInScene(746,428,1050))return false;
+    faceRico('down');
+   }
    const formation=[[-45*zoom,-22*zoom],[45*zoom,-22*zoom],[0,-55*zoom]];
-   await basementScene(labLines,actors,true,formation,{
+   const completed=await basementScene(existingCheckpoint?labContinuationLines:[...labLines,...labContinuationLines],actors,existingCheckpoint?'placed':true,formation,{
     names,
-    beforeDialogue:()=>{for(const a of Object.values(groupScene?.actors||{}))faceBasementActor(a,'down');},
+    beforeDialogue:async()=>{for(const a of Object.values(groupScene?.actors||{}))faceBasementActor(a,existingCheckpoint?'up':'down');
+     if(existingCheckpoint){await walkBasementActor(actors.soojin,{x:player.x+20,y:player.y-14},700,'down');faceRico('up');}
+    },
     beforeLine:async(scene,tag)=>{
      if(tag==='scientists-stop')for(const id of ['staffA','staffB','staffC'])faceBasementActor(actors[id],'right');
      if(tag==='ma-turn')faceBasementActor(actors.ma,'up');
@@ -10452,7 +10994,7 @@ const companyInfiltration=(()=> {
       player.direction='up';drawPlayer();
       for(const a of Object.values(scene.actors))faceBasementActor(a,'up');
      }
-     if(tag==='ceo-reveal')names.ceo='CEO';
+     if(tag==='ceo-reveal')names.ceo='Kwon';
      if(tag==='ma-reveal')names.ma='Dr. Ma';
      if(tag==='soojin-arrive'){
       actors.soojin=spawnBasementActor(soojin,{x:746,y:175},'down');
@@ -10460,18 +11002,33 @@ const companyInfiltration=(()=> {
       actors.escortB=spawnBasementActor(guard,{x:792,y:175},'down');
       await Promise.all([walkBasementActor(actors.soojin,{x:746,y:347},1250,'down'),walkBasementActor(actors.escortA,{x:700,y:347},1250,'down'),walkBasementActor(actors.escortB,{x:792,y:347},1250,'down')]);
      }
+     if(tag==='reunion'){
+      await walkBasementActor(actors.soojin,{x:player.x+20,y:player.y-14},700,'down');
+      faceRico('up');
+     }
+     if(tag==='reunion-pause')await wait(700);
+     if(tag==='rico-turn-ceo'){faceRico('up');faceBasementActor(actors.soojin,'up');}
+     if(tag==='lab-pause')await wait(450);
+     if(tag==='ceo-turn-ma')faceBasementActor(actors.ceo,'down');
+     if(tag==='ceo-turn-party')faceBasementActor(actors.ceo,'down');
+     if(tag==='escort-prepare'){
+      await walkBasementActor(actors.ceo,{x:746,y:216},1000,'up');
+      faceBasementActor(actors.ma,'up');
+     }
+     if(tag==='rico-turn-soojin'){faceRico('up');faceBasementActor(actors.soojin,'down');}
      return locationId===b4;
     },
-    afterDialogue:()=>{
+    afterDialogue:async()=>{
      state().labFinished=true;
-     // End exactly at the requested checkpoint: keep everyone visible.
+     state().labTransferReady=true;
      labFinishedActors={...actors,...groupScene.actors};
      groupScene.actors={};
     }
    });
-   return state().labFinished;
+   if(completed&&state().labTransferReady)return await continueToOffice();
+   return false;
   }finally{
-   if(!state().labFinished)for(const actor of Object.values(actors))actor.actor.node.remove();
+   if(!state().labTransferReady)for(const actor of Object.values(actors))actor.actor.node.remove();
    busy=false;refreshNightObjective();updateInteractionUI();
   }
  }
@@ -10488,7 +11045,7 @@ const companyInfiltration=(()=> {
   if(!entered||locationId!==id||!activeBasement())return entered;
   await mountBasementRoom();
   if(id===b3&&!state().b3Arrived)await arriveB3();
-  if(id===b4&&!state().labFinished&&state().soojinFound)await runLab();
+  if(id===b4&&state().soojinFound&&!state().officeBattlePending)await runLab();
   return entered;
  };
 
@@ -10506,7 +11063,7 @@ const companyInfiltration=(()=> {
  updateInteractionUI=function(){
   basementUI();
   cardGlow.hidden=true;
-  for(const key of ['basement-b2-lift','basement-scientist','basement-card','basement-soojin','basement-lab-start']){
+  for(const key of ['basement-b2-lift','basement-scientist','basement-card','basement-soojin','basement-lab-start','basement-office-start']){
    const marker=warehouseMarkers.get(key);if(marker)marker.hidden=true;
   }
   if(!activeBasement()||!stageReady())return;
@@ -10526,8 +11083,10 @@ const companyInfiltration=(()=> {
   }
   if(locationId===cellRoom&&!state().soojinFound&&roomActors.soojin&&closeTo(cellTalk,110))
    warehouseMarker('basement-soojin',{x:cellTalk.x,y:cellTalk.y-38},meetSoojin,'Talk','dots');
-  if(locationId===b4&&state().soojinFound&&!state().labFinished)
-   warehouseMarker('basement-lab-start',{x:player.x,y:player.y-50},()=>void runLab(),'Continue');
+  if(locationId===b4&&state().soojinFound&&!state().officeBattlePending)
+   warehouseMarker('basement-lab-start',{x:player.x,y:player.y-50},()=>void runLab(),state().labTransferReady?'Continue to the office':'Continue');
+  if(locationId===ceoOffice&&state().labTransferReady&&!state().officeBattlePending)
+   warehouseMarker('basement-office-start',{x:player.x,y:player.y-50},()=>void restartOfficeScene(),'Continue');
  };
  const basementTravel=updateTravel;
  updateTravel=function(dt){
@@ -10548,7 +11107,8 @@ const companyInfiltration=(()=> {
   let objective=null;
   if(locationId===b2||locationId===scientistRoom) objective=state().cardTaken?'Enter the elevator':state().b2GateSeen?'Check the rooms.':null;
   if(locationId===b3||locationId===cellRoom)objective=state().soojinFound?'Go to B4.':'Find Soojin.';
-  if(locationId===b4&&state().labFinished)objective='';
+  if(locationId===b4&&state().labTransferReady)objective='Continue to the office';
+  if(locationId===ceoOffice&&state().officeBattlePending)objective='';
   if(objective!==null)setTextIfChanged('objective',tr(objective));
  };
 
