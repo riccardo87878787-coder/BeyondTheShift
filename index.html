@@ -11616,6 +11616,25 @@ const companyInfiltration=(()=> {
 
  return {
   solo, state, loadOutfit, startBasementTest,
+  async startEscapeTest(){
+   if(!ready||locked()||dialogue||firstBattleActive||escapeBusy||finaleBusy)return false;
+   const wasIntro=intro,previous=nightState.companyInfiltration;
+   intro=false;film.phase='play';trainRun++;menuUnlocked=true;languageUnlocked=true;
+   // Reconstruct the story state just before the lobby ambush. The existing
+   // area transition starts finaleEscape and then the prison sequence.
+   nightState.companyInfiltration={
+    planned:true,suitFitted:true,heard:true,visitedSecond:true,reunited:true,solo:false,
+    basementUnlocked:true,basementCode:'6184',b1Cleared:true,minibossCleared:true,cardTaken:true,
+    b3Arrived:true,soojinFound:true,scientistCleared:true,labFinished:true,labTransferReady:true,
+    officeBattlePending:false,liftFloor:lobby,escapeStage:'escape',escapeLiftBlocked:true,
+    escapeFight1:true,escapeFight2:true,escapeFight3:true,escapeCaptured:false
+   };
+   partySlots.splice(0,4,'riccardo','seoyoon','seon_jong','michael');
+   for(const id of partySlots)partyMembers[id].joined=true;
+   const entered=await changeSewerArea(lobby,{x:768,y:560,direction:'down'});
+   if(!entered){nightState.companyInfiltration=previous;intro=wasIntro;}
+   return entered;
+  },
   async startFinaleTest(){
    if(!ready||locked()||dialogue||firstBattleActive)return false;
    intro=false;film.phase='play';trainRun++;menuUnlocked=true;
@@ -11655,9 +11674,11 @@ registerEditableMap({id:SEONGSU_ALPHA,map:SEONGSU_MAP,width:1774,height:887,key:
 bilingual('Seongsu-dong','성수동');
 const seongsuButton=document.createElement('button');seongsuButton.type='button';seongsuButton.dataset.checkpoint='seongsu';seongsuButton.textContent='Seongsu';checkpointOptions.append(seongsuButton);
 const finaleTestButton=document.createElement('button');finaleTestButton.type='button';finaleTestButton.dataset.checkpoint='company-finale';finaleTestButton.textContent='Azienda · Finale';checkpointOptions.append(finaleTestButton);
+const escapeTestButton=document.createElement('button');escapeTestButton.type='button';escapeTestButton.dataset.checkpoint='company-escape-1f';escapeTestButton.textContent='Azienda · Fuga 1F';checkpointOptions.insertBefore(escapeTestButton,finaleTestButton);
 const checkpointBeforeSeongsu=checkpointOptions.onclick;
 checkpointOptions.onclick=async function(event){
  const key=event.target.closest('[data-checkpoint]')?.dataset.checkpoint;
+ if(key==='company-escape-1f'){setCheckpointOptions(false);return companyInfiltration.startEscapeTest();}
  if(key==='company-finale'){setCheckpointOptions(false);return companyInfiltration.startFinaleTest();}
  if(key!==SEONGSU_ALPHA)return checkpointBeforeSeongsu.call(this,event);
  setCheckpointOptions(false);
