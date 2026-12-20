@@ -10237,7 +10237,7 @@ const companyInfiltration=(()=> {
   roomActors={};labFinishedActors={};
  }
  async function mountBasementRoom(){
-  if(!activeBasement()||roomLoading||Object.keys(roomActors).length)return roomLoading;
+  if(secondEscape()||!activeBasement()||roomLoading||Object.keys(roomActors).length)return roomLoading;
   const area=locationId,generation=roomGeneration;
   let id,p,d,load;
   if(area===scientistRoom&&!state().scientistCleared){id='scientist';p=scientistPoint;d='up';load=temporaryScientist();}
@@ -11062,7 +11062,7 @@ const companyInfiltration=(()=> {
   if(escaping()&&id===third&&state().escapeLiftBlocked&&!state().escapeFight1)await escapeEncounter('escapeFight1');
   if(escaping()&&id===lobby&&state().escapeFight3)await finaleEscape();
   if(id===b3&&!state().b3Arrived)await arriveB3();
-  if(id===b4&&state().soojinFound&&!state().officeBattlePending)await runLab();
+  if(id===b4&&!secondEscape()&&state().soojinFound&&!state().officeBattlePending)await runLab();
   return entered;
  };
 
@@ -11305,6 +11305,301 @@ const companyInfiltration=(()=> {
   }
  }
 
+ // Alpha: captivity, second escape, and Part One conclusion.
+ const finaleRows={
+"prison1":[["Rico","Guys...?"],["Yuna","Rico! You're awake..."],["Rico","Are you all right?"],["Taeho","I've had better days."],["Nari","Pretty much everything hurts."],["Rico","Soojin? Where's Soojin?"],["Taeho","She's not here."],["Rico","Are you sure?"],["Nari","Last time I saw her, she was running for the exit."],["Yuna","Maybe she managed to escape..."],["Rico","I hope so."],["Taeho","There's no way to open it from the inside."],["Nari","Great. We ended up exactly where we didn't want to be."],["Yuna","I wonder what they're going to do to us..."]],
+"prison2":[["Nari","How long have we been here?"],["Taeho","No idea."],["Nari","There isn't even a clock in this damn place."],["Yuna","I keep thinking about the people we saw in the other rooms."],["Rico","So do I."],["Yuna","Dr. Ma said they were looking for a cure... Do you think he was telling the truth?"],["Taeho","I wouldn't trust a single word that man says."],["Nari","And Kwon... he talked about everything like it was just a problem at work."],["Taeho","To him, it probably was."],["Rico","I'm sorry, guys."],["Nari","For what?"],["Rico","We came here to find Soojin. Now you're locked up because of me."],["Taeho","Nobody made us follow you."],["Nari","Exactly. Don't take all the credit for our terrible decisions."],["Yuna","I'd do it again, Rico."],["Rico","Thank you."]],
+"prison3":[["Nari","Know what I'd like right now?"],["Taeho","To get out of here?"],["Nari","A hot shower. Something to eat. My bed."],["Yuna","Me too..."],["Rico","I never thought I'd miss going to work."],["Nari","Let's not go that far."],["Yuna","Do you think Soojin managed to warn someone?"],["Rico","I know her. If she got out, she won't stop until someone listens."],["Taeho","Let's hope someone believes her."],["Nari","Well, at least someone out there knows where we are."],["Yuna","And knows the truth."],["Rico","We just have to hold on a little longer."]],
+"wake":[["Rico","...Huh?"],["Rico","Guys! Wake up!"],["Nari","What's going on...?"],["Yuna","Oh my God..."],["Taeho","What the hell happened here?"],["Nari","Why did they let us out?"],["Taeho","I don't think anyone let us out."],["Yuna","And all this blood...?"],["Rico","I don't know. But I don't want to stay here to find out."],["Taeho","Let's go. Keep your eyes open."]],
+"monsterBefore":[["Nari","Wait... There's someone there."],["Rico","Hey!"],["Yuna","That... isn't human..."],["Taeho","Get back!"]],
+"monsterAfter":[["Nari","What the fuck was that thing?"],["Yuna","Look at its clothes..."],["Rico","It was one of the prisoners."],["Taeho","I don't think it was the only one."],["Rico","Let's get out of here."]],
+"truce":[["Nari","Finally..."],["Rico","It's locked."],["Nari","What?!"],["Taeho","It won't open."],["Nari","Shit... We were almost out."],["Kang","I can't believe it. You're still alive?"],["Nari","I could say the same about you."],["Han","Stop. We're not here to fight you."],["Taeho","Are we supposed to believe you?"],["Kang","Believe whatever you want. We've got much bigger problems right now."],["Rico","What the hell happened in this building?"],["Han","We don't know. We've lost contact with almost all the staff."],["Yuna","And those creatures... Are they from the labs?"],["Han","Probably."],["Nari","Very reassuring."],["Rico","How do we get out?"],["Han","The building is in lockdown. The entrance has been sealed by the security system."],["Taeho","Disable it."],["Han","We need the president's authorization."],["Rico","Where's Kwon?"],["Han","Last time we spoke to him, he was in his office."],["Nari","Don't tell me we have to go all the way back up to the fourth floor..."],["Kang","If you'd rather stay here, be my guest."],["Han","I propose a truce. At least until we're out of this building."],["Yuna","Maybe... we stand a better chance together."],["Taeho","We don't have much choice."],["Rico","All right. But don't think we've forgotten what you did to us."],["Kang","I wouldn't expect you to."],["Han","Let's go. We've wasted enough time."]],
+"reveal":[["Han","President!"],["Kang","He's badly wounded..."],["Han","Sir, can you hear me?"],["Kwon","Han..."],["Han","What happened?"],["Kwon","The doctor... Ma..."],["Yuna","He needs a doctor."],["Kang","Where the hell are we going to find a doctor in here?"],["Rico","Was it Ma who did this to you?"],["Kwon","He deceived me... all this time."],["Taeho","What do you mean?"],["Kwon","He was supposed to find a cure... I gave him everything he needed..."],["Kwon","Those experiments... were never meant to cure anyone."],["Nari","Then what were they for?"],["Ma","I believe I can answer that question myself."],["Kang","Bastard..."],["Ma","President. I see you're still conscious."],["Han","What have you done to the president?"],["Ma","The president tried to interrupt my work."],["Kwon","You said... you were developing a cure..."],["Ma","It was necessary for you to continue believing that."],["Kwon","You used me..."],["Ma","You had the necessary resources. I needed time and freedom to conduct my research."],["Rico","And all those people?"],["Ma","They contributed significantly to my progress."],["Nari","They were test subjects."],["Ma","Precisely."],["Yuna","So everything we've seen... you did it intentionally?"],["Ma","The first mutations were an unexpected consequence of the additive. I must admit they rather intrigued me."],["Taeho","Instead of looking for a cure, you decided to make things worse."],["Ma","To develop its potential."],["Rico","To achieve what?"],["Ma","Look at this city."],["Ma","Millions of people spend their lives surrounded by technologies that were supposed to improve them. Yet they have never been more dependent on what they created."],["Nari","What does that have to do with any of this?"],["Ma","We've delegated an ever greater part of our existence to machines. Our time, our decisions, even the way we relate to one another."],["Ma","Human beings have gradually stopped listening to their own nature."],["Taeho","And what exactly is that nature?"],["Ma","To survive. To feed. To reproduce. To defend one's existence. Instincts that have guided our species for thousands of years."],["Ma","Everything else is a construction."],["Rico","You want to turn people into those things?"],["Ma","I want to free them from what makes them dependent."],["Yuna","But those creatures are suffering... They can't even speak anymore."],["Ma","The transformation is not yet complete."],["Nari","Not complete?! Have you seen what's happening in here?"],["Ma","Certainly."],["Kang","You're completely out of your mind."],["Ma","I understand your reaction."],["Kwon","How many people...?"],["Ma","Excuse me?"],["Kwon","How many people have you subjected to your experiments?"],["Ma","Enough to obtain the results I wanted."],["Han","Do you realize the consequences of your actions?"],["Ma","Naturally."],["Yuna","But nobody chose to become like that..."],["Ma","Nobody chooses the nature they are born with."],["Rico","I don't know what kind of world you have in mind. But we won't let you create it."],["Taeho","We've heard enough."],["Han","Dr. Ma. You will not leave this office."],["Ma","I'm afraid you still have a rather limited perception of the situation."],["Ma","Allow me to show you the results of my research."],["Nari","What was that...?"],["Yuna","Why isn't it attacking him...?"],["Ma","Proceed."]],
+"escape":[["Ma","Interesting... There's still room for improvement."],["Nari","That's all you have to say?"],["Rico","Enough. It's over."],["Ma","Over? On the contrary. It's only just begun."],["Han","Don't take another step."],["Yuna","What's happening?!"],["Taeho","That bastard controls them..."],["Han","Stop him!"],["Ma","President, thank you for your invaluable contribution."],["Kwon","Ma..."],["Rico","Damn it!"],["Nari","But..."],["Yuna","It can't be..."],["Taeho","It hasn't only happened here."],["Rico","Soojin..."]]
+};
+ const finaleIds={Rico:'riccardo',Nari:'seoyoon',Yuna:'seon_jong',Taeho:'michael',Kwon:'ceo',Ma:'ma',Han:'han',Kang:'kang'};
+ const finaleNames={...escapeNames,ceo:'Kwon',ma:'Dr. Ma'};
+ const finaleLines=(key,tags={})=>finaleRows[key].map(([speaker,words],i)=>[finaleIds[speaker],words,tags[i]||'pause']);
+ const finaleStage=()=>state().escapeStage;
+ const secondEscape=()=>['prison-open','monster-pending','second-escape','truce','part-one-end'].includes(finaleStage());
+ const ruinedCompany=()=>secondEscape()&&companyTestRooms.has(locationId);
+ let finaleBusy=false,finaleFocus=null,finaleDistance=0,finalePrev=null,finaleNext=660,finaleEffects=null;
+ const finaleSpots={riccardo:305,seoyoon:494,seon_jong:679,michael:863};
+ const removeCast=actors=>{for(const a of Object.values(actors))a.actor.node.remove();};
+ const relocate=(a,x,y,d)=>{a.x=x;a.y=y;faceBasementActor(a,d||a.facing);place(a.actor,x,y);};
+ function floorEffect(x,y,w,h,style){
+  if(!finaleEffects){finaleEffects=document.createElement('div');Object.assign(finaleEffects.style,{position:'absolute',inset:'0',pointerEvents:'none',zIndex:'1'});scene.append(finaleEffects);}
+  const n=document.createElement('div');Object.assign(n.style,{position:'absolute',left:x+'px',top:y+'px',width:w+'px',height:h+'px',...style});finaleEffects.append(n);return n;
+ }
+ function eraseFinaleEffects(){finaleEffects?.remove();finaleEffects=null;}
+ function ruinedEffects(){
+  eraseFinaleEffects();
+  if(!ruinedCompany())return;
+  if(locationId===cellRoom){
+   // Temporary overlays for the six unlocked sliding cell doors; the original map stays intact.
+   for(const x of [305,494,679,863,1050,1236]){
+    floorEffect(x-22,342,44,78,{background:'linear-gradient(90deg,#293438,#435359 12%,#101d20 20%,#1d3236 85%,#647578 87%)',border:'2px solid #535f62',boxSizing:'border-box'});
+    floorEffect(x-17,396,34,20,{background:'#9daeb0',opacity:'.85'});
+   }
+   for(const [x,y,w,h] of [[260,465,65,19],[493,529,114,24],[666,444,46,13],[850,578,94,27],[1130,475,72,18],[760,640,42,12]])floorEffect(x,y,w,h,{background:'radial-gradient(ellipse,#562023aa 0%,#8c282b99 42%,#7e262655 63%,transparent 75%)',transform:'rotate(-13deg)'});
+  }else{
+   // Only put stains on walkable ground, not in the black void around the rooms.
+   const room=companyTestRooms.get(locationId);
+   for(let i=0;i<7;i++){
+    const x=Math.round(room.w*(.22+((i*37)%59)/100)),y=Math.round(room.h*(.23+((i*23)%60)/100));
+    if(companyTestGround(room,x,y))floorEffect(x-19,y-6,38,12,{background:'radial-gradient(ellipse,#6d2525aa,transparent 75%)'});
+   }
+  }
+ }
+ const cameraBeforeFinale=updateCamera;
+ updateCamera=function(){
+  if(!finaleFocus)return cameraBeforeFinale();
+  setBaseMapZoom(Math.min(.95,viewWidth/finaleFocus.width/mapSizeFactor(),viewHeight/finaleFocus.height/mapSizeFactor()));
+  const w=viewWidth/zoom,h=viewHeight/zoom;
+  camera.x=CONFIG.width>w?clamp(finaleFocus.x-w/2,0,CONFIG.width-w):(CONFIG.width-w)/2;
+  camera.y=CONFIG.height>h?clamp(finaleFocus.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;
+  scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';
+ };
+ async function slowFinaleFade(action,ms=1800,hold=650){
+  const f=$('fade'),old={transition:f.style.transition,zIndex:f.style.zIndex};
+  f.style.transition='opacity '+ms+'ms ease-in-out';f.style.zIndex='45';f.classList.add('black');
+  try{await wait(ms+40);await wait(hold);await action();await new Promise(requestAnimationFrame);}
+  finally{f.classList.remove('black');await wait(ms+40);f.style.transition=old.transition;f.style.zIndex=old.zIndex;}
+ }
+ function finaleFall(a,asset,width=65){
+  if(!asset)return;
+  a.actor.width=width;setAsset(a.actor,asset);place(a.actor,a.x,a.y);
+ }
+ function finaleStand(a,d='down'){
+  a.actor.width=null;faceBasementActor(a,d);place(a.actor,a.x,a.y);
+ }
+ async function finaleScene(key,actors,tags={},cue=async()=>{}){
+  return basementScene(finaleLines(key,tags),actors,false,null,{names:finaleNames,beforeLine:async(_s,tag)=>{
+   await wait(tag==='pause'?300:220);await cue(tag);return true;
+  }});
+ }
+ async function prisonSequence(resume=false){
+  if(finaleBusy)return false;
+  finaleBusy=true;busy=true;resetInput();let actors={},success=false;const visibility=player.actor.node.style.visibility;
+  try{
+   const packs=await loadEscapePacks();
+   // Capture scene already faded to black. Move directly while black, never reveal the lobby again.
+   const f=$('fade');f.style.zIndex='45';f.style.transition='opacity 1800ms ease-in-out';f.classList.add('black');
+   await wait(1200);
+   removeCast(escapeFinalActors);escapeFinalActors={};state().escapeCaptured=false;state().escapeStage='prison-open';
+   if(locationId!==cellRoom){await loadMangwonArea(cellRoom);showLocation(cellRoom);}
+   clearBasementActors();
+   Object.assign(player,{x:580,y:520,direction:'up',moving:false});
+   player.actor.node.style.visibility='hidden';finaleFocus={x:580,y:320,width:850,height:500};updateCamera();drawPlayer();
+   for(const [id,x] of Object.entries(finaleSpots))actors[id]=spawnBasementActor(packs[id],{x,y:320},'down');
+   eraseFinaleEffects();
+   finaleFall(actors.riccardo,packs.fallen.riccardo);
+   f.classList.remove('black');await wait(1840);f.style.transition='';f.style.zIndex=escapeFadeZ;
+   await wait(500);finaleStand(actors.riccardo);
+   if(!await finaleScene('prison1',actors,{5:'rico-glass',11:'taeho-door'},async tag=>{
+    if(tag==='rico-glass')await walkBasementActor(actors.riccardo,{x:305,y:335},500,'down');
+    if(tag==='taeho-door')await walkBasementActor(actors.michael,{x:863,y:335},500,'down');
+   }))return false;
+   await slowFinaleFade(()=>{for(const [id,x] of Object.entries(finaleSpots))relocate(actors[id],x+28,294,'down');},1700);
+   if(!await finaleScene('prison2',actors,{9:'rico-lowers',15:'silence'},async tag=>{if(tag==='rico-lowers')faceBasementActor(actors.riccardo,'up');if(tag==='silence')await wait(900);}))return false;
+   await slowFinaleFade(()=>{for(const [id,x] of Object.entries(finaleSpots))relocate(actors[id],x,325,'down');finaleFall(actors.seoyoon,packs.fallen.seoyoon,55);},1700);
+   if(!await finaleScene('prison3',actors,{6:'pause-long',11:'hope'},async tag=>{
+    if(tag==='pause-long'){await walkBasementActor(actors.michael,{x:880,y:296},600,'up');await wait(450);}
+    if(tag==='hope')await walkBasementActor(actors.riccardo,{x:305,y:339},500,'down');
+   }))return false;
+   await slowFinaleFade(()=>{
+    state().escapeStage='monster-pending';ruinedEffects();
+    for(const [id,x] of Object.entries(finaleSpots)){relocate(actors[id],x,315,'down');finaleFall(actors[id],packs.fallen[id]);}
+   },2200,1200);
+   await wait(900);finaleStand(actors.riccardo);
+   if(!await finaleScene('wake',actors,{1:'rico-out',2:'wake-friends',3:'yuna-out',4:'all-out',7:'pause-long'},async tag=>{
+    if(tag==='rico-out')await walkBasementActor(actors.riccardo,{x:305,y:477},1000,'down');
+    if(tag==='wake-friends')for(const id of groupIds)finaleStand(actors[id]);
+    if(tag==='yuna-out')await walkBasementActor(actors.seon_jong,{x:679,y:478},950,'down');
+    if(tag==='all-out')await Promise.all([walkBasementActor(actors.seoyoon,{x:494,y:484},850,'down'),walkBasementActor(actors.michael,{x:863,y:484},900,'down')]);
+    if(tag==='pause-long')await wait(750);
+   }))return false;
+   await slowFinaleFade(()=>{removeCast(actors);actors={};finaleFocus=null;Object.assign(player,{x:768,y:535,direction:'down',moving:false});player.actor.node.style.visibility='';updateCamera();drawPlayer();},900,200);
+   success=true;return true;
+  }finally{
+   removeCast(actors);finaleFocus=null;player.actor.node.style.visibility=visibility==='hidden'?'':visibility;
+   $('fade').classList.remove('black');$('fade').style.zIndex=escapeFadeZ;
+   if(!success&&locationId===cellRoom){state().escapeStage='monster-pending';Object.assign(player,{x:768,y:535,direction:'down'});ruinedEffects();}
+   finaleBusy=false;busy=false;resetInput();updateCamera();drawPlayer();refreshNightObjective();updateInteractionUI();
+  }
+ }
+ // Use a pre-existing creature until the final monster assets are available.
+ async function alphaCreature(id='sewer_strisciante'){
+  let asset=await loadAsset(DUNGEON_COMBAT_FILES[id].idle);
+  if(!asset)asset=await loadAsset(guardSilhouette());
+  const dirs=['up','down','left','right'];
+  const sprites=Object.fromEntries(dirs.map(d=>[d,asset]));
+  return {idleAssets:sprites,walkAssets:sprites};
+ }
+ async function battlePreview(swap){
+  await slowFinaleFade(swap,450,700);
+ }
+ async function firstCompanyMonster(){
+  if(finaleBusy||finaleStage()!=='monster-pending'||locationId!==b3)return;
+  finaleBusy=true;busy=true;resetInput();const actors={};
+  try{
+   const packs=await loadEscapePacks(),p={x:player.x,y:player.y};
+   const monster=await alphaCreature();
+   // Corridor directly outside the containment room.
+   actors.monster=spawnBasementActor(monster,{x:Math.min(p.x+100,670),y:p.y},'up');
+   actors.monster.actor.node.style.transform='scaleX(-1)';
+   for(const [i,id] of groupIds.entries())actors[id]=spawnBasementActor(packs[id],{x:p.x+(i-1)*45,y:p.y+32},'up');
+   if(!await finaleScene('monsterBefore',actors,{2:'turn',3:'attack'},async tag=>{
+    if(tag==='turn'){actors.monster.actor.node.style.transform='';faceBasementActor(actors.monster,'down');await wait(600);}
+    if(tag==='attack')await walkBasementActor(actors.monster,{x:p.x+15,y:p.y},450,'left');
+   }))return;
+   await battlePreview(()=>{actors.monster.actor.node.remove();delete actors.monster;});
+   if(!await finaleScene('monsterAfter',actors))return;
+   state().escapeStage='second-escape';finaleDistance=0;finalePrev=null;
+  }finally{removeCast(actors);finaleBusy=false;busy=false;resetInput();refreshNightObjective();updateInteractionUI();}
+ }
+ async function companyTruce(){
+  if(finaleBusy||finaleStage()!=='second-escape'||locationId!==lobby)return;
+  finaleBusy=true;busy=true;resetInput();const actors={};
+  try{
+   const p=await loadEscapePacks();
+   await walkPlayerInScene(768,870,850);faceRico('down');
+   for(const [i,id] of groupIds.entries())actors[id]=spawnBasementActor(p[id],{x:665+i*100,y:790},'down');
+   if(!await finaleScene('truce',actors,{3:'force-door',5:'agents-in',7:'turn',23:'step'},async tag=>{
+    if(tag==='force-door')await walkBasementActor(actors.michael,{x:780,y:888},500,'down');
+    if(tag==='agents-in'){
+     actors.han=spawnBasementActor(p.han,{x:700,y:540},'down');actors.kang=spawnBasementActor(p.kang,{x:835,y:540},'down');
+     await Promise.all([walkBasementActor(actors.han,{x:700,y:690},1200,'down'),walkBasementActor(actors.kang,{x:835,y:690},1250,'down')]);faceRico('up');
+     for(const id of groupIds)faceBasementActor(actors[id],'up');
+    }
+    if(tag==='step')await walkBasementActor(actors.han,{x:735,y:725},500,'down');
+   }))return;
+   state().escapeStage='truce';state().agentsTemporary=true;finaleDistance=0;finalePrev=null;
+  }finally{removeCast(actors);finaleBusy=false;busy=false;resetInput();refreshNightObjective();updateInteractionUI();}
+ }
+ function brokenWindow(){
+  floorEffect(1110,906,180,89,{background:'linear-gradient(165deg,#101923,#314352 70%,#15212d)',clipPath:'polygon(0 0,17% 17%,38% 0,56% 14%,85% 1%,100% 20%,100% 100%,0 100%)'});
+  for(let i=0;i<9;i++)floorEffect(1100+i*18,880+(i%3)*12,12,9,{background:'#a9d6e6aa',clipPath:'polygon(0 0,100% 20%,35% 100%)',transform:'rotate('+i*31+'deg)'});
+ }
+ async function companyPartOneEnd(){
+  if(finaleBusy||finaleStage()!=='truce'||locationId!==ceoOffice)return;
+  finaleBusy=true;busy=true;resetInput();const actors={};
+  try{
+   const p=await loadEscapePacks(),[kwon,ma,monster,escapeMonster]=await Promise.all([basementPack('ceo'),basementPack('ma'),alphaCreature('sewer_guardiano'),alphaCreature('sewer_strisciante')]);
+   await walkPlayerInScene(1050,548,850);faceRico('down');
+   actors.ceo=spawnBasementActor(kwon,{x:1085,y:790},'up');actors.ceo.actor.node.style.transform='rotate(76deg)';
+   for(const [i,id] of groupIds.entries())actors[id]=spawnBasementActor(p[id],{x:890+i*100,y:510},'down');
+   actors.han=spawnBasementActor(p.han,{x:1110,y:635},'down');actors.kang=spawnBasementActor(p.kang,{x:1195,y:630},'down');
+   floorEffect(1080,787,65,18,{background:'radial-gradient(ellipse,#742424aa,transparent 75%)'});
+   await Promise.all([walkBasementActor(actors.han,{x:1110,y:740},600,'down'),walkBasementActor(actors.kang,{x:1180,y:785},650,'left')]);
+   if(!await finaleScene('reveal',actors,{14:'ma-entry',16:'pause-long',32:'ma-window',39:'pause-long',56:'rico-forward',60:'ma-summon',61:'monster-entry',63:'attack'},async tag=>{
+    if(tag==='ma-entry'){
+     actors.ma=spawnBasementActor(ma,{x:768,y:245},'down');
+     await walkBasementActor(actors.ma,{x:768,y:400},2100,'down');faceRico('up');
+     for(const id of [...groupIds,'han','kang'])faceBasementActor(actors[id],'up');
+    }
+    if(tag==='ma-window'){await walkBasementActor(actors.ma,{x:1190,y:410},2200,'right');await walkBasementActor(actors.ma,{x:1190,y:855},3800,'down');faceRico('down');}
+    if(tag==='pause-long')await wait(900);
+    if(tag==='rico-forward')await walkPlayerInScene(1060,690,650);
+    if(tag==='ma-summon')faceBasementActor(actors.ma,'up');
+    if(tag==='monster-entry'){
+     actors.monster=spawnBasementActor(monster,{x:768,y:220},'down');
+     actors.monster.actor.fixedScreenHeight=PARTY_SCREEN_HEIGHT*1.65;setAsset(actors.monster.actor,actors.monster.actor.active);
+     await walkBasementActor(actors.monster,{x:1115,y:465},1900,'down');
+    }
+    if(tag==='attack')await walkBasementActor(actors.monster,{x:1060,y:650},440,'down');
+   }))return;
+   await battlePreview(()=>{actors.monster?.actor.node.remove();delete actors.monster;});
+   if(!await finaleScene('escape',actors,{5:'break-glass',6:'escape-creature',7:'rush',8:'ma-last',10:'ma-leaves',11:'window',14:'long'},async tag=>{
+    if(tag==='break-glass'){
+     game.animate?.([{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:350});brokenWindow();await wait(450);
+    }
+    if(tag==='escape-creature'){
+     actors.beast=spawnBasementActor(escapeMonster,{x:1190,y:960},'up');actors.beast.actor.fixedScreenHeight=PARTY_SCREEN_HEIGHT*1.9;setAsset(actors.beast.actor,actors.beast.actor.active);
+     await walkBasementActor(actors.beast,{x:1190,y:892},800,'up');await walkBasementActor(actors.ma,{x:1190,y:870},650,'down');
+    }
+    if(tag==='rush')await Promise.all([walkPlayerInScene(1115,800,450),walkBasementActor(actors.kang,{x:1140,y:830},440,'down')]);
+    if(tag==='ma-last')faceBasementActor(actors.ma,'up');
+    if(tag==='ma-leaves'){
+     await Promise.all([walkBasementActor(actors.ma,{x:1190,y:1060},850,'down'),walkBasementActor(actors.beast,{x:1190,y:1060},850,'down')]);
+     for(const id of ['ma','beast']){actors[id].actor.node.remove();delete actors[id];}
+    }
+    if(tag==='window'){await walkPlayerInScene(1160,878,650);faceRico('down');await Promise.all(groupIds.map((id,i)=>walkBasementActor(actors[id],{x:1040+i*68,y:870},800,'down')));await wait(1100);}
+    if(tag==='long'){finaleFocus={x:1100,y:760,width:1500,height:1000};updateCamera();await wait(1500);}
+   }))return;
+   state().escapeStage='part-one-end';state().partOneComplete=true;
+   const panorama=document.createElement('canvas');panorama.width=420;panorama.height=270;
+   Object.assign(panorama.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'contain',background:'#111821',zIndex:'38',pointerEvents:'none',opacity:'0',transition:'opacity 1600ms'});
+   const g=panorama.getContext('2d');const sky=g.createLinearGradient(0,0,0,270);sky.addColorStop(0,'#283745');sky.addColorStop(.7,'#a77565');sky.addColorStop(1,'#1e252d');g.fillStyle=sky;g.fillRect(0,0,420,270);
+   for(let i=0;i<25;i++){const x=i*19-12,h=22+(i*37%94),w=14+(i*13%13);g.fillStyle=i%2?'#26323b':'#37434b';g.fillRect(x,233-h,w,h);g.fillStyle='#ad8a62';for(let y=237-h;y<224;y+=12)for(let k=4;k<w-2;k+=6)if((i+y+k)%4!==0)g.fillRect(x+k,y,2,3);}
+   for(const x of [45,142,278,382]){for(let n=0;n<8;n++){g.fillStyle='rgba(37,35,40,'+(.23-n*.017)+')';g.beginPath();g.ellipse(x+n*3,192-n*15,7+n*3,9+n*2,0,0,Math.PI*2);g.fill();}g.fillStyle='#df7650';g.fillRect(x-5,204,11,4);}
+   g.fillStyle='#172027';g.fillRect(0,233,420,37);game.append(panorama);void panorama.offsetWidth;panorama.style.opacity='1';await wait(3000);
+   panorama.remove();
+   await slowFinaleFade(()=>{removeCast(actors);Object.keys(actors).forEach(k=>delete actors[k]);},2000,900);
+   const end=document.createElement('div');end.id='btsPartOneEnd';Object.assign(end.style,{position:'absolute',inset:'0',zIndex:'40',background:'#090b10',color:'#e6dfcf',display:'grid',placeContent:'center',gap:'24px',textAlign:'center',pointerEvents:'auto'});
+   const title=document.createElement('h2');title.textContent=tr('END OF PART ONE');end.append(title);
+   const next=document.createElement('button');next.textContent=tr('Return to the map');next.onclick=()=>{end.remove();resetInput();updateInteractionUI();};end.append(next);game.append(end);
+  }finally{removeCast(actors);finaleFocus=null;finaleBusy=false;busy=false;resetInput();updateCamera();drawPlayer();refreshNightObjective();updateInteractionUI();}
+ }
+ label('END OF PART ONE','제1부 끝');label('Return to the map','지도로 돌아가기');
+ label('Find a way out of the building.','건물에서 나갈 길을 찾으세요.');label('Reach Kwon’s office on 4F.','4층 권 대표의 사무실로 가세요.');
+ // Prevent a fresh Soojin from appearing in her original cell after the kidnapping.
+ // Reuse the existing basement and upper floor routes. No story exits are added.
+ const showBeforeFinale=showLocation;
+ showLocation=function(id){
+  eraseFinaleEffects();showBeforeFinale(id);finalePrev=null;finaleDistance=0;
+  if(secondEscape())ruinedEffects();
+ };
+ const changeBeforeFinale=changeSewerArea;
+ changeSewerArea=async function(id,point,options){
+  if(finaleStage()==='part-one-end'&&locationId===ceoOffice&&id!==ceoOffice&&id!=='seongsu'){openMartNotice(tr('END OF PART ONE'));return false;}
+  if(secondEscape()&&locationId===lobby&&id==='gangnam'){
+   openMartNotice(tr(label('The exit is locked.','출구가 잠겨 있습니다.')));return false;
+  }
+  const from=locationId;
+  const entered=await changeBeforeFinale(id,point,options);
+  if(!entered||locationId!==id)return entered;
+  if(id===lobby&&finaleStage()==='captured')await prisonSequence();
+  if(from===cellRoom&&id===b3&&finaleStage()==='monster-pending')await firstCompanyMonster();
+  if(id===lobby&&finaleStage()==='second-escape')await companyTruce();
+  if(id===ceoOffice&&finaleStage()==='truce')await companyPartOneEnd();
+  return entered;
+ };
+ const finaleTravelBefore=updateTravel;
+ updateTravel=function(dt){
+  finaleTravelBefore(dt);
+  if(!['second-escape','truce'].includes(finaleStage())||!companyTestRooms.has(locationId)||[ceoOffice,liftRoom].includes(locationId)||!stageReady()||firstBattleActive||finaleBusy||sewerBusy){finalePrev=null;return;}
+  if(locationId===lobby&&finaleStage()==='second-escape')return;
+  const p={x:player.x,y:player.y};
+  if(finalePrev&&player.moving)finaleDistance+=Math.min(60,Math.hypot(p.x-finalePrev.x,p.y-finalePrev.y));
+  finalePrev=p;
+  if(finaleDistance>=finaleNext){
+   finaleDistance=0;finaleNext=600+Math.random()*420;finalePrev=null;
+   const ids=['sewer_strisciante','sewer_guardiano'];if(Math.random()<.4)ids.push('sewer_donna');
+   void startRescueBattle({kind:'sewers',enemyIds:ids,rewardExp:ids.reduce((sum,id)=>sum+sewerFoe(id).exp,0)*3.5});
+  }
+ };
+ const finaleObjectiveBefore=refreshNightObjective;
+ refreshNightObjective=function(){
+  finaleObjectiveBefore();if(!companyTestRooms.has(locationId))return;
+  if(['monster-pending','second-escape'].includes(finaleStage()))setTextIfChanged('objective',tr('Find a way out of the building.'));
+  if(finaleStage()==='truce')setTextIfChanged('objective',tr('Reach Kwon’s office on 4F.'));
+  if(finaleStage()==='part-one-end')setTextIfChanged('objective',tr('END OF PART ONE'));
+ };
+ const finaleUIBefore=updateInteractionUI;
+ updateInteractionUI=function(){
+  finaleUIBefore();
+  for(const key of ['finale-monster','finale-truce','finale-office']){const m=warehouseMarkers.get(key);if(m)m.hidden=true;}
+  if(secondEscape())for(const key of ['basement-soojin','basement-scientist','basement-card','basement-lab-start','basement-office-start']){
+   const m=warehouseMarkers.get(key);if(m)m.hidden=true;
+  }
+  if(finaleBusy||!stageReady())return;
+  // Recovery markers if a reload occurs immediately before a scripted scene.
+  if(locationId===b3&&finaleStage()==='monster-pending')warehouseMarker('finale-monster',{x:player.x,y:player.y-50},()=>void firstCompanyMonster(),'Continue');
+  if(locationId===lobby&&finaleStage()==='second-escape')warehouseMarker('finale-truce',{x:player.x,y:player.y-50},()=>void companyTruce(),'Continue');
+  if(locationId===ceoOffice&&finaleStage()==='truce')warehouseMarker('finale-office',{x:player.x,y:player.y-50},()=>void companyPartOneEnd(),'Continue');
+ };
+
  async function startBasementTest(){
   if(locked()||dialogue||!ready)return false;
   const wasIntro=intro;
@@ -11321,6 +11616,13 @@ const companyInfiltration=(()=> {
 
  return {
   solo, state, loadOutfit, startBasementTest,
+  async startFinaleTest(){
+   if(!ready||locked()||dialogue||firstBattleActive)return false;
+   intro=false;film.phase='play';trainRun++;menuUnlocked=true;
+   nightState.companyInfiltration={planned:true,suitFitted:true,heard:true,visitedSecond:true,reunited:true,solo:false,basementUnlocked:true,b1Cleared:true,minibossCleared:true,cardTaken:true,b3Arrived:true,soojinFound:true,scientistCleared:true,labFinished:true,labTransferReady:true,escapeStage:'captured'};
+   partySlots.splice(0,4,'riccardo','seoyoon','seon_jong','michael');for(const id of partySlots)partyMembers[id].joined=true;
+   return prisonSequence(true);
+  },
   fittingForYuna:()=>state().planned&&hasBadge()&&!state().reunited,
   completeFitting(){state().suitFitted=true;},
   activeLeaderAssets:()=>leadingYuna()&&yunaPack?yunaPack:playerAssets,
@@ -11336,6 +11638,50 @@ resumeNightGame=async function(beforeRestore=null){
  return resumeBeforeCompanyLeader(beforeRestore);
 };
 TaraiNight.resume=resumeNightGame;
+
+// Seongsu alpha: retain the original 4096 x 2048 image; use logical world
+// coordinates matching the approved expanded composition so gameplay scale is independent of resolution.
+const SEONGSU_ALPHA='seongsu';
+const SEONGSU_MAP='Seongsu/Seongsu4K.webp';
+MANGWON_AREAS[SEONGSU_ALPHA]={title:'Seongsu-dong',src:SEONGSU_MAP,ref:[1774,887],width:1774,height:887};
+const seongsuBlocks=[
+ [0,0,1774,218],[0,218,145,410],[0,410,55,600],[0,600,35,887],
+ [244,271,785,409],[850,275,1148,405],[1210,265,1431,418],[1490,238,1774,581],
+ [96,438,268,625],[315,441,674,622],[731,455,921,624],[972,452,1210,622],[1258,474,1434,620],
+ [0,685,85,887],[164,699,604,831],[675,702,938,830],[981,697,1203,829],[1245,699,1434,830],[1501,701,1688,834],
+ [0,875,1774,887]
+];
+registerEditableMap({id:SEONGSU_ALPHA,map:SEONGSU_MAP,width:1774,height:887,key:'tarai-map-editor:seongsu-alpha',version:'seongsu-alpha-v1',world:{collisions:seongsuBlocks.map(([l,t,r,b])=>rect(l,t,r-l,b-t)),depth:[]}});
+bilingual('Seongsu-dong','성수동');
+const seongsuButton=document.createElement('button');seongsuButton.type='button';seongsuButton.dataset.checkpoint='seongsu';seongsuButton.textContent='Seongsu';checkpointOptions.append(seongsuButton);
+const finaleTestButton=document.createElement('button');finaleTestButton.type='button';finaleTestButton.dataset.checkpoint='company-finale';finaleTestButton.textContent='Azienda · Finale';checkpointOptions.append(finaleTestButton);
+const checkpointBeforeSeongsu=checkpointOptions.onclick;
+checkpointOptions.onclick=async function(event){
+ const key=event.target.closest('[data-checkpoint]')?.dataset.checkpoint;
+ if(key==='company-finale'){setCheckpointOptions(false);return companyInfiltration.startFinaleTest();}
+ if(key!==SEONGSU_ALPHA)return checkpointBeforeSeongsu.call(this,event);
+ setCheckpointOptions(false);
+ if(!ready||firstBattleActive||dialogue||locked())return;
+ const wasIntro=intro;intro=false;film.phase='play';trainRun++;menuUnlocked=true;languageUnlocked=true;
+ const entered=await changeSewerArea(SEONGSU_ALPHA,{x:948,y:665,direction:'up'});
+ if(!entered)intro=wasIntro;else{refreshNightObjective();updateInteractionUI();}
+};
+const objectiveBeforeSeongsu=refreshNightObjective;
+refreshNightObjective=function(){objectiveBeforeSeongsu();if(locationId===SEONGSU_ALPHA)setTextIfChanged('objective','');};
+// Shared menu: the menu receives taps above map markers in every playable location.
+// Keep it inactive during dialogue, transitions, battle, and modal editors.
+const allMapsUIBefore=updateInteractionUI;
+updateInteractionUI=function(){
+ allMapsUIBefore();
+ if(ready&&!intro)menuUnlocked=true;
+ const available=ready&&!intro&&!firstBattleActive&&!ending&&!dialogue&&!locked()&&!editor.open&&!menuOpen&&martNotice.hidden&&document.getElementById('btsPartOneEnd')===null;
+ const btn=$('menuOpen');btn.hidden=!available;btn.disabled=false;
+ if(available){btn.style.visibility='visible';btn.style.pointerEvents='auto';}
+ else {btn.style.visibility='';btn.style.pointerEvents='';}
+ if(available&&MAP_EDITOR_REGISTRY.has(locationId))$('editorOpen').hidden=false;
+};
+$('menuOpen').style.zIndex='12';
+$('menuOpen').onclick=()=>{if(ready&&!intro&&!dialogue&&(!locked()||menuReplay)&&!firstBattleActive&&!editor.open&&martNotice.hidden)openMenu();};
 
 pendingNightSave=readRpgSave();
 
