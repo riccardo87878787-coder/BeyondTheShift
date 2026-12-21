@@ -15,6 +15,7 @@ body{display:grid;place-items:center;touch-action:none;overscroll-behavior:none}
 #map{position:absolute;inset:0;width:1024px;height:1536px;z-index:0;image-rendering:pixelated}
 .actor,.depth-piece{position:absolute;pointer-events:none;image-rendering:pixelated}
 .actor img{position:absolute;max-width:none;max-height:none;image-rendering:pixelated}
+.actor.station-outside-viewport{display:none!important}
 #trainWindow{position:absolute;overflow:hidden;z-index:13000;pointer-events:none}
 #trainWindow img{width:100%;height:100%;image-rendering:pixelated}
 /* 02 · INTERFACCIA */
@@ -12207,18 +12208,43 @@ pendingNightSave=readRpgSave();
  game.insertBefore(viewport,scene);
  const context=viewport.getContext('2d',{alpha:true});
  if(!context){viewport.remove();return;}
- let lastFrame='',originalVisibility=null;
+ let lastFrame='',originalVisibility=null,lastCameraKey='',lastCameraMove=-Infinity;
+ const culledActors=new Set();
+ function clearStationCulling(){
+  for(const node of culledActors)node.classList.remove('station-outside-viewport');
+  culledActors.clear();
+ }
+ function syncStationCulling(){
+  if(locationId!=='city'||!Number.isFinite(zoom)||zoom<=0){if(culledActors.size)clearStationCulling();return;}
+  // Keep a generous margin to prevent pop-in; simulation, depth and interactions stay active.
+  const margin=180/zoom,left=camera.x-margin,top=camera.y-margin;
+  const right=camera.x+viewWidth/zoom+margin,bottom=camera.y+viewHeight/zoom+margin;
+  function cull(node,x,y){
+   const outside=x<left||x>right||y<top||y>bottom;
+   if(outside&&!culledActors.has(node)){culledActors.add(node);node.classList.add('station-outside-viewport');}
+   else if(!outside&&culledActors.delete(node))node.classList.remove('station-outside-viewport');
+  }
+  for(const n of npcs)if(n.actor?.node)cull(n.actor.node,n.x,n.y);
+  for(const v of vehicles)if(v.actor?.node)cull(v.actor.node,v.x,v.y);
+  for(const node of culledActors)if(!node.isConnected)culledActors.delete(node);
+ }
  function disable(){
-  viewport.hidden=true;lastFrame='';
+  if(!viewport.hidden)viewport.hidden=true;lastFrame='';lastCameraKey='';lastCameraMove=-Infinity;
+  if(culledActors.size)clearStationCulling();
   if(originalVisibility!==null){mapImage.style.visibility=originalVisibility;originalVisibility=null;}
  }
  function syncNativeMap(){
   if(locationId!=='city'||!mapImage.complete||!mapImage.naturalWidth||!mapImage.naturalHeight||!Number.isFinite(zoom)||zoom<=0||viewWidth<=0||viewHeight<=0){disable();return;}
-  // Keep the source image available to collision/depth editor and all existing logic.
-  const maxPixels=3000000;
-  const pixelRatio=Math.min(window.devicePixelRatio||1,4,Math.sqrt(maxPixels/(viewWidth*viewHeight)),4096/viewWidth,4096/viewHeight);
+  // Keep full native quality while still. While scrolling, bound the per-frame raster workload.
+  // World coordinates, sprite scale and collision/depth source are unchanged.
+  const cameraKey=camera.x+'|'+camera.y+'|'+zoom,now=performance.now();
+  if(lastCameraKey&&cameraKey!==lastCameraKey)lastCameraMove=now;
+  lastCameraKey=cameraKey;
+  const scrolling=now-lastCameraMove<160;
+  const maxPixels=scrolling?1100000:3000000;
+  const pixelRatio=Math.min(window.devicePixelRatio||1,scrolling?2:4,Math.sqrt(maxPixels/(viewWidth*viewHeight)),4096/viewWidth,4096/viewHeight);
   const width=Math.max(1,Math.round(viewWidth*pixelRatio)),height=Math.max(1,Math.round(viewHeight*pixelRatio));
-  const key=[mapImage.currentSrc||mapImage.src,mapImage.naturalWidth,mapImage.naturalHeight,CONFIG.width,CONFIG.height,camera.x,camera.y,zoom,viewWidth,viewHeight,width,height].join('|');
+  const key=[mapImage.currentSrc||mapImage.src,mapImage.naturalWidth,mapImage.naturalHeight,CONFIG.width,CONFIG.height,camera.x,camera.y,zoom,viewWidth,viewHeight,width,height,scrolling].join('|');
   if(key===lastFrame&&!viewport.hidden)return;
   if(viewport.width!==width)viewport.width=width;
   if(viewport.height!==height)viewport.height=height;
@@ -12229,20 +12255,20 @@ pendingNightSave=readRpgSave();
   context.setTransform(dx,0,0,dy,0,0);
   context.clearRect(0,0,viewWidth,viewHeight);
   context.imageSmoothingEnabled=true;
-  context.imageSmoothingQuality='high';
+  context.imageSmoothingQuality=scrolling?'low':'high';
   if(right>left&&bottom>top){
    const sx=mapImage.naturalWidth/CONFIG.width,sy=mapImage.naturalHeight/CONFIG.height;
    try{context.drawImage(mapImage,left*sx,top*sy,(right-left)*sx,(bottom-top)*sy,(left-camera.x)*zoom,(top-camera.y)*zoom,(right-left)*zoom,(bottom-top)*zoom);}
    catch(_){disable();return;}
   }
   if(originalVisibility===null)originalVisibility=mapImage.style.visibility;
-  mapImage.style.visibility='hidden';
-  viewport.hidden=false;lastFrame=key;
+  if(mapImage.style.visibility!=='hidden')mapImage.style.visibility='hidden';
+  if(viewport.hidden)viewport.hidden=false;lastFrame=key;
  }
  const cameraBeforeNativeSeoul=updateCamera;
- updateCamera=function(...args){const result=cameraBeforeNativeSeoul.apply(this,args);syncNativeMap();return result;};
+ updateCamera=function(...args){const result=cameraBeforeNativeSeoul.apply(this,args);syncStationCulling();syncNativeMap();return result;};
  const locationBeforeNativeSeoul=showLocation;
- showLocation=function(...args){disable();const result=locationBeforeNativeSeoul.apply(this,args);syncNativeMap();return result;};
+ showLocation=function(...args){disable();const result=locationBeforeNativeSeoul.apply(this,args);syncStationCulling();syncNativeMap();return result;};
  mapImage.addEventListener('load',()=>{lastFrame='';syncNativeMap();});
  mapImage.addEventListener('error',disable);
  syncNativeMap();
