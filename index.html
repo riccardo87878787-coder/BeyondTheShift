@@ -525,17 +525,17 @@ window.addEventListener('click',handleDestinationActivation,true);
 
 /* 06 · CONFIGURAZIONE */
 const CONFIG={
-  map:"file_0000000011348209b4f72c4afa5f7456.png",width:1024,height:1536,
-  start:{x:512,y:448},entrance:{x:512,y:366},speed:168.75,radius:5,spriteHeight:54,
+  map:"NewMaps/Seoul Station.webp",width:1536,height:1024,
+  start:{x:767,y:329},entrance:{x:767,y:244},speed:168.75,radius:5,spriteHeight:54,
   zoom:1.35,minZoom:.7,maxZoom:2.8,
   introZoom:.95,panSeconds:8,trainArrival:2.04,descendSeconds:1.8,
-  bus:{width:210,groundY:648,speedMin:90,speedMax:115,waitMin:3,waitMax:8,hitHeight:15},
-  car:{width:115,groundY:700,speedMin:115,speedMax:145,waitMin:2.5,waitMax:7,hitHeight:13},
-  train:{file:"Vetturegif/Treno_arrivo_sosta_partenza.gif",x:0,y:51,width:1024,height:82}
+  bus:{width:195,groundY:431,speedMin:90,speedMax:115,waitMin:3,waitMax:8,hitHeight:15},
+  car:{width:111,groundY:472,speedMin:115,speedMax:145,waitMin:2.5,waitMax:7,hitHeight:13},
+  train:{file:"Vetturegif/Treno_arrivo_sosta_partenza.gif",x:0,y:-17,width:1536,height:79}
 };
 const CITY_PLAY_ZOOM=1.05;
 // Nuova versione: applica una volta le nuove coordinate ufficiali.
-const WORLD_VERSION="seoul-dialogues-2026-11-25-06",STORAGE_KEY="tarai-rpg-world-v3";
+const WORLD_VERSION="seoul-newmaps-2026-12-21-v1",STORAGE_KEY="tarai-rpg-world-v3";
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setTextIfChanged(id,text){const node=$(id);if(node.textContent!==text)node.textContent=text;}
 const random=(a,b)=>a+Math.random()*(b-a),copy=v=>JSON.parse(JSON.stringify(v));
@@ -564,30 +564,30 @@ function npc(id,name,x,y,direction,options={}){
   return {id,name,x,y,direction,idle,gif:base+(options.old?"_idle_v2.gif":"_idle.gif"),height:options.child?42:54,radius:options.child?7:9,...options};
 }
 const NPC_DATA=[
-  npc("01_amico_piazzale","Amico del piazzale",430,450,"right",{old:true}),
-  npc("02_amica_piazzale","Amica del piazzale",478,450,"left",{old:true}),
-  npc("03_uomo_panchina","Uomo della panchina",210,577,"right",{old:true}),
-  npc("04_donna_panchina","Donna della panchina",260,577,"left",{old:true}),
-  npc("05_signora_fermata","Signora alla fermata",915,550,"down",{old:true}),
-  npc("06_persona_cane","Persona con cane",360,510,"right",{route:[[350,510],[660,510]],speed:27,dog:true}),
-  npc("07_impiegato_borsa","Impiegato",485,800,"down",{route:[[485,790],[485,1040]],speed:29}),
-  npc("08_ragazza_cuffie","Ragazza con cuffie",650,1510,"right",{route:[[610,1510],[920,1510]],speed:26}),
-  npc("09_negoziante_mart","Negoziante MART",250,1100,"down"),
-  npc("10_cliente_gimbap","Cliente GIMBAP",695,1108,"left"),
-  npc("11_bimba_smartphone","Bimba con smartphone",590,460,"down",{child:true}),
-  npc("12_anziano_giornale","Anziano con giornale",785,576,"down"),
-  npc("13_rider","Rider in attesa",805,1108,"down"),
-  npc("14_universitario","Universitario",135,575,"right"),
-  npc("15_universitaria","Universitaria",175,575,"left"),
-  npc("16_signora_spesa","Signora con la spesa",875,1108,"right"),
-  npc("17_amica_spesa","Amica con la spesa",920,1108,"left")
+  npc("01_amico_piazzale","Amico del piazzale",684,299,"right",{old:true}),
+  npc("02_amica_piazzale","Amica del piazzale",738,299,"left",{old:true}),
+  npc("03_uomo_panchina","Uomo della panchina",361,268,"right",{old:true}),
+  npc("04_donna_panchina","Donna della panchina",416,268,"left",{old:true}),
+  npc("05_signora_fermata","Signora alla fermata",1370,259,"down",{old:true}),
+  npc("06_persona_cane","Persona con cane",389,328,"right",{route:[[389,328],[859,328]],speed:27,dog:true}),
+  npc("07_impiegato_borsa","Impiegato",742,526,"down",{route:[[742,526],[742,710]],speed:29}),
+  npc("08_ragazza_cuffie","Ragazza con cuffie",828,983,"right",{route:[[828,983],[1048,983]],speed:26}),
+  npc("09_negoziante_mart","Negoziante MART",241,971,"down"),
+  npc("10_cliente_gimbap","Cliente GIMBAP",1030,728,"left"),
+  npc("11_bimba_smartphone","Bimba con smartphone",846,300,"down",{child:true}),
+  npc("12_anziano_giornale","Anziano con giornale",1085,267,"down"),
+  npc("13_rider","Rider in attesa",1315,731,"down"),
+  npc("14_universitario","Universitario",170,284,"right"),
+  npc("15_universitaria","Universitaria",221,284,"left"),
+  npc("16_signora_spesa","Signora con la spesa",1188,730,"right"),
+  npc("17_amica_spesa","Amica con la spesa",1351,730,"left")
 ];
 const BUS_FILES=["Vetturegif/Bus_blu_ruote_animate.gif","Vetturegif/Bus_rosso_8100_ruote_animate.gif","Vetturegif/Bus_verde_4312_ruote_animate.gif"];
 const CAR_FILES=["Vetturegif/01_utilitaria_rossa_ruote_animate.gif","Vetturegif/02_berlina_argento_ruote_animate.gif","Vetturegif/03_suv_blu_ruote_animate.gif","Vetturegif/04_taxi_arancione_ruote_animate.gif","Vetturegif/05_furgoncino_bianco_ruote_animate.gif"];
 /* 08 · COLLISIONI DEFINITIVE */
-const DEFAULT_COLLISIONS=[[[0,0],[1024,0],[1024,385],[0,385]],[[0,385],[98,385],[98,591],[0,591]],[[976,394],[1024,385],[1024,591],[991,566]],[[98,385],[133,385],[133,486],[98,486]],[[170,433],[255,435],[254,491],[173,491]],[[768,436],[870,432],[868,492],[767,496]],[[166,517],[298,517],[288,556],[163,553]],[[720,517],[865,517],[861,556],[721,555]],[[899,457],[905,458],[904,491],[898,492]],[[919,457],[924,457],[924,491],[918,491]],[[301,563],[313,563],[313,577],[301,577]],[[717,563],[729,563],[729,577],[717,577]],[[331,541],[346,541],[346,574],[331,574]],[[391,541],[406,541],[406,574],[391,574]],[[451,541],[466,541],[466,574],[451,574]],[[565,541],[580,541],[580,574],[565,574]],[[625,541],[640,541],[640,574],[625,574]],[[685,541],[700,541],[700,574],[685,574]],[[0,596],[433,596],[433,733],[0,733]],[[586,600],[1003,593],[1006,733],[589,716]],[[0,759],[384,755],[386,1086],[0,1086]],[[0,1111],[380,1111],[376,1479],[0,1479]],[[553,786],[1008,788],[1014,1092],[548,1088]],[[390,883],[434,881],[433,953],[386,952]],[[525,1056],[551,1056],[551,1083],[525,1083]],[[600,1097],[626,1097],[626,1115],[600,1115]],[[550,1192],[595,1192],[595,1179],[1024,1179],[1024,1464],[805,1464],[774,1463],[738,1461],[710,1464],[550,1464]],[[548,1435],[685,1435],[685,1470],[548,1470]],[[835,1435],[1024,1435],[1024,1470],[835,1470]],[[174,1430],[327,1430],[326,1466],[178,1458]],[[358,1432],[378,1432],[378,1470],[358,1470]],[[549,1021],[526,1025],[526,958],[550,958]],[[938,491],[939,465],[939,458],[944,458],[944,491],[941,490]],[[957,487],[957,458],[962,459],[963,493],[958,491]],[[974,442],[976,497],[968,497],[968,442]],[[535,1351],[512,1348],[509,1407],[534,1406]],[[552,1483],[509,1480],[521,1446],[554,1430]],[[297,549],[296,532],[309,531],[312,553]],[[190,1087],[191,1112],[0,1111],[0,1088]],[[944,1161],[947,1123],[1014,1125],[1012,1160]],[[385,1084],[410,1089],[410,1018],[385,1012]],[[983,1532],[986,1480],[987,1474],[1024,1472]],[[942,1096],[1020,1094],[1020,1135],[948,1122]],[[886,441],[892,441],[891,496],[882,498],[882,493],[885,440]],[[880,438],[977,441],[978,437]],[[642,741],[641,734],[641,719],[649,719],[650,734],[651,738],[648,742],[642,742]],[[728,788],[729,767],[765,767],[798,768],[831,766],[856,781]],[[854,780],[859,779],[861,759],[934,759],[935,782]],[[934,757],[934,747],[1019,748]],[[390,883],[389,862],[435,861],[433,881]],[[410,1018],[412,1021],[412,1025],[412,1028],[411,1034],[413,1036],[412,1040],[415,1043],[415,1047],[415,1050],[415,1057],[415,1060],[415,1063],[414,1065],[412,1066],[411,1072],[410,1075],[410,1079],[410,1084],[410,1090],[384,1090],[384,1083],[384,1079]],[[526,1025],[523,1027],[522,1029],[521,1031],[522,1033],[523,1036],[521,1038],[520,1041],[518,1044],[519,1047],[518,1049],[519,1052],[522,1054],[525,1055],[524,1083],[548,1083],[549,1022]],[[760,1090],[761,1095],[765,1098],[767,1099],[771,1098],[773,1097],[774,1094],[774,1091]],[[780,1090],[780,1094],[783,1098],[786,1099],[788,1098],[793,1096],[795,1095],[794,1091]],[[378,1265],[392,1266],[391,1354],[376,1354]],[[393,1266],[394,1219],[374,1219]],[[377,1378],[377,1369],[386,1370],[390,1376],[390,1382],[391,1386],[392,1395],[390,1401],[389,1406],[385,1416],[381,1425],[379,1436],[383,1454],[382,1470],[376,1477]],[[520,1348],[522,1341],[520,1339],[516,1334],[509,1334],[504,1323],[504,1319],[513,1314],[521,1311],[526,1308],[526,1303],[527,1297],[529,1286],[529,1275],[527,1266],[529,1258],[528,1244],[525,1230],[528,1220],[529,1215],[531,1212],[536,1205],[535,1192],[550,1193],[548,1305],[548,1351]],[[265,1536],[273,1521],[271,1516],[273,1513],[274,1508],[272,1504],[274,1500],[277,1497],[279,1495],[281,1492],[279,1487],[280,1485],[281,1483],[281,1480],[276,1477],[258,1475],[241,1478],[229,1511]]];
+const DEFAULT_COLLISIONS=[[[0,0],[1536,0],[1536,96],[0,96]],[[223,60],[312,34],[553,34],[577,19],[925,19],[944,10],[1211,10],[1238,33],[1285,48],[1311,68],[1287,98],[1287,244],[248,244],[248,98]],[[27,532],[130,532],[130,720],[27,720]],[[152,495],[329,495],[329,720],[152,720]],[[340,478],[500,478],[500,721],[340,721]],[[925,445],[1126,445],[1126,716],[925,716]],[[1147,410],[1366,410],[1366,716],[1147,716]],[[1380,382],[1527,382],[1527,715],[1380,715]],[[0,782],[174,782],[174,960],[0,960]],[[189,747],[337,747],[337,959],[189,959]],[[356,766],[478,766],[478,958],[356,958]],[[496,746],[602,746],[602,958],[496,958]],[[801,738],[968,738],[968,971],[801,971]],[[988,771],[1255,771],[1255,970],[988,970]],[[1271,758],[1530,758],[1530,967],[1271,967]],[[36,360],[70,360],[70,383],[36,383]],[[531,360],[565,360],[565,383],[531,383]],[[974,360],[1007,360],[1007,383],[974,383]],[[1462,363],[1495,363],[1495,385],[1462,385]],[[522,585],[556,585],[556,607],[522,607]],[[521,673],[554,673],[554,695],[521,695]],[[885,585],[918,585],[918,607],[885,607]],[[885,673],[918,673],[918,695],[885,695]],[[106,358],[168,358],[168,384],[106,384]],[[221,355],[288,355],[288,384],[221,384]],[[337,358],[399,358],[399,384],[337,384]],[[435,356],[503,356],[503,384],[435,384]],[[1015,356],[1082,356],[1082,384],[1015,384]],[[1137,358],[1199,358],[1199,384],[1137,384]],[[1252,356],[1321,356],[1321,384],[1252,384]],[[1368,357],[1431,357],[1431,384],[1368,384]],[[339,229],[387,229],[387,255],[339,255]],[[454,229],[503,229],[503,255],[454,255]],[[1064,229],[1110,229],[1110,255],[1064,255]],[[1186,229],[1233,229],[1233,255],[1186,255]],[[1328,179],[1403,179],[1403,241],[1328,241]],[[1418,179],[1493,179],[1493,241],[1418,241]]];
 const zone=(name,baseY,polygon)=>({name,baseY,polygon});
-const DEFAULT_DEPTH=[{"name":"Lampione stazione sinistro","baseY":551,"polygon":[[296,550],[296,414],[299,408],[326,405],[331,411],[328,418],[307,420],[307,550]]},{"name":"Albero stazione sinistro","baseY":489,"polygon":[[143,358],[150,333],[176,319],[188,304],[216,308],[231,321],[250,330],[253,354],[270,367],[257,393],[234,410],[220,423],[217,457],[240,463],[245,489],[175,489],[177,460],[199,455],[199,420],[179,409],[157,392],[146,375]]},{"name":"Albero stazione destro","baseY":489,"polygon":[[755,355],[764,331],[790,313],[816,307],[838,320],[860,329],[865,350],[881,366],[868,392],[850,408],[831,424],[828,456],[851,463],[857,489],[784,489],[786,461],[809,455],[808,422],[786,412],[766,393]]},{"name":"Panchina sinistra","baseY":551,"polygon":[[236,519],[288,519],[288,551],[236,551]]},{"name":"Panchina destra","baseY":551,"polygon":[[747,519],[797,519],[797,551],[747,551]]},{"name":"Fioriera sinistra","baseY":557,"polygon":[[164,514],[234,514],[234,557],[164,557]]},{"name":"Fioriera destra","baseY":557,"polygon":[[797,513],[869,513],[869,557],[797,557]]},{"name":"Lampione attraversamento sinistro","baseY":743,"polygon":[[372,742],[372,635],[376,626],[393,620],[409,619],[414,625],[411,632],[384,637],[384,742]]},{"name":"Albero strada sinistro","baseY":725,"polygon":[[17,584],[28,569],[42,574],[55,567],[78,574],[91,590],[104,609],[99,631],[80,647],[69,650],[65,706],[89,710],[89,725],[37,725],[38,708],[53,706],[54,650],[34,641],[18,623],[13,603]]},{"name":"Albero strada destro","baseY":729,"polygon":[[902,592],[916,575],[931,567],[940,550],[972,547],[996,576],[1002,599],[991,610],[968,621],[964,648],[963,702],[980,694],[987,729],[933,729],[939,695],[953,697],[954,655],[955,624],[932,615]]},{"name":"Palo elettrico","baseY":1117,"polygon":[[602,1116],[600,836],[585,829],[585,817],[576,817],[576,803],[592,803],[592,784],[573,782],[573,770],[603,770],[603,753],[622,753],[623,771],[636,773],[636,786],[621,787],[621,805],[630,805],[630,833],[620,837],[622,1116]]},{"name":"Fioriera GIMBAP","baseY":1089,"polygon":[[526,1013],[557,1013],[557,1089],[526,1089]]},{"name":"Edificio MART","baseY":1084,"polygon":[[0,764],[193,741],[192,764],[371,764],[386,788],[386,1084],[0,1084]]},{"name":"Edifici GIMBAP e farmacia","baseY":1089,"polygon":[[551,786],[787,786],[787,758],[935,759],[934,746],[1022,746],[1022,1089],[546,1085]]},{"name":"Edifici REAL ESTATE","baseY":1479,"polygon":[[0,1056],[190,1056],[190,1106],[345,1106],[376,1130],[376,1479],[0,1479]]},{"name":"Edificio JOB CENTER","baseY":1464,"polygon":[[550,1192],[595,1192],[595,1179],[936,1179],[936,1149],[1024,1149],[1024,1464],[805,1464],[769,1457],[733,1458],[710,1464],[550,1464]]},{"name":"Oggetto 20","baseY":772,"polygon":[[219,735],[269,735],[268,755],[219,756]]},{"name":"Oggetto 21","baseY":781,"polygon":[[735,781],[748,761],[764,741],[790,726],[811,735],[829,744],[838,757]]},{"name":"Lampione attraversamento destro","baseY":744,"polygon":[[612,622],[618,618],[625,618],[635,621],[638,626],[643,625],[649,627],[650,638],[649,737],[651,742],[641,744],[641,736],[642,669],[641,632],[633,632],[625,635],[616,634],[612,627]]},{"name":"Lampione stazione destro","baseY":553,"polygon":[[731,420],[724,426],[713,427],[705,419],[704,409],[707,406],[736,407],[739,409],[739,418],[737,420],[737,505],[739,508],[739,546],[739,549],[733,553],[726,549],[726,543],[728,505],[731,505],[730,445]]},{"name":"Oggetto 22","baseY":440,"polygon":[[980,407],[980,440],[877,442],[878,407]]},{"name":"Oggetto 23","baseY":497,"polygon":[[882,496],[884,441],[891,441],[892,497]]},{"name":"Oggetto 24","baseY":496,"polygon":[[968,441],[975,440],[976,496],[966,495],[968,442]]},{"name":"Oggetto 25","baseY":763,"polygon":[[860,758],[862,754],[933,754],[935,756],[935,759],[933,761],[931,763]]},{"name":"Oggetto 26","baseY":763,"polygon":[[33,763],[34,741],[160,741],[192,741]]},{"name":"Oggetto 27","baseY":868,"polygon":[[399,867],[399,861],[396,858],[394,861],[389,861],[386,856],[387,788],[384,784],[387,782],[388,779],[390,777],[392,778],[394,779],[395,777],[394,774],[396,773],[399,773],[400,775],[403,776],[401,774],[402,772],[403,768],[404,766],[406,765],[409,766],[411,767],[413,768],[416,769],[418,770],[420,771],[419,773],[422,773],[424,774],[424,777],[422,779],[423,782],[426,781],[426,778],[428,776],[431,775],[434,775],[434,778],[435,780],[438,781],[437,784],[438,786],[439,788],[439,791],[437,794],[436,797],[433,798],[431,800],[429,798],[426,796],[427,800],[430,801],[432,803],[434,802],[436,800],[437,802],[440,801],[444,801],[445,804],[446,806],[449,806],[448,810],[449,814],[448,817],[445,817],[443,819],[440,819],[437,820],[439,821],[442,821],[444,823],[447,823],[449,826],[449,829],[450,832],[449,834],[448,838],[446,836],[444,835],[443,838],[439,838],[441,841],[443,843],[443,846],[439,848],[436,850],[432,849],[433,853],[434,855],[432,858],[428,857],[426,856],[425,858],[423,859],[421,860],[418,859],[416,860],[415,865],[415,868],[412,865],[411,862],[413,858],[415,856],[416,854],[415,849],[413,850],[412,852],[408,852],[405,852],[402,852],[398,851],[398,855],[400,856],[402,857],[403,860],[401,864],[400,866],[399,868]]},{"name":"Oggetto 28","baseY":882,"polygon":[[402,881],[402,871],[400,869],[400,866],[402,862],[404,859],[403,852],[410,852],[411,857],[410,860],[411,862],[412,865],[413,868],[412,871],[412,874],[412,877],[413,881],[402,882]]},{"name":"Oggetto 29","baseY":953,"polygon":[[544,953],[541,952],[542,947],[539,945],[537,943],[536,941],[536,945],[534,946],[532,948],[528,949],[528,945],[525,946],[523,943],[523,940],[525,938],[527,937],[526,935],[523,934],[524,929],[520,932],[518,933],[516,930],[517,926],[515,923],[514,921],[515,918],[519,917],[522,916],[521,914],[519,915],[515,916],[513,914],[512,912],[510,908],[510,905],[512,904],[513,902],[513,899],[515,897],[519,898],[523,895],[527,897],[530,896],[530,892],[528,891],[526,892],[524,890],[523,887],[521,884],[520,881],[518,877],[520,875],[522,871],[526,870],[530,871],[533,873],[535,869],[532,867],[532,864],[533,861],[531,860],[531,857],[534,855],[536,854],[538,852],[540,851],[543,852],[545,853],[547,855],[549,852],[547,953]]},{"name":"Oggetto 29","baseY":1246,"polygon":[[376,1244],[378,1241],[380,1242],[380,1245],[385,1246],[386,1243],[384,1241],[382,1236],[386,1236],[389,1239],[391,1238],[393,1234],[396,1234],[397,1231],[394,1229],[396,1227],[397,1225],[396,1223],[390,1222],[391,1218],[393,1219],[396,1217],[399,1218],[402,1219],[405,1218],[404,1216],[403,1213],[404,1211],[406,1213],[409,1210],[408,1206],[407,1203],[402,1201],[401,1199],[403,1197],[407,1196],[404,1193],[403,1190],[402,1188],[399,1189],[397,1191],[395,1190],[392,1190],[386,1189],[385,1182],[388,1186],[390,1183],[393,1184],[395,1181],[394,1179],[395,1177],[398,1175],[397,1172],[395,1169],[393,1167],[391,1166],[389,1164],[385,1164],[384,1166],[383,1168],[379,1166],[376,1164],[379,1162],[381,1159],[380,1157],[380,1154],[378,1150],[375,1152],[360,1184],[357,1211]]},{"name":"Oggetto 30","baseY":1429,"polygon":[[376,1379],[381,1379],[380,1372],[385,1372],[385,1379],[390,1376],[390,1382],[387,1388],[388,1390],[385,1394],[392,1393],[392,1396],[391,1399],[388,1401],[388,1407],[384,1411],[382,1408],[383,1417],[379,1420],[375,1421],[378,1423],[370,1429],[354,1418],[349,1394]]},{"name":"Oggetto 31","baseY":1350,"polygon":[[522,1350],[521,1339],[517,1333],[513,1336],[508,1333],[503,1332],[504,1324],[501,1324],[501,1318],[502,1316],[498,1313],[498,1308],[503,1304],[500,1305],[497,1301],[503,1297],[495,1296],[500,1285],[502,1282],[506,1284],[512,1285],[511,1281],[504,1275],[501,1273],[501,1268],[500,1265],[504,1261],[508,1255],[507,1252],[502,1248],[505,1244],[511,1248],[516,1247],[516,1241],[520,1238],[515,1234],[518,1227],[514,1223],[518,1218],[518,1214],[527,1212],[530,1211],[536,1211],[536,1219]]}];
+const DEFAULT_DEPTH=[{"name":"Seoul Station","baseY":244,"polygon":[[223,60],[312,34],[553,34],[577,19],[925,19],[944,10],[1211,10],[1238,33],[1285,48],[1311,68],[1287,98],[1287,244],[248,244],[248,98]]},{"name":"Palazzo ovest","baseY":720,"polygon":[[27,532],[130,532],[130,720],[27,720]]},{"name":"Negozio rosso","baseY":720,"polygon":[[152,495],[329,495],[329,720],[152,720]]},{"name":"Palazzo serbatoio blu","baseY":721,"polygon":[[340,478],[500,478],[500,721],[340,721]]},{"name":"Gimbap","baseY":716,"polygon":[[925,445],[1126,445],[1126,716],[925,716]]},{"name":"Pharmacy","baseY":716,"polygon":[[1147,410],[1366,410],[1366,716],[1147,716]]},{"name":"Palazzo est","baseY":715,"polygon":[[1380,382],[1527,382],[1527,715],[1380,715]]},{"name":"Palazzo sud ovest","baseY":960,"polygon":[[0,782],[174,782],[174,960],[0,960]]},{"name":"MART","baseY":959,"polygon":[[189,747],[337,747],[337,959],[189,959]]},{"name":"Real Estate","baseY":958,"polygon":[[356,766],[478,766],[478,958],[356,958]]},{"name":"Palazzo serbatoio giallo","baseY":958,"polygon":[[496,746],[602,746],[602,958],[496,958]]},{"name":"Palazzo presso Job Center","baseY":971,"polygon":[[801,738],[968,738],[968,971],[801,971]]},{"name":"Job Center","baseY":970,"polygon":[[988,771],[1255,771],[1255,970],[988,970]]},{"name":"Palazzo sud est","baseY":967,"polygon":[[1271,758],[1530,758],[1530,967],[1271,967]]},{"name":"Albero","baseY":383,"polygon":[[34,383],[34,358],[45,353],[44,318],[11,309],[7,285],[20,262],[43,248],[69,249],[90,264],[97,293],[80,314],[62,321],[61,355],[71,358],[71,383]]},{"name":"Albero","baseY":383,"polygon":[[529,383],[529,358],[540,353],[539,318],[506,309],[501,285],[515,262],[538,248],[563,249],[585,264],[592,293],[575,314],[557,321],[556,355],[566,358],[566,383]]},{"name":"Albero","baseY":383,"polygon":[[971,383],[971,358],[983,353],[982,318],[949,309],[944,285],[958,262],[980,248],[1006,249],[1028,264],[1035,293],[1018,314],[1000,321],[998,355],[1009,358],[1009,383]]},{"name":"Albero","baseY":385,"polygon":[[1459,385],[1459,360],[1471,355],[1470,324],[1437,315],[1432,292],[1446,269],[1468,255],[1494,256],[1516,270],[1522,300],[1506,321],[1488,328],[1486,357],[1497,360],[1497,385]]},{"name":"Albero","baseY":607,"polygon":[[520,607],[520,582],[531,577],[530,543],[497,534],[492,510],[506,488],[529,473],[554,474],[576,489],[583,518],[566,540],[548,546],[547,579],[557,582],[557,607]]},{"name":"Albero","baseY":695,"polygon":[[518,695],[518,670],[530,665],[529,632],[496,623],[491,599],[505,577],[527,562],[553,563],[575,578],[581,607],[565,629],[547,635],[545,667],[556,670],[556,695]]},{"name":"Albero","baseY":607,"polygon":[[882,607],[882,582],[894,577],[893,544],[860,535],[855,511],[869,489],[891,474],[917,475],[939,490],[945,519],[929,541],[911,547],[909,579],[920,582],[920,607]]},{"name":"Albero","baseY":695,"polygon":[[882,695],[882,670],[894,665],[893,632],[860,623],[855,599],[869,577],[891,562],[917,563],[939,578],[945,607],[929,629],[911,635],[909,667],[920,670],[920,695]]},{"name":"Decorazione","baseY":384,"polygon":[[106,358],[168,358],[168,384],[106,384]]},{"name":"Decorazione","baseY":384,"polygon":[[221,355],[288,355],[288,384],[221,384]]},{"name":"Decorazione","baseY":384,"polygon":[[337,358],[399,358],[399,384],[337,384]]},{"name":"Decorazione","baseY":384,"polygon":[[435,356],[503,356],[503,384],[435,384]]},{"name":"Decorazione","baseY":384,"polygon":[[1015,356],[1082,356],[1082,384],[1015,384]]},{"name":"Decorazione","baseY":384,"polygon":[[1137,358],[1199,358],[1199,384],[1137,384]]},{"name":"Decorazione","baseY":384,"polygon":[[1252,356],[1321,356],[1321,384],[1252,384]]},{"name":"Decorazione","baseY":384,"polygon":[[1368,357],[1431,357],[1431,384],[1368,384]]},{"name":"Decorazione","baseY":255,"polygon":[[339,229],[387,229],[387,255],[339,255]]},{"name":"Decorazione","baseY":255,"polygon":[[454,229],[503,229],[503,255],[454,255]]},{"name":"Decorazione","baseY":255,"polygon":[[1064,229],[1110,229],[1110,255],[1064,255]]},{"name":"Decorazione","baseY":255,"polygon":[[1186,229],[1233,229],[1233,255],[1186,255]]},{"name":"Decorazione","baseY":241,"polygon":[[1328,179],[1403,179],[1403,241],[1328,241]]},{"name":"Decorazione","baseY":241,"polygon":[[1418,179],[1493,179],[1493,241],[1418,241]]}];
 /* 10 · SALVATAGGIO E STATO */
 function validPolygon(p){return Array.isArray(p)&&p.length>=3&&p.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite));}
 function validWorld(w){return w&&Array.isArray(w.collisions)&&w.collisions.every(validPolygon)&&Array.isArray(w.depth)&&w.depth.every(z=>z&&Number.isFinite(z.baseY)&&validPolygon(z.polygon));}
@@ -596,7 +596,7 @@ try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY));if(s?.version===WORLD_
 function saveWorld(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:WORLD_VERSION,world}));storageFailed=false;}catch(_){storageFailed=true;}}
 const game=$("game"),scene=$("scene"),mapImage=$("map"),camera={x:0,y:0};
 let scriptedPlayerWalk=null;
-const player={x:512,y:366,direction:"down",moving:false,radius:5,actor:null};
+const player={x:CONFIG.entrance.x,y:CONFIG.entrance.y,direction:"down",moving:false,radius:5,actor:null};
 const npcs=[],vehicles=[],missing=new Set(),cache=new Map(),held=new Map();
 const playerAssets={idle:{},walk:{}},vehicleAssets={bus:[],car:[]};
 let currentPlayerAssets=()=>playerAssets;
@@ -675,7 +675,7 @@ const INTRO_LINES=[
  "The Job Center should be somewhere around here…",
  "I’d ask for directions, but my Korean is terrible."
 ];
-const MAP_SIGN={x:114,y:486,headY:410,box:{left:98,right:133,top:410,bottom:486}};
+const MAP_SIGN={...{x:124,y:277},headY:230,box:{left:99,right:149,top:255,bottom:297}};
 /* 11 · IMMAGINI E ALLINEAMENTO DEI PIEDI */
 function loadAsset(file,fixed=false,child=false){
  const key=file+"|"+fixed+"|"+child;if(cache.has(key))return cache.get(key);
@@ -844,7 +844,7 @@ function updateTraffic(dt){
 function polygonPath(ctx,p){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();}
 function makeDepth(p,baseY){
  const xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys)),w=Math.ceil(Math.max(...xs))-x,h=Math.ceil(Math.max(...ys))-y;if(w<1||h<1)return;
- const shopMap=mapImage.style.imageRendering==='auto'&&(isMartShop(locationId)||locationId==='yeonnam'||locationId==='gangnam');
+ const shopMap=mapImage.style.imageRendering==='auto'&&(isMartShop(locationId)||locationId==='yeonnam'||locationId==='gangnam'||locationId==='city');
  const density=shopMap?Math.max(1,Math.min(3,window.devicePixelRatio||1)):1;
  const c=document.createElement("canvas");c.className="depth-piece";c.width=Math.ceil(w*density);c.height=Math.ceil(h*density);
  Object.assign(c.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px",zIndex:Math.round(baseY*100+30)});
@@ -853,7 +853,7 @@ function makeDepth(p,baseY){
  if(shopMap)ctx.imageSmoothingQuality='high';
  ctx.scale(c.width/w,c.height/h);ctx.translate(-x,-y);polygonPath(ctx,p);ctx.clip();ctx.drawImage(mapImage,0,0,CONFIG.width,CONFIG.height);scene.appendChild(c);depthNodes.push(c);
 }
-function rebuildDepth(){depthNodes.forEach(n=>n.remove());depthNodes=[];for(const z of world.depth)makeDepth(z.polygon,z.baseY);makeDepth(rect(0,0,1024,55),145);makeDepth(rect(328,55,20,90),145);makeDepth(rect(660,55,28,90),145);makeDepth(rect(1003,55,21,90),145);}
+function rebuildDepth(){depthNodes.forEach(n=>n.remove());depthNodes=[];for(const z of world.depth)makeDepth(z.polygon,z.baseY);}
 function setupTrain(){
  const t=CONFIG.train;
  Object.assign($("trainWindow").style,{left:t.x+"px",top:t.y+"px",width:t.width+"px",height:t.height+"px"});
@@ -906,12 +906,12 @@ function drawPlayer(){
  const assets=currentPlayerAssets();
  setAsset(player.actor,assets[mode][direction]||assets.idle[direction]||assets.idle.down);
  player.actor.node.hidden=!player.actor.active;place(player.actor,player.x,player.y,20);
- player.actor.node.style.clipPath=intro&&film.phase==="exit"?`polygon(-150px ${325-player.y}px,150px ${325-player.y}px,150px 100px,-150px 100px)`:"";
+ player.actor.node.style.clipPath=intro&&film.phase==="exit"?`polygon(-150px ${185-player.y}px,150px ${185-player.y}px,150px 100px,-150px 100px)`:"";
 }
 function beginIntro(){
  closeDialogue(false);resetInput();reactionTime=0;intro=true;
  player.x=CONFIG.entrance.x;player.y=CONFIG.entrance.y;player.direction="down";player.actor.node.hidden=true;
- film.phase="pan";film.time=0;film.anchor={x:730,y:1360};setBaseMapZoom(CONFIG.introZoom);
+ film.phase="pan";film.time=0;film.anchor={x:1127,y:936};setBaseMapZoom(CONFIG.introZoom);
  trainRun++;$("train").onload=null;$("train").onerror=null;$("train").removeAttribute("src");$("trainWindow").hidden=true;
  updateCamera();updateInteractionUI();
 }
@@ -920,12 +920,12 @@ function smooth(t){t=clamp(t,0,1);return t*t*(3-2*t);}
 function updateIntro(dt){
  film.time+=dt;player.moving=false;
  if(film.phase==="pan"){
-  const t=smooth(film.time/CONFIG.panSeconds);film.anchor={x:730+(512-730)*t,y:1360+(90-1360)*t};
-  if(film.time>=CONFIG.panSeconds){film.anchor={x:512,y:90};film.phase="trainLoading";film.time=0;playTrain();}
+  const t=smooth(film.time/CONFIG.panSeconds);film.anchor={x:1127+(767-1127)*t,y:936+(36-936)*t};
+  if(film.time>=CONFIG.panSeconds){film.anchor={x:767,y:36};film.phase="trainLoading";film.time=0;playTrain();}
  }else if(film.phase==="train"&&film.time>=CONFIG.trainArrival+.1){film.phase="descend";film.time=0;}
  else if(film.phase==="descend"){
-  const t=smooth(film.time/CONFIG.descendSeconds);film.anchor={x:512,y:90+(448-90)*t};setBaseMapZoom(CONFIG.introZoom+(CONFIG.zoom-CONFIG.introZoom)*t);
-  if(film.time>=CONFIG.descendSeconds){film.phase="exit";film.time=0;film.anchor={x:512,y:448};setBaseMapZoom(CONFIG.zoom);}
+  const t=smooth(film.time/CONFIG.descendSeconds);film.anchor={x:CONFIG.start.x,y:36+(CONFIG.start.y-36)*t};setBaseMapZoom(CONFIG.introZoom+(CONFIG.zoom-CONFIG.introZoom)*t);
+  if(film.time>=CONFIG.descendSeconds){film.phase="exit";film.time=0;film.anchor={...CONFIG.start};setBaseMapZoom(CONFIG.zoom);}
  }else if(film.phase==="exit"){
   const old=player.y;player.y=Math.min(CONFIG.start.y,player.y+93.75*dt);player.moving=player.y>old;
   if(player.y>=CONFIG.start.y){player.moving=false;film.phase="speech";openSpeech(INTRO_LINES,{type:"intro"});}
@@ -1056,7 +1056,7 @@ function updateInteractionUI(){
 function updateStatus(){
  let text="Map test · no battles";
  if(missing.size)text="Missing image: "+[...missing][0];else if(intro)text="Arriving in Seoul…";
- else if(player.x>685&&player.x<840&&player.y>1465&&player.y<1510)text="Job Center entrance · interior coming next";
+ else if(locationId==="city"&&doorNearby())text="Job Center entrance · interior coming next";
  if($("status").textContent!==text)$("status").textContent=text;
 }
 function tick(now){
@@ -1161,7 +1161,7 @@ async function changeLocation(id){
   await Promise.all([wait(fadeMs+12),id==='office'?loadOfficeMap():null,id==='office'?loadOfficeNpcs():null]);
   if(epoch!==sceneEpoch)return;
   showLocation(id);
-  const start=id==='office'?OFFICE.start:{x:755,y:1490};
+  const start=id==='office'?OFFICE.start:{x:1122,y:982};
   Object.assign(player,start,{direction:id==='office'?'up':'down'});
   setBaseMapZoom(id==='office'?OFFICE_VIEW.zoom:CONFIG.zoom);
   drawPlayer();updateCamera();await new Promise(requestAnimationFrame);
@@ -1174,16 +1174,16 @@ async function changeLocation(id){
  }
 }
 const originalTargets=allTargets;allTargets=function(){if(locationId==='city')return originalTargets();return npcs.map(owner=>({key:owner.id,type:'npc',owner,dog:false}));};
-const originalPoint=targetPoint;targetPoint=function(t){if(t.type==='door')return locationId==='city'?{x:755,y:1488}:{x:510,y:1315};return originalPoint(t);};
+const originalPoint=targetPoint;targetPoint=function(t){if(t.type==='door')return locationId==='city'?{x:1122,y:978}:{x:510,y:1315};return originalPoint(t);};
 const originalHead=targetHead;targetHead=function(t){if(t.type==='door'){const p=targetPoint(t);return{x:p.x,y:p.y-50};}return originalHead(t);};
 const originalNear=nearTarget;nearTarget=function(t){if(t.type==='door')return doorNearby();if(locationId==='office'&&t.owner?.fixedFacing){const n=t.owner;if(n.y<580)return Math.abs(player.x-n.x)<65&&player.y>=585&&player.y<660;return Math.hypot(player.x-n.x,player.y-n.y)<65;}return originalNear(t);};
 const originalInteract=interact;interact=function(t){if(locked()||intro||dialogue||!nearTarget(t))return;if(t.type==='door'){changeLocation(locationId==='city'?'office':'city');return;}if(t.owner?.id==='18_impiegata_principale'){startOfficeStory(t);return;}originalInteract(t);};
 // Porta dedicata: area di attivazione sul marciapiede, indipendente dagli NPC.
-function doorNearby(){if(locationId==='hongdeon')return false;return locationId==='city'?player.x>=660&&player.x<=850&&player.y>=1468&&player.y<=1536:player.x>=400&&player.x<=620&&player.y>=1235&&player.y<=1348;}
+function doorNearby(){if(locationId==='hongdeon')return false;return locationId==='city'?player.x>=1054&&player.x<=1191&&player.y>=970&&player.y<=1017:player.x>=400&&player.x<=620&&player.y>=1235&&player.y<=1348;}
 const doorButton=document.createElement('button'),doorIcon=document.createElement('img');doorButton.id='doorInteraction';doorButton.className='marker object';doorButton.hidden=true;doorIcon.src=UI_ASSETS.exclamation;doorIcon.alt='!';doorButton.appendChild(doorIcon);$('interactions').appendChild(doorButton);
 doorIcon.onerror=()=>{doorIcon.hidden=true;doorButton.textContent='!';Object.assign(doorButton.style,{color:'#d92532',fontWeight:'900',fontSize:'30px',background:'#fff6df',border:'2px solid #68757f',borderRadius:'6px'});};
 doorButton.onclick=e=>{e.preventDefault();e.stopPropagation();if(ready&&!intro&&!dialogue&&!editor.open&&!locked()&&doorNearby())changeLocation(locationId==='city'?'office':'city');};
-function updateDoorMarker(){const show=ready&&!intro&&!dialogue&&!editor.open&&!locked()&&doorNearby();if(!show){doorButton.hidden=true;return;}const anchor=locationId==='city'?{x:755,y:1438}:{x:510,y:1260},p=screenPosition(anchor);doorButton.style.left=clamp(p.x,24,Math.max(24,viewWidth-24))+'px';doorButton.style.top=clamp(p.y,52,Math.max(52,viewHeight-25))+'px';doorButton.setAttribute('aria-label',locationId==='city'?'Enter Job Center':'Exit Job Center');setVisible(doorButton,true,doorIcon);}
+function updateDoorMarker(){const show=ready&&!intro&&!dialogue&&!editor.open&&!locked()&&doorNearby();if(!show){doorButton.hidden=true;return;}const anchor=locationId==='city'?{x:1122,y:919}:{x:510,y:1260},p=screenPosition(anchor);doorButton.style.left=clamp(p.x,24,Math.max(24,viewWidth-24))+'px';doorButton.style.top=clamp(p.y,52,Math.max(52,viewHeight-25))+'px';doorButton.setAttribute('aria-label',locationId==='city'?'Enter Job Center':'Exit Job Center');setVisible(doorButton,true,doorIcon);}
 const originalUI=updateInteractionUI;updateInteractionUI=function(){originalUI();updateDoorMarker();$('menuOpen').hidden=!menuUnlocked||!ready||intro||dialogue||locked();};
 /* 24 · DIALOGO PRINCIPALE, PENSIERO E CONSEGNA */
 UI_ASSETS.thought='icons/file_000000006f608209b1c6d6380111193e.png';
@@ -1451,8 +1451,8 @@ function loadHongdeonMap(){if(!hongMapPromise)hongMapPromise=new Promise((resolv
 const showBeforeHongdeon=showLocation;
 showLocation=function(id){
  if(locationId==='hongdeon')hongWorld=world;
- CONFIG.width=id==='hongdeon'?HONGDEON.width:1024;CONFIG.height=id==='hongdeon'?HONGDEON.height:1536;
- scene.style.width=mapImage.style.width=CONFIG.width+'px';scene.style.height=mapImage.style.height=CONFIG.height+'px';mapImage.style.imageRendering=id==='hongdeon'?'auto':'';
+ CONFIG.width=id==='hongdeon'?HONGDEON.width:id==='city'?1536:1024;CONFIG.height=id==='hongdeon'?HONGDEON.height:id==='city'?1024:1536;
+ scene.style.width=mapImage.style.width=CONFIG.width+'px';scene.style.height=mapImage.style.height=CONFIG.height+'px';mapImage.style.imageRendering=(id==='hongdeon'||id==='city')?'auto':'';
  clearHongDepth();if(id!=='hongdeon'){showBeforeHongdeon(id);return;}
  for(const n of npcs)n.actor.node.hidden=true;
  if(locationId==='city')cityWorld=world;else if(locationId==='office')officeWorld=world;
@@ -2481,8 +2481,8 @@ function openProgressionPage(view){if(autoMenu)return;progressionView=view;reset
 $('progressionBack').onclick=()=>{progressionPage.hidden=true;$('menuNav').querySelector('[data-menu-index="'+(progressionView==='skills'?1:3)+'"]')?.focus();};
 const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=!(nearMartSavePoint()||atSewerSavePoint());save.onclick=()=>{if(autoMenu||save.disabled||!(nearMartSavePoint()||atSewerSavePoint()))return;save.textContent=tr(saveRpgGame()?'Saved':'Save failed');};}if(!progressionPage.hidden)renderProgressionPage();};
 const closeBeforeProgression=closeMenu;closeMenu=function(){if(!autoMenu)progressionPage.hidden=true;closeBeforeProgression();};
-function saveRpgGame(){if(!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
-function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
+function saveRpgGame(){if(!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,seoulLayout:2,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
+function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));if(data?.location==="city"&&data.seoulLayout!==2){data.player={...data.player,...{x:152,y:305}};data.seoulLayout=2;}return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
 const beginBeforeProgression=beginIntro;beginIntro=function(){progressionPage.hidden=true;for(const id of ['seon_jong','michael']){partyMembers[id].joined=false;const slot=partySlots.indexOf(id);if(slot>=0)partySlots[slot]=null;}beginBeforeProgression();resetProgression();equipSeoyoonStarter();renderMenu();};
 resetProgression();equipSeoyoonStarter();
 battleStats=function(){return totalStats('riccardo');};
@@ -2811,6 +2811,7 @@ let loadingMap=false,assetsStarted=false;
 async function startGame(retry=false){
  if(loadingMap)return;loadingMap=true;ready=false;resetInput();$("loading").hidden=false;$("loadingTitle").textContent="Loading Seoul…";$("loadingText").textContent="Please wait.";$("retryLoad").hidden=true;
  try{
+  scene.style.width=mapImage.style.width=CONFIG.width+'px';scene.style.height=mapImage.style.height=CONFIG.height+'px';mapImage.style.imageRendering='auto';
   await new Promise((resolve,reject)=>{mapImage.onload=resolve;mapImage.onerror=reject;mapImage.src=CONFIG.map+(retry?"?retry="+Date.now():"");});
   if(!assetsStarted){assetsStarted=true;await Promise.all([loadCharacters(),loadVehicles()]);setupTrain();}
   await balloonSkinsReady;
@@ -4121,7 +4122,7 @@ const MART_SHOPS={
  }
 };
 const MART_ENTRANCES={
- city:{door:{x:307,y:1101},returnPoint:{x:307,y:1115},range:53},
+ city:{door:{x:276,y:962},returnPoint:{x:276,y:979},range:53},
  hongdeon:{door:MART_SHOP.outside,returnPoint:MART_SHOP.returnPoint,range:76},
  yeonnam:{door:{x:1338,y:944},returnPoint:{x:1338,y:957},range:43},
  gangnam:{door:{x:414,y:966},returnPoint:{x:414,y:979},range:42}
@@ -8036,7 +8037,7 @@ updateInteractionUI=function(){
    ()=>void changeSewerArea(MANGWON_BLOCK,{...blockPoint([1129,876]),direction:'up'}),'Climb back to Mangwon-dong');
 };
 const CUCCHIAIO_EVENING=[["seoyoon", "So, what do we do with that list?"], ["riccardo", "Honestly, we've got enough problems already. I'd try to find a way to the airport."], ["seon_jong", "I agree. We don't even know who those two men are."], ["michael", "They attacked me, tied me up and left me on the kitchen floor. I'd at least like to know why."], ["seoyoon", "And why did they have a list of restaurants? What were they looking for?"], ["riccardo", "It might have nothing to do with what's happening in the city."], ["michael", "What if it's all connected?"], ["seon_jong", "We don't have any proof."], ["seoyoon", "But we have an address. Cucchiaio and that restaurant in Mangwon are the only two names that haven't been crossed out."], ["michael", "We could check it out tomorrow morning."], ["riccardo", "I don't think that's a great idea."], ["seoyoon", "Getting to the airport won't be easy under the current circumstances either."], ["seon_jong", "What if we run into those two again?"], ["michael", "I'm not looking for a fight. I just want to understand what's going on."], ["riccardo", "Fine. We'll take a look, but at the first sign of danger, we turn back."], ["seon_jong", "Promise me?"], ["seoyoon", "I promise."], ["michael", "All right."], ["seoyoon", "It's getting late. We can spend the night here and leave tomorrow morning."], ["michael", "Works for me."], ["riccardo", "Let's hope tomorrow is a better day."]];
-const SEOUL_SAVE_POINTS={city:{x:150,y:501},quarters:{x:854,y:732},hongdeon:{x:982,y:2840},[YEONNAM.id]:{x:320,y:937},[MANGWON_BLOCK]:blockPoint([592,641])};
+const SEOUL_SAVE_POINTS={city:{x:152,y:305},quarters:{x:854,y:732},hongdeon:{x:982,y:2840},[YEONNAM.id]:{x:320,y:937},[MANGWON_BLOCK]:blockPoint([592,641])};
 let seoulSaveMarker=null, cucchiaioEveningBusy=false;
 function nearSeoulSavePoint(){
  const point=SEOUL_SAVE_POINTS[locationId];
