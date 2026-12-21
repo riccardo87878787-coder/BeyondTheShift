@@ -773,6 +773,9 @@ async function loadCharacters(){
   // New Seoul Station art lives in its own folder; keep the runner's original assets.
   n.stationArt=data.id!=="08_ragazza_cuffie";
   if(n.stationArt){
+   // Match adult NPCs to Rico's actual visible height at every zoom level.
+   if(data.child)n.actor.fixedScreenHeight=PARTY_SCREEN_HEIGHT*0.82;
+   else n.actor.matchPlayer=true;
    const base="Seoulstation/"+data.id;
    if(data.route){
     const horizontal=data.route[0][1]===data.route[1][1];
