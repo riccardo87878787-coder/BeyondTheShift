@@ -305,6 +305,7 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #dinnerRetry p{overflow-wrap:anywhere;font-size:13px}
 #storyNightLighting{position:absolute;inset:0;z-index:3;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
 #scene.story-night #map,#scene.story-night .depth-piece{filter:brightness(.37) saturate(.7) sepia(.12) hue-rotate(12deg)}
+#game:has(> #scene.story-night) > #seoulNativeViewport{filter:brightness(.37) saturate(.7) sepia(.12) hue-rotate(12deg)}
 #scene.story-night .actor{filter:brightness(.8) saturate(.85)}
 #game.story-busy #sideControls,#game.story-busy #menuOpen,#game.story-busy #testHongdeonButton{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#dinnerMontageImage.playing{animation-name:dinnerShot}}
@@ -845,7 +846,9 @@ function polygonPath(ctx,p){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,
 function makeDepth(p,baseY){
  const xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys)),w=Math.ceil(Math.max(...xs))-x,h=Math.ceil(Math.max(...ys))-y;if(w<1||h<1)return;
  const shopMap=mapImage.style.imageRendering==='auto'&&(isMartShop(locationId)||locationId==='yeonnam'||locationId==='gangnam'||locationId==='city');
- const density=shopMap?Math.max(1,Math.min(3,window.devicePixelRatio||1)):1;
+ // Seoul Station depth masks use the native source resolution, not screen DPR.
+ const sourceDensity=Math.min(mapImage.naturalWidth/CONFIG.width,mapImage.naturalHeight/CONFIG.height);
+ const density=locationId==='city'&&sourceDensity>0?Math.min(sourceDensity,4096/w,4096/h):shopMap?Math.max(1,Math.min(3,window.devicePixelRatio||1)):1;
  const c=document.createElement("canvas");c.className="depth-piece";c.width=Math.ceil(w*density);c.height=Math.ceil(h*density);
  Object.assign(c.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px",zIndex:Math.round(baseY*100+30)});
  if(shopMap)c.style.imageRendering='auto';
@@ -12140,6 +12143,60 @@ window.BTSSeongsuStory={state:Q,areas:[...ids],enter:seongsuEnter};
 })();
 
 pendingNightSave=readRpgSave();
+
+/* SEOUL STATION · Native source viewport renderer.
+   The world stays 1536 x 1024; no gameplay coordinates are rescaled.
+   Sample the original WebP directly into the visible device-pixel viewport,
+   rather than rasterising the whole map at world size and scaling the scene. */
+(()=>{
+ const viewport=document.createElement('canvas');
+ viewport.id='seoulNativeViewport';
+ viewport.setAttribute('aria-hidden','true');
+ viewport.hidden=true;
+ Object.assign(viewport.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'0',imageRendering:'auto'});
+ game.insertBefore(viewport,scene);
+ const context=viewport.getContext('2d',{alpha:true});
+ if(!context){viewport.remove();return;}
+ let lastFrame='',originalVisibility=null;
+ function disable(){
+  viewport.hidden=true;lastFrame='';
+  if(originalVisibility!==null){mapImage.style.visibility=originalVisibility;originalVisibility=null;}
+ }
+ function syncNativeMap(){
+  if(locationId!=='city'||!mapImage.complete||!mapImage.naturalWidth||!mapImage.naturalHeight||!Number.isFinite(zoom)||zoom<=0||viewWidth<=0||viewHeight<=0){disable();return;}
+  // Keep the source image available to collision/depth editor and all existing logic.
+  const maxPixels=3000000;
+  const pixelRatio=Math.min(window.devicePixelRatio||1,4,Math.sqrt(maxPixels/(viewWidth*viewHeight)),4096/viewWidth,4096/viewHeight);
+  const width=Math.max(1,Math.round(viewWidth*pixelRatio)),height=Math.max(1,Math.round(viewHeight*pixelRatio));
+  const key=[mapImage.currentSrc||mapImage.src,mapImage.naturalWidth,mapImage.naturalHeight,CONFIG.width,CONFIG.height,camera.x,camera.y,zoom,viewWidth,viewHeight,width,height].join('|');
+  if(key===lastFrame&&!viewport.hidden)return;
+  if(viewport.width!==width)viewport.width=width;
+  if(viewport.height!==height)viewport.height=height;
+  const dx=width/viewWidth,dy=height/viewHeight;
+  const left=Math.max(0,camera.x),top=Math.max(0,camera.y);
+  const right=Math.min(CONFIG.width,camera.x+viewWidth/zoom);
+  const bottom=Math.min(CONFIG.height,camera.y+viewHeight/zoom);
+  context.setTransform(dx,0,0,dy,0,0);
+  context.clearRect(0,0,viewWidth,viewHeight);
+  context.imageSmoothingEnabled=true;
+  context.imageSmoothingQuality='high';
+  if(right>left&&bottom>top){
+   const sx=mapImage.naturalWidth/CONFIG.width,sy=mapImage.naturalHeight/CONFIG.height;
+   try{context.drawImage(mapImage,left*sx,top*sy,(right-left)*sx,(bottom-top)*sy,(left-camera.x)*zoom,(top-camera.y)*zoom,(right-left)*zoom,(bottom-top)*zoom);}
+   catch(_){disable();return;}
+  }
+  if(originalVisibility===null)originalVisibility=mapImage.style.visibility;
+  mapImage.style.visibility='hidden';
+  viewport.hidden=false;lastFrame=key;
+ }
+ const cameraBeforeNativeSeoul=updateCamera;
+ updateCamera=function(...args){const result=cameraBeforeNativeSeoul.apply(this,args);syncNativeMap();return result;};
+ const locationBeforeNativeSeoul=showLocation;
+ showLocation=function(...args){disable();const result=locationBeforeNativeSeoul.apply(this,args);syncNativeMap();return result;};
+ mapImage.addEventListener('load',()=>{lastFrame='';syncNativeMap();});
+ mapImage.addEventListener('error',disable);
+ syncNativeMap();
+})();
 
 </script>
 </body>
