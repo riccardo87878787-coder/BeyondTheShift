@@ -11704,6 +11704,440 @@ updateInteractionUI=function(){
 $('menuOpen').style.zIndex='12';
 $('menuOpen').onclick=()=>{if(ready&&!intro&&!dialogue&&(!locked()||menuReplay)&&!firstBattleActive&&!editor.open&&martNotice.hidden)openMenu();};
 
+// Seongsu chapter (alpha): existing map, apartment, collection centre and Ondam.
+(()=>{
+const LAND='seongsu-503-landing',HOME='seongsu-503-home',SPORT='seongsu-sports',GYM='seongsu-collection';
+const ids=new Set([SEONGSU_ALPHA,LAND,HOME,SPORT,GYM]);
+const Q=()=>nightState.seongsuQuest||(nightState.seongsuQuest={});
+const p=(id,x,y,direction='up')=>({...mangwonPoint(id,[x,y]),direction});
+const say=(rows)=>rows.map(([id,en,ko,tag])=>{bilingual(en,ko);return [id,en,tag];});
+const register=(id,title,src,ref,width,height,floor,obstacles=[])=>{
+ MANGWON_AREAS[id]={title,src,ref,width,height,floor,obstacles};
+ registerEditableMap({id,map:src,width,height,version:'seongsu-story-v1',world:mangwonWorld(id)});
+};
+MANGWON_AREAS[SEONGSU_ALPHA].src='Newgif/Seongsu4K.webp';
+MAP_EDITOR_REGISTRY.get(SEONGSU_ALPHA).map='Newgif/Seongsu4K.webp';
+// Keep existing editor key; widen the eastern road in the initial collision seed.
+const mainConfig=MAP_EDITOR_REGISTRY.get(SEONGSU_ALPHA);
+mainConfig.world.collisions=seongsuBlocks.map(([l,t,r,b],i)=>{
+ if(i===0)b=213;
+ if(i===7)t=263;
+ return rect(l,t,r-l,b-t);
+});
+mainConfig.version='seongsu-alpha-v2';
+mainConfig.migrateWorld=saved=>saved.version==='seongsu-alpha-v1'?{
+ collisions:saved.world.collisions.filter(poly=>!poly.every(([x,y])=>x>=1490&&x<=1774&&y>=238&&y<=581)).concat([rect(1490,263,284,318)]),
+ depth:saved.world.depth
+}:null;
+register(LAND,'Apartment · 5F','Newgif/Rico_503_4K.jpg',[1000,474],1200,569,
+ [[18,224,984,414],[578,212,644,246],[42,211,98,246],[391,211,451,246]],
+ [[611,219,642,251]]);
+register(HOME,'Rico’s apartment','Newgif/Seongsu503_dopo_4K.webp',[1448,1086],1000,750,
+ [[110,292,1338,969],[624,899,824,1053],[949,673,1341,953],[920,745,960,862]],
+ [[108,288,248,356],[251,291,550,361],[302,370,502,482],[555,288,610,337],[627,280,819,318],
+ [909,286,986,313],[968,290,1261,498],[1241,290,1316,313],[1093,540,1318,620],
+ [107,441,200,948],[194,530,356,752],[229,891,397,966],[365,725,659,882],
+ [914,628,1346,674],[914,674,949,746],[914,861,949,956],[1020,689,1092,790],
+ [963,840,1080,954],[1190,680,1341,950]]);
+register(SPORT,'Seongsu sports centre','Newgif/file_00000000df7c8211943103511b937a39.webp',[1774,887],1774,887,
+ [[0,224,1774,272],[230,270,292,643],[680,258,754,649],[1490,266,1576,660],[1542,305,1746,672],
+ [740,515,1565,660],[287,605,748,674],[0,604,230,653],[0,646,1774,703],[1056,615,1218,687],[1550,668,1774,887],
+ [230,825,1550,887]],
+ [[765,496,915,567],[1394,490,1493,562],[963,539,1016,599],[1265,536,1321,598],
+ [903,585,948,608],[1333,574,1395,598],[750,617,1058,658],[1219,616,1547,657]]);
+register(GYM,'Emergency collection centre','Newgif/Seongsu_CentroRaccolta_interno_4K.webp',[1774,887],1774,887,
+ [[90,250,1684,780],[770,733,1008,866],[179,237,268,278],[1510,238,1610,278]],
+ [[85,450,147,588],[1627,444,1686,595],
+ [309,313,438,422],[444,313,538,421],[539,313,639,424],[672,313,745,421],
+ [1040,313,1175,422],[1179,313,1271,422],[1273,313,1377,422],[1400,313,1477,422],
+ [309,494,438,606],[444,494,538,606],[539,494,639,606],[672,494,745,606],
+ [1040,494,1175,606],[1179,494,1271,606],[1273,494,1377,606],[1400,494,1477,606],
+ [197,635,665,746],[1150,676,1348,756],[1381,676,1580,756],
+ [350,250,445,266],[627,250,764,269],[835,250,945,266],[1040,250,1143,266],[1345,250,1413,269]]);
+for(const [en,ko] of [
+ ['Apartment · 5F','오피스텔 5층'],['Rico’s apartment','리코의 집'],['Seongsu sports centre','성수 체육센터'],['Emergency collection centre','임시 집결소'],
+ ['Enter Rico’s building','리코의 건물로 들어가기'],['Return to Seongsu','성수동으로 돌아가기'],['Enter apartment 503','503호 들어가기'],['Return to the landing','복도로 돌아가기'],
+ ['Talk to the neighbour','이웃과 대화하기'],['Read the emergency notice','긴급 안내문 읽기'],['Go to the sports centre','체육센터로 가기'],['Enter the collection centre','집결소 들어가기'],['Exit to the plaza','광장으로 나가기'],
+ ['Ask about Soojin','수진에 대해 묻기'],['Talk to the patients','환자들과 대화하기'],['Check the transfer register','이송 명단 확인하기'],['Administration room (coming later)','행정실 (추후 추가)'],
+ ['Clinic (coming later)','진료실 (추후 추가)'],['Return to Yuna’s house','유나의 집으로 돌아가기'],['Go to Rico’s house.','리코의 집으로 가세요.'],
+ ['Check apartment 503.','503호를 확인하세요.'],['Ask the neighbour about Soojin.','이웃에게 수진에 대해 물어보세요.'],['Read the notice outside the building.','건물 밖의 안내문을 읽으세요.'],
+ ['Reach the collection centre.','집결소로 가세요.'],['Ask the staff about Soojin.','직원에게 수진에 대해 물어보세요.'],['Find someone who saw Soojin.','수진을 본 사람을 찾으세요.'],
+ ['Check the transfer register.','이송 명단을 확인하세요.'],['Leave the collection centre.','집결소 밖으로 나가세요.'],['Watch the truck in the parking lot.','주차장의 트럭을 확인하세요.'],
+ ['Dongdaemun is unlocked. The distributor map is not yet available.','동대문이 해금되었습니다. 유통업체 지도는 아직 준비 중입니다.'],
+ ['The room is not yet available in this alpha.','이 방은 아직 준비 중입니다.'],
+ ['Driver','운전기사'],['Neighbour','이웃'],['Staff','직원'],['Patient','환자'],['Woman','여성'],['Guard','경비원'],['Nurse','간호사'],
+ ['EMERGENCY NOTICE','긴급 안내문'],['Investigate the distributor in Dongdaemun.','동대문의 유통업체를 조사하세요.'],
+ ['Dongdaemun','동대문'],['Seongsu','성수동']
+])bilingual(en,ko);
+const HOME_PLAN=say([
+ ['seoyoon','What are we supposed to do now?','이제 어떻게 해야 하지?'],
+ ['seon_jong','I can still see that man… He didn’t look human anymore.','아직도 그 사람이 눈에 아른거려… 더는 사람 같지 않았어.'],
+ ['michael','Those two knew something. They must have.','그 두 사람은 뭔가 알고 있었어. 틀림없어.'],
+ ['riccardo','Enough. We nearly died in there. I’m done.','그만하자. 거기서 죽을 뻔했어. 난 이제 그만할래.'],
+ ['seoyoon','But if nobody finds out what’s happening…','하지만 아무도 무슨 일이 일어나는지 모르면…'],
+ ['riccardo','I need to go home. I need to see if Soojin is all right.','집에 가야겠어. 수진이 괜찮은지 확인해야 해.'],
+ ['seon_jong','Let’s go together. The streets aren’t safe.','같이 가자. 거리는 안전하지 않아.'],
+ ['michael','Where do you live?','집이 어디야?'],
+ ['riccardo','Seongsu.','성수동.'],
+ ['seoyoon','Then let’s go.','그럼 가자.']
+]);
+const LAND_LINES=say([
+ ['riccardo','What the…','뭐야…'],
+ ['seoyoon','Rico, what is it?','리코, 무슨 일이야?'],
+ ['riccardo','The door… It’s open.','문이… 열려 있어.'],
+ ['riccardo','Soojin?!','수진아?!','pause']
+]);
+const HOUSE_LINES=say([
+ ['riccardo','Soojin?!','수진아?!'],
+ ['riccardo','SOOJIN!','수진아!','search'],
+ ['seon_jong','Oh my God…','세상에…','silence'],
+ ['seoyoon','Someone’s been here.','누군가 여기 왔었어.'],
+ ['michael','And it doesn’t look like a friendly visit.','좋은 일로 온 것 같지는 않은데.'],
+ ['riccardo','Where the hell is she?!','대체 어디 있는 거야?!'],
+ ['seoyoon','Rico, try to calm down.','리코, 진정해 봐.'],
+ ['riccardo','How the hell am I supposed to calm down?!','어떻게 진정하라는 거야?!'],
+ ['riccardo','I told her to stay home… I thought she’d be safe here.','집에 있으라고 했는데… 여기 있으면 안전할 줄 알았어.','pause'],
+ ['seon_jong','You couldn’t have known.','네가 알 수 있었던 일이 아니야.'],
+ ['michael','Look. Nothing valuable seems to be missing.','봐. 귀중품을 가져간 것 같진 않아.'],
+ ['seoyoon','I don’t think they were looking for anything.','물건을 찾으러 온 건 아닌 것 같아.'],
+ ['riccardo','We have to find her.','수진이를 찾아야 해.'],
+ ['seon_jong','Maybe one of the neighbours saw something.','이웃 중 누가 뭔가 봤을지도 몰라.'],
+ ['michael','Let’s ask.','물어보자.']
+]);
+const NEIGHBOUR=say([
+ ['neighbour','You’re finally back…','드디어 돌아왔네요…'],
+ ['riccardo','Have you seen Soojin? Do you know where she is?','수진이를 봤어요? 어디 있는지 아세요?'],
+ ['neighbour','Some men came. They said they were dealing with the health emergency.','남자들이 왔어요. 보건 비상사태 때문에 왔다고 했죠.'],
+ ['riccardo','What men?!','어떤 남자들이요?!'],
+ ['neighbour','I don’t know. She didn’t want to go with them. I heard shouting…','모르겠어요. 그 아가씨가 따라가기 싫어했어요. 소리를 들었고요…'],
+ ['riccardo','Where did they take her?','어디로 데려갔어요?'],
+ ['neighbour','They said they were taking people to a collection centre.','사람들을 집결소로 데려간다고 했어요.'],
+ ['seoyoon','Do you know where it is?','어디인지 아세요?'],
+ ['neighbour','They put up notices in the neighbourhood. It should be written there.','동네에 안내문을 붙였어요. 거기에 있을 거예요.'],
+ ['riccardo','Let’s go.','가자.','pause'],
+ ['michael','Rico, wait!','리코, 잠깐!'],
+ ['riccardo','I’m not waiting anymore.','더는 못 기다려.']
+]);
+const NOTICE=say([
+ ['notice','EMERGENCY NOTICE — Due to recent incidents of aggression and illness, temporary collection centres have been established to ensure public safety.','긴급 안내문 — 최근 공격 행동 및 이상 증상 발생에 따라 시민 안전을 위한 임시 집결소를 운영합니다.'],
+ ['notice','People showing suspicious symptoms will be escorted by authorized personnel to designated facilities for medical assessment.','의심 증상이 있는 사람은 지정 시설로 이송되어 검사를 받게 됩니다.'],
+ ['notice','Please remain calm and cooperate with authorized personnel. Collection centre: Seongsu Sports Centre, east of the station.','침착하게 담당자의 안내에 협조해 주시기 바랍니다. 집결소: 성수 체육센터, 성수역 동쪽.'],
+ ['seoyoon','This must be it.','여기인가 봐.'],
+ ['michael','Medical assessments… Since when do they drag people out of their homes?','검사라니… 언제부터 사람들을 집에서 끌고 갔지?'],
+ ['seon_jong','Do you think Soojin was taken there?','수진이도 거기로 데려갔을까?'],
+ ['riccardo','Let’s find out.','가 보면 알겠지.']
+]);
+const PLAZA=say([
+ ['woman','Please! My husband was brought here this morning. Where is he?','제발요! 남편이 아침에 여기로 왔는데 어디 있죠?'],
+ ['guard','Please wait inside. The staff will assist you.','안에서 기다리세요. 직원이 안내할 겁니다.'],
+ ['woman','I’ve been waiting for hours!','몇 시간이나 기다렸다고요!'],
+ ['riccardo','What the…','이게 무슨…'],
+ ['michael','Rico. We need to find Soojin first.','리코. 먼저 수진이를 찾아야 해.']
+]);
+const STAFF=say([
+ ['riccardo','I’m looking for a woman. Her name is Soojin. She was taken from her apartment.','수진이라는 여자를 찾고 있어요. 집에서 데려갔어요.'],
+ ['staff','One moment. I’ll check.','잠시만요. 확인해 볼게요.'],
+ ['staff','She was registered here, but she’s no longer present.','여기에 등록됐지만 지금은 여기 없네요.','pause'],
+ ['riccardo','What do you mean?','무슨 말이에요?'],
+ ['staff','Some patients have been transferred to other facilities.','일부 환자는 다른 시설로 이송됐습니다.'],
+ ['riccardo','Which facilities?','어떤 시설이요?'],
+ ['staff','I’m sorry, I don’t have that information.','죄송합니다만, 그 정보는 없습니다.'],
+ ['riccardo','Then who the hell does?!','그럼 대체 누가 알아요?!'],
+ ['seoyoon','Rico…','리코…']
+]);
+const PATIENT=say([
+ ['patient','Yes… I remember her. She kept asking to call her boyfriend.','네… 기억나요. 계속 남자친구에게 전화하게 해 달라고 했어요.'],
+ ['riccardo','When? When did you see her?','언제요? 언제 봤어요?'],
+ ['patient','A few hours ago. We were sitting together. Then they came for her.','몇 시간 전이요. 같이 앉아 있었는데 데리러 왔어요.'],
+ ['riccardo','Was she hurt?','다친 데는 없었어요?'],
+ ['patient','No. She was just very scared.','아니요. 그냥 많이 무서워했어요.'],
+ ['riccardo','…','…','silence'],
+ ['seon_jong','Thank you.','고마워요.']
+]);
+const INCIDENT=say([
+ ['civilian','Ugh… Get away from me!','으윽… 저리 가!'],
+ ['nurse','Please, stay still. We’re going to help you.','움직이지 마세요. 도와드릴게요.'],
+ ['guard','Everyone, step back.','모두 뒤로 물러나세요.'],
+ ['seon_jong','Those symptoms…','저 증상…'],
+ ['michael','Just like the cook.','그 요리사와 똑같아.'],
+ ['seoyoon','They’re taking him to the clinic.','진료실로 데려가고 있어.']
+]);
+const REGISTER=say([
+ ['seoyoon','Look. The transfer register.','봐. 이송 명단이야.'],
+ ['riccardo','Soojin… Her name is here.','수진이… 이름이 있어.'],
+ ['michael','The destination is just a code. No address.','목적지는 코드뿐이야. 주소는 없어.'],
+ ['seon_jong','There’s no way to tell where they took her.','어디로 데려갔는지 알 수가 없네.'],
+ ['riccardo','You don’t have to keep going with me.','너희까지 계속 따라올 필요는 없어.'],
+ ['michael','And let you run around alone?','너 혼자 돌아다니게 두라고?'],
+ ['seoyoon','We came this far together.','여기까지 함께 왔잖아.'],
+ ['seon_jong','We’ll find her, Rico.','수진이를 찾을 거야, 리코.']
+]);
+const TRUCK_LINES=say([
+ ['michael','Wait… Look over there.','잠깐… 저기 봐.'],
+ ['seoyoon','I can’t believe it. It’s them.','믿을 수가 없어. 저 사람들이야.'],
+ ['riccardo','Those two bastards…','저 두 자식이…'],
+ ['seon_jong','What are they doing here?','여기서 뭐 하는 거지?'],
+ ['driver','Are we finished here?','여기는 끝났습니까?','camera-truck'],
+ ['han','Yes, for today.','그래, 오늘은 끝났어.'],
+ ['driver','What about the other transfers?','나머지 이송은요?'],
+ ['kang','Another team will handle them.','다른 팀이 맡을 거야.'],
+ ['han','Let’s go.','가지.'],
+ ['riccardo','HEY!','이봐!','departure'],
+ ['riccardo','Damn it!','젠장!','truck-gone'],
+ ['michael','Did you see the logo on the truck?','트럭에 붙은 로고 봤어?'],
+ ['seoyoon','Yes. That’s Ondam Foods, our supplier.','응. 온담푸드야. 우리 거래처.'],
+ ['michael','Exactly.','맞아.'],
+ ['seon_jong','Why are those two working with a food distributor?','왜 저 두 사람이 식자재 유통업체랑 일하는 거지?'],
+ ['seoyoon','I have no idea…','모르겠어…'],
+ ['riccardo','Do you know where their headquarters are?','그 회사가 어디 있는지 알아?'],
+ ['michael','Dongdaemun.','동대문.'],
+ ['seoyoon','Yes, I know where it is.','응, 어디 있는지 알아.'],
+ ['riccardo','Let’s go.','가자.'],
+ ['seon_jong','Do you think Soojin could be there?','수진이가 거기 있을까?'],
+ ['riccardo','It’s the only lead we have.','지금은 그게 유일한 단서야.']
+]);
+const names={...groupNames,notice:'',neighbour:'Neighbour',staff:'Staff',patient:'Patient',civilian:'Patient',nurse:'Nurse',guard:'Guard',woman:'Woman',driver:'Driver',han:'Han',kang:'Kang'};
+let busy=false,sceneActors={},truck=null,chapterEpoch=0,flyerNode=null;
+const lockBefore=locked;locked=()=>(busy&&!dialogue)||lockBefore();
+const actorFiles={
+ neighbour:'Npc/12_anziano_giornale_fermo_giu.png',woman:'Npc/16_signora_spesa_fermo_giu.png',
+ staff:'Npc/07_impiegato_borsa_fermo_giu.png',patient:'Npc/15_universitaria_fermo_giu.png',
+ civilian:'Npc/10_cliente_gimbap_fermo_giu.png',nurse:'Npc/17_amica_spesa_fermo_giu.png',
+ guard:'Newgif/guardia_camminata_sud.gif',driver:'Npc/13_rider_fermo_giu.png',
+ han:'Newgif/Han_fermo_sud.png',kang:'Newgif/Kang_fermo_sud.png'
+};
+const truckFiles={idle:'Vetturegif/Camion_Ondam_fermo.png',left:'Vetturegif/Camion_Ondam_ruote_animate.gif',up:'Vetturegif/Camion_Ondam_nord.gif',right:'Vetturegif/Camion_Ondam_est_logo_corretto.gif'};
+const actorAssets={};let truckAssets=null;
+const loadBefore=loadMangwonArea;
+loadMangwonArea=async function(id){
+ const r=await loadBefore(id);if(!ids.has(id))return r;
+ const needed=id===LAND?['neighbour']:id===SPORT?['woman','guard','driver','han','kang']:id===GYM?['staff','patient','civilian','nurse','guard','woman']:[]; 
+ await Promise.all(needed.map(async key=>{if(!actorAssets[key])actorAssets[key]=await loadAsset(actorFiles[key])}));
+ if(id===SPORT&&!truckAssets){
+  const rows=await Promise.all(Object.entries(truckFiles).map(async([k,f])=>[k,await loadAsset(f)]));
+  if(rows.some(([,v])=>!v))throw Error('Unable to load Ondam truck');
+  truckAssets=Object.fromEntries(rows);
+ }
+ return r;
+};
+function addActor(k,x,y){const a=actorAssets[k];if(!a)return null;const n=mangwonActor(a,p(locationId,x,y));n.actor.matchPlayer=true;setAsset(n.actor,a,true);sceneActors[k]=n;return n;}
+function removeActor(k){sceneActors[k]?.actor.node.remove();delete sceneActors[k];}
+function clearActors(){flyerNode?.remove();flyerNode=null;for(const n of Object.values(sceneActors))n.actor.node.remove();sceneActors={};truck?.actor.node.remove();truck=null;boutiqueCameraFocus=null;}
+function paintTruck(x,y,d='idle'){
+ if(!truckAssets)return;
+ if(!truck)truck={x,y,actor:createActor(78,150)};
+ truck.x=x;truck.y=y;truck.actor.width=d==='up'?58:150;
+ setAsset(truck.actor,truckAssets[d],false);place(truck.actor,x,y,35);
+}
+function mount(){
+ if(locationId===SEONGSU_ALPHA){
+  flyerNode=document.createElement('div');flyerNode.className='actor';
+  const sheet=document.createElement('div');sheet.style.cssText='position:absolute;left:-7px;top:-20px;width:14px;height:19px;background:#f5efe0;border:1px solid #777;box-shadow:1px 1px 1px #3336;transform:rotate(-2deg);pointer-events:none;text-align:center;font: bold 4px sans-serif;color:#a22';
+  sheet.textContent='긴급';const rules=document.createElement('div');rules.style.cssText='margin:2px 2px;background:repeating-linear-gradient(#555 0 1px,transparent 1px 3px);height:9px;';sheet.append(rules);flyerNode.append(sheet);scene.append(flyerNode);place({node:flyerNode},588,618,15);
+ }
+ if(locationId===LAND&&Q().houseSeen&&!Q().neighbourSeen)addActor('neighbour',425,247);
+ if(locationId===SPORT){
+  if(!Q().plazaSeen){addActor('woman',1068,595);addActor('guard',1090,568);}
+  if(!Q().truckSeen){paintTruck(1680,488);addActor('han',1588,482);addActor('kang',1618,505);addActor('driver',1579,516);}
+ }
+ if(locationId===GYM){
+  addActor('staff',335,657);addActor('patient',1090,440);
+  if(!Q().incidentSeen)addActor('civilian',1390,452);
+  addActor('nurse',1450,452);addActor('guard',1545,285);addActor('woman',510,465);
+ }
+}
+const showBefore=showLocation;
+showLocation=function(id){clearActors();showBefore(id);if(ids.has(id))mount();};
+async function cut(lines,extras={},options={}){
+ return runGroupScene(lines,extras,options.unfold??'placed',options.beforeDialogue||null,options.formation||[[-38,12],[38,12],[0,39]],options.beforeLine||null,{names,afterDialogue:options.afterDialogue});
+}
+async function sequence(flag,fn){
+ if(busy||Q()[flag]||dialogue)return false;
+ busy=true;resetInput();const epoch=++chapterEpoch;
+ try{const ok=await fn();if(ok&&epoch===chapterEpoch)Q()[flag]=true;return !!ok;}
+ catch(err){console.error('Seongsu chapter',err);return false;}
+ finally{busy=false;resetInput();refreshNightObjective();updateInteractionUI();}
+}
+const pauseBeat=async(state,tag)=>{if(tag==='silence')await wait(1300);else if(tag==='pause')await wait(650);return true;};
+function joinParty(){
+ partySlots.splice(0,4,'riccardo','seoyoon','seon_jong','michael');
+ for(const id of partySlots)partyMembers[id].joined=true;
+}
+const houseStreet=p(SEONGSU_ALPHA,535,639,'down'),noticeStreet=p(SEONGSU_ALPHA,588,641,'up'),eastStreet=p(SEONGSU_ALPHA,1710,242,'right');
+const landElevator=p(LAND,68,267,'up'),landDoor=p(LAND,610,271,'up'),landNeighbor=p(LAND,420,270,'up');
+const homeEntrance=p(HOME,720,983,'up'),sportWest=p(SPORT,40,247,'right'),sportEntry=p(SPORT,1130,550,'up'),gymEntry=p(GYM,887,743,'up');
+async function seongsuEnter(to,point){
+ const ok=await changeSewerArea(to,point);
+ if(!ok)return false;
+ // No auto cutscene if re-entering an already completed beat.
+ if(to===LAND&&!Q().landingSeen){
+  await sequence('landingSeen',async()=>{await walkPlayerInScene(landDoor.x,landDoor.y,1700);player.direction='up';drawPlayer();
+   if(!await cut(LAND_LINES,{}, {beforeLine:pauseBeat}))return false;
+   return true;});
+  if(Q().landingSeen&&!Q().houseSeen)return seongsuEnter(HOME,homeEntrance);
+ }
+ if(to===HOME&&!Q().houseSeen){
+  await sequence('houseSeen',async()=>{
+   await walkPlayerInScene(...[p(HOME,700,610).x,p(HOME,700,610).y,1100]);
+   const ok=await cut(HOUSE_LINES,{}, {beforeLine:async(state,tag)=>{
+    if(tag==='search'){
+     const bed=p(HOME,940,465),bath=p(HOME,891,778),back=p(HOME,700,610);
+     await walkPlayerInScene(bed.x,bed.y,750);player.direction='right';drawPlayer();await wait(350);
+     await walkPlayerInScene(bath.x,bath.y,800);player.direction='right';drawPlayer();await wait(400);
+     await walkPlayerInScene(back.x,back.y,800);player.direction='up';drawPlayer();return true;
+    }return pauseBeat(state,tag);
+   }});
+   return ok;
+  });
+ }
+ if(to===LAND&&Q().houseSeen&&!Q().neighbourSeen&&!sceneActors.neighbour)addActor('neighbour',425,247);
+ if(to===SPORT&&!Q().plazaSeen&&Q().noticeSeen){
+  // The plaza beat starts near the gym, rather than at the far-away map edge.
+ }
+ return true;
+}
+async function talkNeighbour(){await sequence('neighbourSeen',()=>cut(NEIGHBOUR,{neighbour:sceneActors.neighbour},{beforeLine:pauseBeat}));if(Q().neighbourSeen)removeActor('neighbour');}
+async function readNotice(){await sequence('noticeSeen',()=>cut(NOTICE,{}, {beforeLine:pauseBeat}));}
+async function plazaScene(){await sequence('plazaSeen',()=>cut(PLAZA,{woman:sceneActors.woman,guard:sceneActors.guard}));if(Q().plazaSeen){removeActor('woman');removeActor('guard');}}
+async function staffScene(){await sequence('staffSeen',()=>cut(STAFF,{staff:sceneActors.staff},{beforeLine:pauseBeat}));}
+async function patientScene(){if(await sequence('patientSeen',()=>cut(PATIENT,{patient:sceneActors.patient},{beforeLine:pauseBeat}))){
+ await sequence('incidentSeen',async()=>{
+  const ok=await cut(INCIDENT,{civilian:sceneActors.civilian,nurse:sceneActors.nurse,guard:sceneActors.guard});
+  if(ok)removeActor('civilian');return ok;
+ });
+}}
+async function registerScene(){await sequence('registerSeen',()=>cut(REGISTER,{}, {beforeLine:pauseBeat}));}
+async function truckTravel(x,y,d,ms){
+ const a={x:truck.x,y:truck.y};paintTruck(a.x,a.y,d);
+ return mangwonTween(ms,t=>{paintTruck(a.x+(x-a.x)*t,a.y+(y-a.y)*t,d);boutiqueCameraFocus=truck;updateCamera();});
+}
+async function playTruck(){
+ if(!truck)return;
+ await sequence('truckSeen',async()=>{
+  const extras={han:sceneActors.han,kang:sceneActors.kang,driver:sceneActors.driver};
+  // Bring cameras to each group while the conversation is delivered by the original balloons.
+  return cut(TRUCK_LINES,extras,{formation:[[-37,12],[37,12],[0,43]],beforeLine:async(state,tag)=>{
+   if(tag==='camera-truck'){
+    boutiqueCameraFocus={x:1613,y:477};updateCamera();await wait(500);
+   }else if(tag==='departure'){
+    for(const k of ['han','kang','driver']){const n=sceneActors[k];if(n){const start={x:n.x,y:n.y};await mangwonTween(220,t=>{n.x=start.x+(1630-start.x)*t;n.y=start.y+(486-start.y)*t;place(n.actor,n.x,n.y);});removeActor(k);}}
+    await wait(400);
+    boutiqueCameraFocus=null;updateCamera();player.direction='right';drawPlayer();
+   }else if(tag==='truck-gone'){
+    await truckTravel(1545,488,'left',1250);
+    await truckTravel(1545,247,'up',1850);
+    await truckTravel(1870,247,'right',2150);
+    truck?.actor.node.remove();truck=null;await wait(500);boutiqueCameraFocus=null;updateCamera();
+   }
+   return true;
+  },afterDialogue:async()=>{}});
+ });
+ if(Q().truckSeen){truck?.actor.node.remove();truck=null;for(const k of ['han','kang','driver'])removeActor(k);}
+ boutiqueCameraFocus=null;updateCamera();
+}
+const near=(point,r=70)=>Math.hypot(player.x-point.x,player.y-point.y)*zoom<r;
+const uiBefore=updateInteractionUI;
+updateInteractionUI=function(){
+ uiBefore();
+ if(locationId===SEON_HOUSE.id&&nightState.mangwonBossDefeated&&!Q().homePlan&&!busy&&!intro&&!locked()&&!dialogue&&!editor.open&&!menuOpen){
+  warehouseMarker('ss-yuna-retry',{x:player.x,y:player.y-45/zoom},()=>void afterCook(),'Continue');visibleWarehouseMarkers.add('ss-yuna-retry');
+ }
+ if(!ids.has(locationId)||!ready||intro||locked()||dialogue||editor.open||menuOpen||firstBattleActive||!martNotice.hidden)return;
+ const marker=(key,at,action,label,r=82,skin='exclamation')=>{
+  if(!near(at,r))return;
+  warehouseMarker('ss-'+key,{x:at.x,y:at.y-38/zoom},action,label,skin);visibleWarehouseMarkers.add('ss-'+key);
+ };
+ if(locationId===SEONGSU_ALPHA){
+  marker('building',houseStreet,()=>void seongsuEnter(LAND,landElevator),'Enter Rico’s building',100);
+  if(Q().neighbourSeen&&!Q().noticeSeen)marker('notice',noticeStreet,()=>void readNotice(),'Read the emergency notice',85);
+  if(Q().noticeSeen)marker('east',eastStreet,()=>void seongsuEnter(SPORT,sportWest),'Go to the sports centre',125);
+ }else if(locationId===LAND){
+  marker('elevator',landElevator,()=>void seongsuEnter(SEONGSU_ALPHA,houseStreet),'Return to Seongsu',95);
+  marker('503',landDoor,()=>void seongsuEnter(HOME,homeEntrance),'Enter apartment 503',85);
+  if(Q().houseSeen&&!Q().neighbourSeen)marker('neighbour',landNeighbor,()=>void talkNeighbour(),'Talk to the neighbour',95,'dots');
+ }else if(locationId===HOME){
+  marker('home-exit',homeEntrance,()=>void seongsuEnter(LAND,landDoor),'Return to the landing',85);
+ }else if(locationId===SPORT){
+  marker('west',sportWest,()=>void seongsuEnter(SEONGSU_ALPHA,eastStreet),'Return to Seongsu',110);
+  const plaza=p(SPORT,1090,590);
+  if(!Q().plazaSeen)marker('plaza',plaza,()=>void plazaScene(),'Talk',90,'dots');
+  marker('gym',sportEntry,()=>void (async()=>{if(!Q().plazaSeen)await plazaScene();if(Q().plazaSeen)await seongsuEnter(GYM,gymEntry);})(),'Enter the collection centre',100);
+  if(Q().registerSeen&&!Q().truckSeen)marker('truck',p(SPORT,1480,581),()=>void playTruck(),'Watch the truck in the parking lot.',130);
+ }else if(locationId===GYM){
+  marker('gym-exit',gymEntry,()=>void seongsuEnter(SPORT,sportEntry),'Exit to the plaza',85);
+  if(!Q().staffSeen)marker('staff',p(GYM,335,763),()=>void staffScene(),'Ask about Soojin',90,'dots');
+  if(Q().staffSeen&&!Q().patientSeen)marker('patient',p(GYM,1090,442),()=>void patientScene(),'Talk to the patients',90,'dots');
+  if(Q().patientSeen&&!Q().incidentSeen)marker('incident',p(GYM,1390,452),()=>void sequence('incidentSeen',()=>cut(INCIDENT,sceneActors)),'Talk',95,'dots');
+  if(Q().incidentSeen&&!Q().registerSeen)marker('register',p(GYM,223,272),()=>void registerScene(),'Check the transfer register',95);
+  else marker('office',p(GYM,223,272),()=>openMartNotice(tr('The room is not yet available in this alpha.')),'Administration room (coming later)',90);
+  marker('clinic',p(GYM,1558,272),()=>openMartNotice(tr('The room is not yet available in this alpha.')),'Clinic (coming later)',90);
+ }
+};
+const objectiveBefore=refreshNightObjective;
+refreshNightObjective=function(){
+ objectiveBefore();
+ if(!ids.has(locationId))return;
+ const q=Q();
+ const objective=q.truckSeen?'Investigate the distributor in Dongdaemun.':q.registerSeen?(locationId===GYM?'Leave the collection centre.':'Watch the truck in the parking lot.'):q.incidentSeen?'Check the transfer register.':q.staffSeen?'Find someone who saw Soojin.':q.noticeSeen?(locationId===GYM?'Ask the staff about Soojin.':'Reach the collection centre.'):q.neighbourSeen?'Read the notice outside the building.':q.houseSeen?'Ask the neighbour about Soojin.':locationId===LAND?'Check apartment 503.':'Go to Rico’s house.';
+ setTextIfChanged('objective',tr(objective));
+};
+SEOUL_SAVE_POINTS[SEONGSU_ALPHA]={x:948,y:665};
+SEOUL_SAVE_POINTS[SPORT]={x:1470,y:600};
+const seongsuStop=SEOUL_DESTINATIONS.find(row=>row[0]==='Seongsu');
+seongsuStop[4]=SEONGSU_ALPHA;seongsuStop[5]=()=>!!Q().homePlan||!!Q().landingSeen;
+const dStop=SEOUL_DESTINATIONS.find(row=>row[0]==='Dongdaemun');
+dStop[4]='ondam-dongdaemun';dStop[5]=()=>!!Q().truckSeen;
+const districtBefore=seoulDistrict;
+seoulDistrict=function(){if(ids.has(locationId))return SEONGSU_ALPHA;return districtBefore();};
+const travelBefore=travelFromSeoulMap;
+travelFromSeoulMap=async function(id){
+ if(id==='ondam-dongdaemun'&&Q().truckSeen){seoulMapDialog.close();closeMenu();openMartNotice(tr('Dongdaemun is unlocked. The distributor map is not yet available.'));return;}
+ return travelBefore(id);
+};
+async function afterCook(){
+ if(busy||Q().homePlan||firstBattleActive||dialogue)return;
+ busy=true;resetInput();
+ try{
+  joinParty();await changeWarehouseArea(SEON_HOUSE.id,SEON_HOUSE.spawn,'up');
+  if(locationId!==SEON_HOUSE.id)return;
+  if(await cut(HOME_PLAN,{}, {beforeLine:pauseBeat})){Q().homePlan=true;nightState.phase='morning-complete';} 
+ }finally{busy=false;refreshNightObjective();updateInteractionUI();}
+}
+const afterBattle=afterDungeonBattle;
+afterDungeonBattle=function(){
+ const result=afterBattle();
+ if(locationId==='mangwon-restaurant'&&nightState.mangwonBossDefeated&&!Q().homePlan)setTimeout(()=>void afterCook(),220);
+ return result;
+};
+const checkpointBefore=checkpointOptions.onclick;
+const checkpoint=document.createElement('button');checkpoint.type='button';checkpoint.dataset.checkpoint='seongsu-collection-test';checkpoint.textContent='Centro di raccolta';checkpointOptions.append(checkpoint);
+checkpointOptions.onclick=async function(event){
+ const key=event.target.closest('[data-checkpoint]')?.dataset.checkpoint;
+ if(key!==SEONGSU_ALPHA&&key!=='seongsu-collection-test')return checkpointBefore.call(this,event);
+ setCheckpointOptions(false);if(!ready||locked()||dialogue||firstBattleActive)return;
+ joinParty();intro=false;film.phase='play';trainRun++;menuUnlocked=true;languageUnlocked=true;nightState.phase='morning-complete';
+ // Debug jumps deliberately reset only this chapter.
+ nightState.seongsuQuest=key===SEONGSU_ALPHA?{homePlan:true}:{homePlan:true,landingSeen:true,houseSeen:true,neighbourSeen:true,noticeSeen:true};
+ await seongsuEnter(key===SEONGSU_ALPHA?SEONGSU_ALPHA:SPORT,key===SEONGSU_ALPHA?{x:948,y:665,direction:'up'}:{x:1090,y:640,direction:'up'});
+};
+// Make the actual building access and road crossing usable without forcing marker taps:
+// transitions still require near-edge movement, preventing immediate return loops.
+const updateBefore=updateTravel;
+let lastArea='',lastPoint=null;
+updateTravel=function(dt){
+ updateBefore(dt);
+ if(locationId==='mangwon-restaurant'&&nightState.mangwonBossDefeated&&!Q().homePlan&&!busy&&!locked()&&!dialogue&&!firstBattleActive&&!intro&&ready){void afterCook();return;}
+ if(locationId!==lastArea){lastArea=locationId;lastPoint={x:player.x,y:player.y};return;}
+ const prev=lastPoint;lastPoint={x:player.x,y:player.y};
+ if(!prev||!ids.has(locationId)||busy||locked()||dialogue||editor.open||intro||firstBattleActive)return;
+ if(locationId===SEONGSU_ALPHA&&Q().noticeSeen&&player.x>1742&&player.x>prev.x&&player.y>215&&player.y<263)void seongsuEnter(SPORT,sportWest);
+ if(locationId===SPORT&&player.x<23&&player.x<prev.x&&player.y>224&&player.y<272){void seongsuEnter(SEONGSU_ALPHA,eastStreet);return;}
+ if(locationId===SPORT&&Q().registerSeen&&!Q().truckSeen&&near(p(SPORT,1480,581),55))void playTruck();
+
+};
+window.BTSSeongsuStory={state:Q,areas:[...ids],enter:seongsuEnter};
+})();
+
 pendingNightSave=readRpgSave();
 
 </script>
