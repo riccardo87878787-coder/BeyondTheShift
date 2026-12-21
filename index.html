@@ -663,7 +663,7 @@ const NPC_LINES={
  "08_ragazza_cuffie":"네? 잠깐만요, 음악 때문에 못 들었어요.",
  "09_negoziante_mart":"어서 오세요! 필요한 거 있으면 말씀하세요.",
  "10_cliente_gimbap":"여기 김밥 맛있어요. 참치김밥은 꼭 드셔 보세요!",
- "11_bimba_smartphone":"타라이 러시 해 봤어요? 진짜 재밌어요!",
+ "11_bimba_smartphone":"Block Chill 해 봤어요? 진짜 재밌어요!",
  "12_anziano_giornale":"일자리 구해요? 저 아래 고용센터에 한번 가 봐요.",
  "13_rider":"음식은 아직 안 나왔는데 배달 앱은 자꾸 재촉하네요.",
  "14_universitario":"시험은 내일인데 공부는 하나도 못 했어요. 커피만 세 잔째예요.",
@@ -736,7 +736,7 @@ function setAsset(actor,asset,paused=false){
  image.style.filter = partyShadow || "";
  for(const im of actor.images.values())im.hidden=im!==image;
  const b=asset.b,scale=actor.width?actor.width/b.w:height/(uniform?(asset.visibleBody??Math.max(1,asset.foot-b.y)):asset.fixed?asset.body:b.h);
- const originX=asset.fixed||asset.partyMap?asset.image.naturalWidth/2:b.x+b.w/2;
+ const originX=asset.anchorX??(asset.fixed||asset.partyMap?asset.image.naturalWidth/2:b.x+b.w/2);
  const mapEnemyScale=actor===openingMapEnemy?2:1;
  const horizontalScale=scale*(actor.horizontalScale||1)*mapEnemyScale;
  image.style.width=asset.image.naturalWidth*horizontalScale+"px";image.style.height=asset.image.naturalHeight*scale*mapEnemyScale+"px";
@@ -754,12 +754,31 @@ async function loadCharacters(){
  for(const data of NPC_DATA){
   const n={...data,actor:createActor(data.height),animation:null,idleAssets:{},walkAssets:{},target:1,wait:data.dog?0:random(.2,1.5),blocked:0,moving:false,talking:false};npcs.push(n);
   n.actor.child=!!data.child;
-  const fixed=!data.old;
-  for(const d of Object.keys(IT))jobs.push(loadAsset(data.idle[d],fixed,!!data.child).then(a=>n.idleAssets[d]=a));
-  if(data.route){
-   const dirs=data.route[0][1]===data.route[1][1]?["left","right"]:["up","down"];
-   for(const d of dirs)jobs.push(loadAsset("Npc/"+data.id+"_camminata_"+IT[d]+".gif",true).then(a=>n.walkAssets[d]=a));
-  }else jobs.push(loadAsset(data.gif,fixed,!!data.child).then(a=>n.animation=a));
+  // New Seoul Station art lives in its own folder; keep the runner's original assets.
+  n.stationArt=data.id!=="08_ragazza_cuffie";
+  if(n.stationArt){
+   const base="Seoulstation/"+data.id;
+   if(data.route){
+    const horizontal=data.route[0][1]===data.route[1][1];
+    const dirs=horizontal?["left","right"]:["up","down"];
+    const cardinal={left:"ovest",right:"est",up:"nord",down:"sud"};
+    for(const d of dirs)jobs.push(loadAsset(base+"_camminata_"+cardinal[d]+".gif").then(a=>{
+     // New walking canvases share a centered human anchor, including the dog walker.
+     if(a)a.anchorX=a.image.naturalWidth/2;
+     n.walkAssets[d]=a;
+    }));
+   }else{
+    // The new static sprites are cropped PNGs, not the old fixed-size idle GIFs.
+    for(const d of Object.keys(IT))jobs.push(loadAsset(base+"_fermo_"+IT[d]+".png",false,!!data.child).then(a=>n.idleAssets[d]=a));
+   }
+  }else{
+   const fixed=!data.old;
+   for(const d of Object.keys(IT))jobs.push(loadAsset(data.idle[d],fixed,!!data.child).then(a=>n.idleAssets[d]=a));
+   if(data.route){
+    const dirs=data.route[0][1]===data.route[1][1]?["left","right"]:["up","down"];
+    for(const d of dirs)jobs.push(loadAsset("Npc/"+data.id+"_camminata_"+IT[d]+".gif",true).then(a=>n.walkAssets[d]=a));
+   }else jobs.push(loadAsset(data.gif,fixed,!!data.child).then(a=>n.animation=a));
+  }
  }
  await Promise.all(jobs);
  for(const n of npcs)drawNpc(n);
@@ -791,6 +810,18 @@ function moveEntity(subject,dx,dy){
 function drawNpc(n){
  if(n.id==='seoyoon'){const a=n.moving?n.walkAssets[n.direction]:n.idleAssets[n.direction];setAsset(n.actor,a||n.idleAssets.down);place(n.actor,n.x,n.y);return;}
  let a,paused=false;
+ if(n.stationArt){
+  if(n.route){
+   // These two NPCs only have the directions used by their existing routes.
+   // Preserve an available direction when the player approaches perpendicular to the route.
+   if(!n.walkAssets[n.direction]){
+    n.direction=n.walkAssets[n.previousDirection]?n.previousDirection:
+     Object.keys(n.walkAssets).find(d=>n.walkAssets[d])||n.direction;
+   }
+   a=n.walkAssets[n.direction];paused=!n.moving||n.talking;
+  }else a=n.idleAssets[n.direction]||n.idleAssets.down||Object.values(n.idleAssets).find(Boolean);
+  setAsset(n.actor,a,paused);place(n.actor,n.x,n.y);return;
+ }
  if(n.talking&&!dialogue?.target?.dog)a=n.idleAssets[n.direction];
  else if(n.route){a=n.walkAssets[n.direction];paused=!n.moving||n.talking;}
  else a=n.animation;
@@ -1290,7 +1321,7 @@ const NPC_EN={
  '08_ragazza_cuffie':'Sorry? Just a moment, I couldn’t hear you over my music.',
  '09_negoziante_mart':'Welcome! Let me know if you need anything.',
  '10_cliente_gimbap':'The gimbap here is delicious. You have to try the tuna one!',
- '11_bimba_smartphone':'Have you ever played Tarai Rush? It’s fantastic!',
+ '11_bimba_smartphone':'Have you ever played Block Chill? It’s fantastic!',
  '12_anziano_giornale':'Looking for work? Try the Job Center down the street.',
  '13_rider':'The food isn’t ready, but the delivery app keeps rushing me.',
  '14_universitario':'My exam is tomorrow and I haven’t studied at all. This is my third coffee.',
