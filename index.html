@@ -879,9 +879,11 @@ function updateNpcs(dt){
 function spawnVehicle(type){
  const list=vehicleAssets[type],s=CONFIG[type];if(!list.length)return false;
  if(vehicles.some(v=>v.type===type&&v.x+v.width/2>CONFIG.width-70))return false;
- const width=type==="car"?s.width*random(.94,1.08):s.width,actor=createActor(1,width);
- setAsset(actor,list[Math.floor(Math.random()*list.length)]);
- const v={type,actor,width,x:CONFIG.width+width/2+15,y:s.groundY,speed:random(s.speedMin,s.speedMax),hitHeight:s.hitHeight};
+ const asset=list[Math.floor(Math.random()*list.length)];
+ const scale=asset.file===CAR_FILES[3]?1.10:1;
+ const width=(type==="car"?s.width*random(.94,1.08):s.width)*scale,actor=createActor(1,width);
+ setAsset(actor,asset);
+ const v={type,actor,width,x:CONFIG.width+width/2+15,y:s.groundY,speed:random(s.speedMin,s.speedMax),hitHeight:s.hitHeight*scale};
  vehicles.push(v);place(actor,v.x,v.y);return true;
 }
 function overlap(a,b,gap=0){return a.left<b.right+gap&&a.right>b.left-gap&&a.top<b.bottom&&a.bottom>b.top;}
@@ -1585,7 +1587,7 @@ let menuUnlocked=false,jobAssigned=false,destinationOpen=false,travelScene=null;
 let stationFreshReturnPending=false,stationFreshReturnRestored=false;
 const stationQuickTest=new URLSearchParams(window.location.search).get('stationtest')==='1';
 let stationRenderOverride=null;
-function stationRendererName(){return stationRenderOverride||(jobAssigned?'image':'canvas');}
+function stationRendererName(){return stationRenderOverride||'image';}
 function createStationQuickTestState(){
  return {version:1,jobAssigned:true,menuUnlocked:true,language:'en',languageUnlocked:true,
   members:partyMembers,slots:[...partySlots],won,inventory,equip:equipState,godMode,
