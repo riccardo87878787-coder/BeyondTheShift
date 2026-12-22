@@ -1382,6 +1382,61 @@ async function reloadSeoulActors(){
  for(const n of npcs){nearestFree(n);drawNpc(n);}
  nextBus=random(2,5);nextCar=random(1,4);
 }
+// Keep the normal black return cover until the requested resources are decoded.
+// Retry transient failures automatically; persistent failures never expose a partial map.
+async function waitForSeoulReturnReady(task,cover,epoch){
+ let attempts=0;
+ while(epoch===sceneEpoch){
+  try{await task();return epoch===sceneEpoch;}
+  catch(error){
+   console.warn('Seoul return preload:',error);
+   if(++attempts<=2){await wait(300);continue;}
+   const retry=document.createElement('button');
+   retry.type='button';retry.textContent=language==='ko'?'다시 시도':'Retry loading';
+   Object.assign(retry.style,{position:'absolute',left:'50%',top:'50%',transform:'translate(-50%,-50%)'});
+   cover.appendChild(retry);
+   await new Promise(resolve=>retry.onclick=resolve);
+   retry.remove();attempts=0;
+  }
+ }
+ return false;
+}
+async function decodeSeoulReturnImage(im){
+ const src=im.getAttribute('src');
+ if(!src)throw Error('Seoul return image has no source');
+ if(im.complete&&!im.naturalWidth){im.removeAttribute('src');im.src=src;}
+ await im.decode();
+ if(!im.complete||!im.naturalWidth||!im.naturalHeight)throw Error('Seoul return image incomplete');
+}
+async function repairSeoulReturnAssets(){
+ const jobs=[];
+ function fill(target,d,file,child=false,walking=false){
+  if(target[d])return;
+  cache.delete(file+'|false|'+child);
+  jobs.push(loadAsset(file,false,child).then(a=>{
+   if(!a)throw Error('Missing Seoul asset: '+file);
+   if(walking)a.anchorX=a.image.naturalWidth/2;
+   target[d]=a;
+  }));
+ }
+ for(const mode of ['idle','walk'])for(const d of Object.keys(IT))fill(playerAssets[mode],d,PLAYER_FILES[mode][d]);
+ for(const n of npcs){
+  const base='Npc/Seoul Station/'+n.id;
+  if(n.route){
+   const dirs=n.route[0][1]===n.route[1][1]?['left','right']:['up','down'];
+   const side={left:'ovest',right:'est',up:'nord',down:'sud'};
+   for(const d of dirs)fill(n.walkAssets,d,base+'_camminata_'+side[d]+'.gif',false,true);
+  }else for(const d of Object.keys(IT))fill(n.idleAssets,d,base+'_fermo_'+IT[d]+'.png',!!n.child);
+ }
+ for(const [kind,files] of [['bus',BUS_FILES],['car',CAR_FILES]]){
+  for(const file of files)if(!vehicleAssets[kind].some(a=>a.file===file)){
+   cache.delete(file+'|false|false');
+   jobs.push(loadAsset(file).then(a=>{if(!a)throw Error('Missing Seoul vehicle: '+file);vehicleAssets[kind].push(a);}));
+  }
+ }
+ const results=await Promise.allSettled(jobs);
+ if(results.some(r=>r.status==='rejected'))throw Error('Some Seoul assets are not ready');
+}
 async function changeLocation(id,returnPosition=null){
  if(locked())return;
  resetInput();transitioning=true;
@@ -1389,7 +1444,7 @@ async function changeLocation(id,returnPosition=null){
  let restarting=false;
  const origin=locationId;
  const returning=id==='city'&&(origin==='office'||Object.hasOwn(seoulShopMapSizes,origin));
- let loadingCover=null,blackStarted=0;
+ let loadingCover=null,blackStarted=0,returnReady=false;
  fade.style.zIndex='45';
  fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
  fade.classList.add('black');
@@ -1418,13 +1473,18 @@ async function changeLocation(id,returnPosition=null){
    lastTime=0;
   if(id==='city'){
    // Finish decoding and draw the same station renderer before uncovering the fade.
-   try{await mapImage.decode();}catch(error){if(!mapImage.complete||!mapImage.naturalWidth)throw error;}
+   if(returning){
+    if(!await waitForSeoulReturnReady(()=>decodeSeoulReturnImage(mapImage),loadingCover,epoch))return;
+   }else{
+    try{await mapImage.decode();}catch(error){if(!mapImage.complete||!mapImage.naturalWidth)throw error;}
+   }
    if(epoch!==sceneEpoch)return;
    rebuildDepth();
   }
   if(returning){
    await reloadSeoulActors();
    if(epoch!==sceneEpoch)return;
+   if(!await waitForSeoulReturnReady(repairSeoulReturnAssets,loadingCover,epoch))return;
    nearestFree(player);
   }
   drawPlayer();updateCamera();
@@ -1432,10 +1492,14 @@ async function changeLocation(id,returnPosition=null){
    for(const n of npcs)drawNpc(n);
    const images=[mapImage,...npcs.flatMap(n=>Array.from(n.actor.images.values())),...vehicles.flatMap(v=>Array.from(v.actor.images.values())),...player.actor.images.values()].filter(im=>im.getAttribute('src'));
    stationFullReady=true;
-   for(let i=0;i<depthNodes.length;i++){
-    paintStationDepth(depthNodes[i]);
-    if(i%3===2)await new Promise(requestAnimationFrame);
-   }
+   if(!await waitForSeoulReturnReady(async()=>{
+    for(let i=0;i<depthNodes.length;i++){
+     const node=depthNodes[i];paintStationDepth(node);
+     const spec=stationDepthSpecs.get(node);
+     if(spec&&!spec.ready)throw Error('Seoul depth texture incomplete');
+     if(i%3===2)await new Promise(requestAnimationFrame);
+    }
+   },loadingCover,epoch))return;
    staticFree(player.x,player.y);
    const assets=[...npcs.flatMap(n=>[...Object.values(n.idleAssets||{}),...Object.values(n.walkAssets||{}),n.animation]),...vehicleAssets.bus,...vehicleAssets.car,...Object.values(playerAssets.idle),...Object.values(playerAssets.walk)].filter(Boolean);
    const sources=new Set();
@@ -1445,25 +1509,37 @@ async function changeLocation(id,returnPosition=null){
    stationPreloadedImages=[];
    for(const src of sources){const im=new Image();im.src=src;stationPreloadedImages.push(im);}
    const queue=[...images,...stationPreloadedImages];
-   let failures=0;
    for(let i=0;i<queue.length;i+=4){
-    const results=await Promise.allSettled(queue.slice(i,i+4).map(im=>im.decode()));
-    failures+=results.filter(r=>r.status==='rejected').length;
-    if(epoch!==sceneEpoch)return;
+    const batch=queue.slice(i,i+4);
+    if(!await waitForSeoulReturnReady(async()=>{
+     const results=await Promise.allSettled(batch.map(decodeSeoulReturnImage));
+     if(results.some(r=>r.status==='rejected'))throw Error('Seoul return image batch incomplete');
+    },loadingCover,epoch))return;
     await new Promise(requestAnimationFrame);
    }
-   if(failures)console.warn('Seoul preload: image decode failures',failures);
    if(epoch!==sceneEpoch)return;
    updateCamera();drawPlayer();for(const n of npcs)drawNpc(n);
    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
-   await wait(Math.max(0,3000-(performance.now()-blackStarted)));
+   // At least 3.5 s black in total, and at least 500 ms after all checks pass.
+   await wait(Math.max(500,3500-(performance.now()-blackStarted)));
+   returnReady=true;
   }
   await new Promise(requestAnimationFrame);
   if(id==='city')await new Promise(requestAnimationFrame);
- }catch(error){$('status').textContent=error.message;}
+ }catch(error){
+  $('status').textContent=error.message;
+  if(returning&&loadingCover&&epoch===sceneEpoch&&!returnReady){
+   console.error('Seoul return failed before readiness:',error);
+   const retry=document.createElement('button');
+   retry.type='button';retry.textContent=language==='ko'?'게임 다시 시작':'Restart game';
+   Object.assign(retry.style,{position:'absolute',left:'50%',top:'50%',transform:'translate(-50%,-50%)'});
+   retry.onclick=()=>window.location.reload();
+   loadingCover.appendChild(retry);
+  }
+ }
  finally{
-  loadingCover?.remove();
-  if(epoch===sceneEpoch&&!restarting){
+  if(!returning||returnReady||epoch!==sceneEpoch)loadingCover?.remove();
+  if(epoch===sceneEpoch&&!restarting&&(!returning||returnReady)){
    fade.classList.remove('black');await wait(fadeMs+12);
    if(epoch===sceneEpoch){fade.style.transition=previous;fade.style.zIndex=previousZ;lastTime=0;transitioning=false;resetInput();}
   }
