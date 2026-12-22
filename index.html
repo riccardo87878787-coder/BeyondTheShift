@@ -644,7 +644,7 @@ const UI_ASSETS={
 };
 function pop(element){element.classList.remove("appear");void element.offsetWidth;element.classList.add("appear");}
 function setVisible(element,show,animationTarget=element){
- const newlyVisible=show&&element.hidden;element.hidden=!show;
+ const newlyVisible=show&&element.hidden,hide=!show;if(element.hidden!==hide)element.hidden=hide;
  if(newlyVisible)pop(animationTarget);
 }
 // Precarica le quattro immagini senza bloccare la mappa.
@@ -687,6 +687,7 @@ function loadAsset(file,fixed=false,child=false){
  const promise=new Promise(resolve=>{
   const image=new Image();
   const stationStill=NPC_STILL_FOLDER.test(file)&&file.endsWith('.png');
+  const officeStill=file.startsWith('Npc/Jobs Center/')&&file.endsWith('.png');
   let source=STATION_WALK_OPTIMIZED[file]||file;
   image.onload=()=>{
    let w=image.naturalWidth,h=image.naturalHeight,renderSrc=source;
@@ -696,7 +697,7 @@ function loadAsset(file,fixed=false,child=false){
     const c=document.createElement("canvas");c.width=w;c.height=h;
     const ctx=c.getContext("2d",{willReadFrequently:true});
     if(stationStill){ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,w,h);if(h!==image.naturalHeight)renderSrc=c.toDataURL('image/png');}
-    else{ctx.drawImage(image,0,0);freeze=c.toDataURL("image/png");}
+    else{ctx.drawImage(image,0,0);if(!officeStill)freeze=c.toDataURL("image/png");}
     const data=ctx.getImageData(0,0,w,h).data;let l=w,t=h,r=-1,d=-1;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>=100){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);d=Math.max(d,y);}
     if(r>=l){
@@ -900,15 +901,47 @@ function updateTraffic(dt){
 }
 /* 15 · PROFONDITÀ E TRENO */
 function polygonPath(ctx,p){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();}
+const stationDepthSpecs=new WeakMap();
+let stationLazyDepthEnabled=false;
+function releaseStationDepth(node){
+ const spec=stationDepthSpecs.get(node);
+ if(!spec||!spec.ready)return;
+ // Resizing the backing store lets the browser reclaim this texture, not just hide it.
+ node.width=1;node.height=1;spec.ready=false;
+}
+function paintStationDepth(node){
+ const spec=stationDepthSpecs.get(node);
+ if(!spec||spec.ready||locationId!=='city'||!mapImage.complete||!mapImage.naturalWidth||!mapImage.naturalHeight)return;
+ const {p,x,y,w,h,pixelWidth,pixelHeight,shopMap}=spec;
+ node.width=pixelWidth;node.height=pixelHeight;
+ const ctx=node.getContext('2d');
+ if(!ctx){node.width=1;node.height=1;return;}
+ ctx.imageSmoothingEnabled=shopMap;
+ if(shopMap)ctx.imageSmoothingQuality='high';
+ ctx.setTransform(node.width/w,0,0,node.height/h,-x*node.width/w,-y*node.height/h);
+ polygonPath(ctx,p);ctx.clip();
+ // Draw only the source rectangle needed by this polygon at the original native density.
+ const sx=mapImage.naturalWidth/CONFIG.width,sy=mapImage.naturalHeight/CONFIG.height;
+ try{ctx.drawImage(mapImage,x*sx,y*sy,w*sx,h*sy,x,y,w,h);}
+ catch(_){node.width=1;node.height=1;return;}
+ spec.ready=true;
+}
 function makeDepth(p,baseY){
  const xs=p.map(v=>v[0]),ys=p.map(v=>v[1]),x=Math.floor(Math.min(...xs)),y=Math.floor(Math.min(...ys)),w=Math.ceil(Math.max(...xs))-x,h=Math.ceil(Math.max(...ys))-y;if(w<1||h<1)return;
  const shopMap=mapImage.style.imageRendering==='auto'&&(isMartShop(locationId)||locationId==='yeonnam'||locationId==='gangnam'||locationId==='city');
  // Seoul Station depth masks use the native source resolution, not screen DPR.
  const sourceDensity=Math.min(mapImage.naturalWidth/CONFIG.width,mapImage.naturalHeight/CONFIG.height);
  const density=locationId==='city'&&sourceDensity>0?Math.min(sourceDensity,4096/w,4096/h):shopMap?Math.max(1,Math.min(3,window.devicePixelRatio||1)):1;
- const c=document.createElement("canvas");c.className="depth-piece";c.width=Math.ceil(w*density);c.height=Math.ceil(h*density);
+ const c=document.createElement("canvas");c.className="depth-piece";
+ const pixelWidth=Math.ceil(w*density),pixelHeight=Math.ceil(h*density);
+ const lazy=locationId==='city'&&stationLazyDepthEnabled;
+ c.width=lazy?1:pixelWidth;c.height=lazy?1:pixelHeight;
  Object.assign(c.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px",zIndex:Math.round(baseY*100+30)});
  if(shopMap)c.style.imageRendering='auto';
+ if(lazy){
+  stationDepthSpecs.set(c,{p,x,y,w,h,pixelWidth,pixelHeight,shopMap,ready:false});
+  scene.appendChild(c);depthNodes.push(c);return;
+ }
  const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=shopMap;
  if(shopMap)ctx.imageSmoothingQuality='high';
  ctx.scale(c.width/w,c.height/h);ctx.translate(-x,-y);polygonPath(ctx,p);ctx.clip();ctx.drawImage(mapImage,0,0,CONFIG.width,CONFIG.height);scene.appendChild(c);depthNodes.push(c);
@@ -925,6 +958,7 @@ function rebuildDepth(){
   scene.append(...depthNodes);
   return;
  }
+ if(locationId==='city'&&stationDepthCache)for(const node of stationDepthCache.nodes)releaseStationDepth(node);
  depthNodes.forEach(n=>n.remove());depthNodes=[];
  for(const z of world.depth)makeDepth(z.polygon,z.baseY);
  if(key)stationDepthCache={key,nodes:depthNodes};
@@ -1233,8 +1267,19 @@ function showLocation(id){
  for(const n of npcs)n.actor.node.hidden=true;
  if(locationId==='office'&&id!=='office'){
   for(const n of officeNpcs){
-   n.actor.node.remove();n.actor.node.replaceChildren();n.actor.images.clear();n.actor.active=null;
+   n.actor.node.remove();
+   for(const img of n.actor.images.values())img.removeAttribute('src');
+   n.actor.node.replaceChildren();n.actor.images.clear();n.actor.active=null;
+   for(const asset of Object.values(n.idleAssets)){
+    if(!asset||!asset.file.startsWith('Npc/Jobs Center/'))continue;
+    cache.delete(asset.key);
+    asset.image.onload=asset.image.onerror=null;asset.image.removeAttribute('src');
+    asset.freeze=null;
+   }
+   n.idleAssets={};n.walkAssets={};
   }
+  officeNpcs.length=0;officeLoaded=false;
+  for(const node of depthNodes)if(!stationDepthSpecs.has(node)&&node.tagName==='CANVAS'){node.width=1;node.height=1;}
   officeMap.onload=officeMap.onerror=null;officeMap.removeAttribute('src');officeMapPromise=null;
  }
  if(locationId==='city'&&id!=='city')cityWorld=world;if(locationId==='office')officeWorld=world;
@@ -12336,6 +12381,7 @@ pendingNightSave=readRpgSave();
  game.insertBefore(viewport,scene);
  const context=viewport.getContext('2d',{alpha:true});
  if(!context){viewport.remove();return;}
+ stationLazyDepthEnabled=true;
  let buffer=null,originalVisibility=null,lastCameraKey='',lastCameraMove=-Infinity,lastTransform='';
  const culledActors=new Set(),depthBounds=new WeakMap();
  function clearStationCulling(){
@@ -12357,7 +12403,15 @@ pendingNightSave=readRpgSave();
   for(const node of depthNodes){
    let b=depthBounds.get(node);
    if(!b){b=[parseFloat(node.style.left),parseFloat(node.style.top),parseFloat(node.style.width),parseFloat(node.style.height)];depthBounds.set(node,b);}
-   setCulled(node,outside(...b));
+   const far=outside(...b);
+   if(!far)paintStationDepth(node);
+   else{
+    const extra=72/zoom;
+    const [x,y,w,h]=b;
+    // A small hysteresis band prevents reallocating while hovering at a screen edge.
+    if(x+w<left-extra||x>right+extra||y+h<top-extra||y>bottom+extra)releaseStationDepth(node);
+   }
+   setCulled(node,far);
   }
   if(seoulSaveMarker){
    const point=SEOUL_SAVE_POINTS.city,sprite=seoulSaveMarker.firstElementChild;
@@ -12419,11 +12473,45 @@ pendingNightSave=readRpgSave();
  const cameraBeforeNativeSeoul=updateCamera;
  updateCamera=function(...args){const result=cameraBeforeNativeSeoul.apply(this,args);syncStationCulling();syncNativeMap();return result;};
  const locationBeforeNativeSeoul=showLocation;
- showLocation=function(...args){disable();const result=locationBeforeNativeSeoul.apply(this,args);if(locationId==='city'){syncStationCulling();syncNativeMap();}return result;};
+ showLocation=function(...args){
+  if(locationId==='city'&&args[0]!=='city'&&stationDepthCache)
+   for(const node of stationDepthCache.nodes)releaseStationDepth(node);
+  disable();
+  const result=locationBeforeNativeSeoul.apply(this,args);
+  // The destination camera is positioned by the transition before the fade is lifted.
+  if(locationId==='city')syncNativeMap();
+  return result;
+ };
  mapImage.addEventListener('load',()=>{buffer=null;syncNativeMap();});
  mapImage.addEventListener('error',disable);
  syncNativeMap();
 })();
+// Optional on-device performance overlay: append ?perf=1 to the game URL.
+if(new URLSearchParams(location.search).get('perf')==='1'){
+ const meter=document.createElement('pre');
+ meter.setAttribute('aria-label','Performance');
+ Object.assign(meter.style,{position:'fixed',left:'4px',top:'4px',zIndex:'9999',margin:'0',padding:'6px',background:'#10202ae6',color:'#91efac',font:'11px/1.35 monospace',pointerEvents:'none',whiteSpace:'pre'});
+ document.body.appendChild(meter);
+ const originalTick=tick;
+ let stamp=0,start=0,frames=0,slow=0,totalFrame=0,maxFrame=0,totalJS=0,maxJS=0;
+ tick=function(now){
+  if(!start)start=now;
+  if(stamp){const dt=now-stamp;frames++;totalFrame+=dt;maxFrame=Math.max(maxFrame,dt);if(dt>25)slow++;}
+  stamp=now;
+  const t=performance.now();originalTick(now);
+  const js=performance.now()-t;totalJS+=js;maxJS=Math.max(maxJS,js);
+  if(now-start>=1000){
+   const n=Math.max(1,frames),pixels=depthNodes.reduce((a,c)=>a+(c.width||0)*(c.height||0),0);
+   meter.textContent=locationId+' | interview '+(jobAssigned?'done':'no')+'\n'+
+    (1000*n/Math.max(1,totalFrame)).toFixed(0)+' FPS | slow '+slow+'/'+n+'\n'+
+    'Frame '+(totalFrame/n).toFixed(1)+' / '+maxFrame.toFixed(1)+' ms\n'+
+    'JS '+(totalJS/n).toFixed(1)+' / '+maxJS.toFixed(1)+' ms\n'+
+    'Depth '+(pixels*4/1048576).toFixed(1)+' MiB · '+depthNodes.filter(c=>c.width>1&&c.height>1).length+'/'+depthNodes.length;
+   start=now;frames=slow=totalFrame=maxFrame=totalJS=maxJS=0;
+  }
+ };
+}
+
 
 </script>
 </body>
