@@ -1170,6 +1170,7 @@ function updateStatus(){
  // Compute the final localized status before comparing: never write and retranslate it every frame.
  setTextIfChanged("status",tr(text));
 }
+let stationStatusTime=-Infinity;
 function tick(now){
  const dt=lastTime?Math.min((now-lastTime)/1000,.04):0;lastTime=now;
  if(ready&&!editor.open&&!document.hidden){
@@ -1180,7 +1181,8 @@ function tick(now){
    if(!dialogue&&!locked()){const d=currentDirection();if(d){player.direction=d;const v=VECTORS[d],step=PLAYER_WALK_SCREEN_SPEED*dt/zoom;moveEntity(player,v.x*step,v.y*step);}}
    player.moving=Math.hypot(player.x-x,player.y-y)>.0001;
   }
-  updateOfficeSequence(dt);updateTravel(dt);if(!locked()){updateNpcs(dt);if(locationId==="city")updateTraffic(dt);}updateCamera();drawPlayer();updateInteractionUI();updateStatus();
+  updateOfficeSequence(dt);updateTravel(dt);if(!locked()){updateNpcs(dt);if(locationId==="city")updateTraffic(dt);}updateCamera();drawPlayer();updateInteractionUI();
+  if(locationId!=="city"||now-stationStatusTime>=150||now<stationStatusTime){stationStatusTime=now;updateStatus();}
  }
  requestAnimationFrame(tick);
 }
@@ -1464,7 +1466,7 @@ let menuUnlocked=false,jobAssigned=false,destinationOpen=false,travelScene=null;
 let stationFreshReturnPending=false,stationFreshReturnRestored=false;
 const stationQuickTest=new URLSearchParams(window.location.search).get('stationtest')==='1';
 let stationRenderOverride=null;
-function stationRendererName(){return stationRenderOverride||(jobAssigned?'image':'canvas');}
+function stationRendererName(){return stationRenderOverride||'canvas';}
 function createStationQuickTestState(){
  return {version:1,jobAssigned:true,menuUnlocked:true,language:'en',languageUnlocked:true,
   members:partyMembers,slots:[...partySlots],won,inventory,equip:equipState,godMode,
@@ -12517,7 +12519,7 @@ pendingNightSave=readRpgSave();
    const far=outside(...b);
    if(!far)paintStationDepth(node);
    else{
-    const extra=72/zoom;
+    const extra=300/zoom;
     const [x,y,w,h]=b;
     // A small hysteresis band prevents reallocating while hovering at a screen edge.
     if(x+w<left-extra||x>right+extra||y+h<top-extra||y>bottom+extra)releaseStationDepth(node);
@@ -12561,10 +12563,10 @@ pendingNightSave=readRpgSave();
   restoreSceneCompositor();
   // One full-quality, fixed-size backing store for walking AND standing.
   // Starting/stopping must not destroy and recreate a GPU canvas texture.
-  const maxPixels=3000000;
+  const maxPixels=1800000;
   const overscan=112;
   const cssW=viewWidth+overscan*2,cssH=viewHeight+overscan*2;
-  const ratio=Math.min(window.devicePixelRatio||1,4,Math.sqrt(maxPixels/(viewWidth*viewHeight)),4096/cssW,4096/cssH);
+  const ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(maxPixels/(cssW*cssH)),4096/cssW,4096/cssH);
   const width=Math.max(1,Math.round(cssW*ratio)),height=Math.max(1,Math.round(cssH*ratio));
   const cameraX=camera.x*zoom,cameraY=camera.y*zoom;
   const key=[mapImage.currentSrc||mapImage.src,mapImage.naturalWidth,mapImage.naturalHeight,CONFIG.width,CONFIG.height,zoom,viewWidth,viewHeight,width,height].join('|');
@@ -12581,7 +12583,7 @@ pendingNightSave=readRpgSave();
    if(viewport.style.height!==cssH+'px')viewport.style.height=cssH+'px';
    context.setTransform(width/cssW,0,0,height/cssH,0,0);
    context.clearRect(0,0,cssW,cssH);
-   context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';
+   context.imageSmoothingEnabled=true;context.imageSmoothingQuality='low';
    const left=Math.max(0,x/zoom),top=Math.max(0,y/zoom);
    const right=Math.min(CONFIG.width,(x+cssW)/zoom),bottom=Math.min(CONFIG.height,(y+cssH)/zoom);
    if(right>left&&bottom>top){
