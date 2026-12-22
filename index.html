@@ -766,11 +766,11 @@ function place(actor,x,y,priority=10){
  if(actor.node.style.zIndex!==depth)actor.node.style.zIndex=depth;
 }
 player.actor=createActor(CONFIG.spriteHeight);
-async function loadCharacters(){
+async function loadCharacters(target=npcs,includePlayer=true){
  const jobs=[];
- for(const mode of ["idle","walk"])for(const d of Object.keys(IT))jobs.push(loadAsset(PLAYER_FILES[mode][d]).then(a=>playerAssets[mode][d]=a));
+ if(includePlayer)for(const mode of ["idle","walk"])for(const d of Object.keys(IT))jobs.push(loadAsset(PLAYER_FILES[mode][d]).then(a=>playerAssets[mode][d]=a));
  for(const data of NPC_DATA){
-  const n={...data,actor:createActor(data.height),animation:null,idleAssets:{},walkAssets:{},target:1,wait:data.dog?0:random(.2,1.5),blocked:0,moving:false,talking:false};npcs.push(n);
+  const n={...data,actor:createActor(data.height),animation:null,idleAssets:{},walkAssets:{},target:1,wait:data.dog?0:random(.2,1.5),blocked:0,moving:false,talking:false};target.push(n);
   n.actor.child=!!data.child;
   n.stationArt=true;
   if(data.child)n.actor.fixedScreenHeight=PARTY_SCREEN_HEIGHT*0.82;
@@ -789,7 +789,7 @@ async function loadCharacters(){
   }
  }
  await Promise.all(jobs);
- for(const n of npcs)drawNpc(n);
+ if(includePlayer)for(const n of target)drawNpc(n);
 }
 async function loadVehicles(){const a=await Promise.all([Promise.all(BUS_FILES.map(f=>loadAsset(f))),Promise.all(CAR_FILES.map(f=>loadAsset(f)))]);vehicleAssets.bus=a[0].filter(Boolean);vehicleAssets.car=a[1].filter(Boolean);}
 /* 12 · COLLISIONI STATICHE E MOBILI */
@@ -1175,7 +1175,7 @@ let stationUiTime=-Infinity,stationUiState='',stationNpcTime=0;
 
 function tick(now){
  const dt=lastTime?Math.min((now-lastTime)/1000,.04):0;lastTime=now;
- if(ready&&!editor.open&&!document.hidden){
+ if(ready&&!editor.open&&!document.hidden&&!(transitioning&&!mapImage.hasAttribute('src'))){
   reactionTime=Math.max(0,reactionTime-dt);
   if(intro)updateIntro(dt);
   else{
@@ -1308,53 +1308,79 @@ function showLocation(id){
  // The arrival train belongs to the opening sequence, not the return to this map.
  $('trainWindow').hidden=true;trainRun++;$('train').onload=$('train').onerror=null;$('train').removeAttribute('src');
  if(id==='office')for(const n of officeNpcs)if(!n.actor.node.isConnected)scene.appendChild(n.actor.node);
- if(mapImage.complete&&mapImage.naturalWidth)rebuildDepth();else mapImage.onload=()=>{if(locationId===id)rebuildDepth();};if(!stationSwitchPreparing)for(const n of npcs)drawNpc(n);$('objective').textContent=jobAssigned?'Use MAP at the Seoul Station save point':id==='office'?'Speak to the receptionist':'Find the Job Center';
+ if(mapImage.complete&&mapImage.naturalWidth)rebuildDepth();else mapImage.onload=()=>{if(locationId===id)rebuildDepth();};for(const n of npcs)drawNpc(n);$('objective').textContent=jobAssigned?'Use MAP at the Seoul Station save point':id==='office'?'Speak to the receptionist':'Find the Job Center';
 }
 const originalDepth=rebuildDepth;rebuildDepth=function(){if(locationId==='city')originalDepth();else{depthNodes.forEach(n=>n.remove());depthNodes=[];for(const z of world.depth)makeDepth(z.polygon,z.baseY);}};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function mapFadeDuration(){return matchMedia('(prefers-reduced-motion: reduce)').matches?85:175;}
-let stationSwitchPreparing=false;
+// Exclusive scene resources for the Seoul Station / Job Center transition.
+function disposeTransitionActor(actor){
+ if(!actor)return;
+ for(const img of actor.images.values())img.removeAttribute('src');
+ actor.images.clear();actor.active=null;actor.node.replaceChildren();actor.node.remove();
+}
+function releaseTransitionAssets(assets){
+ for(const a of new Set(assets.filter(Boolean))){cache.delete(a.key);a.image.onload=a.image.onerror=null;a.image.removeAttribute('src');a.freeze=null;a.renderSrc=null;}
+}
+function unloadStationForOffice(){
+ cityWorld=world;
+ const assets=[];
+ for(const n of cityNpcs){disposeTransitionActor(n.actor);assets.push(...Object.values(n.idleAssets),...Object.values(n.walkAssets),n.animation);}
+ for(const v of vehicles)disposeTransitionActor(v.actor);
+ assets.push(...vehicleAssets.bus,...vehicleAssets.car);
+ releaseTransitionAssets(assets);cityNpcs.length=0;npcs.length=0;vehicles.length=0;vehicleAssets.bus=[];vehicleAssets.car=[];
+ if(stationDepthCache){for(const node of stationDepthCache.nodes){releaseStationDepth(node);node.remove();}stationDepthCache=null;}
+ stationCollisionSource=null;
+}
+function unloadOfficeForStation(){
+ officeWorld=world;
+ const assets=[];for(const n of officeNpcs){disposeTransitionActor(n.actor);assets.push(...Object.values(n.idleAssets),...Object.values(n.walkAssets));}
+ releaseTransitionAssets(assets);officeNpcs.length=0;npcs.length=0;officeLoaded=false;
+ officeMap.onload=officeMap.onerror=null;officeMap.removeAttribute('src');officeMapPromise=null;
+}
+function clearTransitionMap(){
+ for(const node of depthNodes){if(node.tagName==='CANVAS'){node.width=1;node.height=1;}node.remove();}depthNodes=[];
+ mapImage.onload=mapImage.onerror=null;mapImage.removeAttribute('src');clearMarkers();
+}
 async function changeLocation(id){
  if(locked())return;
  resetInput();transitioning=true;
  const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,fadeMs=mapFadeDuration();
  let restarting=false;
- const stationPair=(locationId==='office'&&id==='city')||(locationId==='city'&&id==='office');
- const previousVisibility=scene.style.visibility;
  fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
  fade.classList.add('black');
  try{
-  await Promise.all([wait(fadeMs+12),id==='office'?loadOfficeMap():null,id==='office'?loadOfficeNpcs():null]);
+  await wait(fadeMs+12);
   if(epoch!==sceneEpoch)return;
-  if(id==='city'&&startFreshStationReturn()){
+  if(locationId==='city'&&id==='office'){
+   unloadStationForOffice();clearTransitionMap();
+   await loadOfficeNpcs();
+  }else if(locationId==='office'&&id==='city'){
+   unloadOfficeForStation();clearTransitionMap();
+   await originalLoadCharacters(cityNpcs,false);await loadVehicles();
+  }
+  if(epoch!==sceneEpoch)return;
+  if(false&&id==='city'&&startFreshStationReturn()){
    restarting=true;
    // Recover if this browser cancels the reload. Never retry indefinitely.
    setTimeout(()=>{if(epoch===sceneEpoch&&locationId==='office'&&transitioning){clearStationReturnCheckpoint();transitioning=false;fade.style.transition=previous;void changeLocation('city');}},3000);
    return;
   }
-  if(stationPair){stationSwitchPreparing=true;scene.style.visibility='hidden';}
   showLocation(id);
   const start=id==='office'?OFFICE.start:STATION_RETURN_POSITION;
   Object.assign(player,start,{direction:id==='office'?'up':'down'});
   setBaseMapZoom(id==='office'?Math.max(viewWidth/CONFIG.width,viewHeight/CONFIG.height):CITY_PLAY_ZOOM);
    lastTime=0;
-  if(id==='city'){
+  if(id==='city'||id==='office'){
    // Finish decoding and draw the same station renderer before uncovering the fade.
    try{await mapImage.decode();}catch(error){if(!mapImage.complete||!mapImage.naturalWidth)throw error;}
    if(epoch!==sceneEpoch)return;
    rebuildDepth();
   }
-  if(stationPair){
-   for(const n of npcs){n.actor.active=null;drawNpc(n);}
-   stationNpcTime=0;stationUiTime=-Infinity;stationStatusTime=-Infinity;
-   stationSwitchPreparing=false;
-  }
-  drawPlayer();updateCamera();await new Promise(requestAnimationFrame);
+  updateCamera();for(const n of npcs)drawNpc(n);drawPlayer();await new Promise(requestAnimationFrame);
   if(id==='city')await new Promise(requestAnimationFrame);
-  if(stationPair)scene.style.visibility=previousVisibility;
  }catch(error){$('status').textContent=error.message;}
  finally{
-  if(stationPair){stationSwitchPreparing=false;scene.style.visibility=previousVisibility;}
   if(epoch===sceneEpoch&&!restarting){
    fade.classList.remove('black');await wait(fadeMs+12);
    if(epoch===sceneEpoch){fade.style.transition=previous;lastTime=0;transitioning=false;}
@@ -12532,7 +12558,6 @@ pendingNightSave=readRpgSave();
   else if(!outside&&culledActors.delete(node))node.classList.remove('station-outside-viewport');
  }
  function syncStationCulling(){
-  if(stationSwitchPreparing)return;
   if(locationId!=='city'||!Number.isFinite(zoom)||zoom<=0){if(culledActors.size)clearStationCulling();return;}
   const margin=180/zoom,left=camera.x-margin,top=camera.y-margin;
   const right=camera.x+viewWidth/zoom+margin,bottom=camera.y+viewHeight/zoom+margin;
@@ -12578,7 +12603,6 @@ pendingNightSave=readRpgSave();
   if(culledActors.size)clearStationCulling();
  }
  function syncNativeMap(){
-  if(stationSwitchPreparing)return;
   if(locationId!=='city'||!mapImage.complete||!mapImage.naturalWidth||!mapImage.naturalHeight||!Number.isFinite(zoom)||zoom<=0||viewWidth<=0||viewHeight<=0){disable();return;}
   if(stationRendererName()==='image'){
    // The original high-resolution image scrolls with the normal world transform.
@@ -12636,7 +12660,7 @@ pendingNightSave=readRpgSave();
   disable();
   const result=locationBeforeNativeSeoul.apply(this,args);
   // The destination camera is positioned by the transition before the fade is lifted.
-  if(locationId==='city'&&!stationSwitchPreparing)syncNativeMap();
+  if(locationId==='city')syncNativeMap();
   return result;
  };
  mapImage.addEventListener('load',()=>{buffer=null;syncNativeMap();});
