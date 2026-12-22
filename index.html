@@ -1462,6 +1462,29 @@ const ENGLISH_SCENE=[
 ];
 let menuUnlocked=false,jobAssigned=false,destinationOpen=false,travelScene=null;
 let stationFreshReturnPending=false,stationFreshReturnRestored=false;
+const stationQuickTest=new URLSearchParams(window.location.search).get('stationtest')==='1';
+let stationRenderOverride=null;
+function stationRendererName(){return stationRenderOverride||(jobAssigned?'image':'canvas');}
+function createStationQuickTestState(){
+ return {version:1,jobAssigned:true,menuUnlocked:true,language:'en',languageUnlocked:true,
+  members:partyMembers,slots:[...partySlots],won,inventory,equip:equipState,godMode,
+  story:nightState,storyPhase,storyNight,workUniformEnabled,cityWorld,officeWorld};
+}
+function toggleStationQuickTestStory(){
+ if(!stationQuickTest||locationId!=='city'||intro||dialogue||locked()||editor.open)return;
+ // Preserve the same camera, character positions, and renderer for an honest A/B comparison.
+ stationRenderOverride=stationRendererName();
+ jobAssigned=!jobAssigned;languageUnlocked=jobAssigned;language=jobAssigned?'en':'ko';menuUnlocked=true;
+ const vendor=cityNpcs.find(n=>n.id==='09_negoziante_mart');
+ if(vendor){
+  const i=npcs.indexOf(vendor);
+  if(jobAssigned){if(i>=0)npcs.splice(i,1);vendor.actor.node.hidden=true;}
+  else if(i<0){npcs.push(vendor);drawNpc(vendor);}
+ }
+ setTextIfChanged('objective',tr(jobAssigned?'Use MAP at the Seoul Station save point':'Find the Job Center'));
+ setTextIfChanged('menuOpen',language==='ko'?'메뉴':'Menu');
+ resetInput();clearMarkers();localizeUI();updateCamera();updateInteractionUI();updateStatus();
+}
 const STATION_RETURN_KEY='bts-seoul-fresh-return-v1';
 const STATION_RETURN_POSITION={x:1122,y:982,direction:'down'};
 function readStationReturnCheckpoint(){
@@ -1557,7 +1580,7 @@ const NPC_EN={
 };
 function showEnglishPage(){const [speaker,text]=ENGLISH_SCENE[dialogue.index];dialogue.type=speaker==='npc'?'npc':'translation';$('speech').classList.toggle('thought',speaker==='thought');setSpeechText(text);pop($('speech'));updateCamera();updateInteractionUI();}
 function startEnglishConversation(){reactionTime=0;const owner=officeNpcs.find(n=>n.id==='18_impiegata_principale');officeNpcs.forEach(n=>n.talking=false);const target=owner?{type:'npc',key:owner.id,owner,dog:false}:null;if(owner)owner.talking=true;openSpeech(ENGLISH_SCENE.map(p=>p[1]),{type:'translation',target});dialogue.englishScene=true;showEnglishPage();}
-const advanceBeforeEnglish=advanceSpeech;advanceSpeech=function(){if(!dialogue?.englishScene){advanceBeforeEnglish();return;}if(dialogue.index<ENGLISH_SCENE.length-1){dialogue.index++;showEnglishPage();}else{closeDialogue(false);$('speech').classList.remove('thought');stationFreshReturnPending=!jobAssigned;menuUnlocked=true;jobAssigned=true;$('rpgMenu').classList.remove('auto');$('objective').textContent='Use MAP at the Seoul Station save point';updateInteractionUI();}};
+const advanceBeforeEnglish=advanceSpeech;advanceSpeech=function(){if(!dialogue?.englishScene){advanceBeforeEnglish();return;}if(dialogue.index<ENGLISH_SCENE.length-1){dialogue.index++;showEnglishPage();}else{closeDialogue(false);$('speech').classList.remove('thought');stationFreshReturnPending=false;menuUnlocked=true;jobAssigned=true;$('rpgMenu').classList.remove('auto');$('objective').textContent='Use MAP at the Seoul Station save point';updateInteractionUI();}};
 const interactBeforeTranslation=interact;interact=function(t){
  if(!ready||intro||dialogue||editor.open||locked()||!nearTarget(t))return;
  if(t.type==='sign'&&jobAssigned){openSpeech(['At the save point, open the menu and select MAP.'],{type:'story'});return;}
@@ -2735,7 +2758,7 @@ function openProgressionPage(view){if(autoMenu)return;progressionView=view;reset
 $('progressionBack').onclick=()=>{progressionPage.hidden=true;$('menuNav').querySelector('[data-menu-index="'+(progressionView==='skills'?1:3)+'"]')?.focus();};
 const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=!(nearMartSavePoint()||atSewerSavePoint());save.onclick=()=>{if(autoMenu||save.disabled||!(nearMartSavePoint()||atSewerSavePoint()))return;save.textContent=tr(saveRpgGame()?'Saved':'Save failed');};}if(!progressionPage.hidden)renderProgressionPage();};
 const closeBeforeProgression=closeMenu;closeMenu=function(){if(!autoMenu)progressionPage.hidden=true;closeBeforeProgression();};
-function saveRpgGame(){if(!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,seoulLayout:2,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
+function saveRpgGame(){if(stationQuickTest||!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,seoulLayout:2,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
 function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));if(data?.location==="city"&&data.seoulLayout!==2){data.player={...data.player,...{x:152,y:305}};data.seoulLayout=2;}return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
 const beginBeforeProgression=beginIntro;beginIntro=function(){progressionPage.hidden=true;for(const id of ['seon_jong','michael']){partyMembers[id].joined=false;const slot=partySlots.indexOf(id);if(slot>=0)partySlots[slot]=null;}beginBeforeProgression();resetProgression();equipSeoyoonStarter();renderMenu();};
 resetProgression();equipSeoyoonStarter();
@@ -3126,6 +3149,8 @@ async function startGame(retry=false){
   rebuildDepth();for(const n of npcs){nearestFree(n);drawNpc(n);}ready=true;
   if(returned&&restoreFreshStationReturn(returned)){
    resize();$("loading").hidden=true;
+  }else if(stationQuickTest&&restoreFreshStationReturn(createStationQuickTestState())){
+   stationFreshReturnRestored=false;resize();$("loading").hidden=true;
   }else{$("loading").hidden=true;resize();beginIntro();}
   $("loading").style.background='';
  }catch(_){$("loadingTitle").textContent="Unable to load the map";$("loadingText").textContent="Controlla il nome della mappa e la sua posizione accanto a index.html.";$("retryLoad").hidden=false;}finally{loadingMap=false;}
@@ -12510,15 +12535,30 @@ pendingNightSave=readRpgSave();
   }
   for(const node of culledActors)if(!node.isConnected){node.classList.remove('station-outside-viewport');culledActors.delete(node);}
  }
- function disable(){
+ let savedSceneWillChange=null;
+ function disableRaster(){
   if(!viewport.hidden)viewport.hidden=true;
   if(viewport.width!==1||viewport.height!==1){viewport.width=1;viewport.height=1;stationGraphicsWork.resize++;}
   buffer=null;lastTransform='';
-  if(culledActors.size)clearStationCulling();
   if(originalVisibility!==null){mapImage.style.visibility=originalVisibility;originalVisibility=null;}
+ }
+ function restoreSceneCompositor(){
+  if(savedSceneWillChange!==null){scene.style.willChange=savedSceneWillChange;savedSceneWillChange=null;}
+ }
+ function disable(){
+  disableRaster();restoreSceneCompositor();
+  if(culledActors.size)clearStationCulling();
  }
  function syncNativeMap(){
   if(locationId!=='city'||!mapImage.complete||!mapImage.naturalWidth||!mapImage.naturalHeight||!Number.isFinite(zoom)||zoom<=0||viewWidth<=0||viewHeight<=0){disable();return;}
+  if(stationRendererName()==='image'){
+   // The original high-resolution image scrolls with the normal world transform.
+   // Browser compositing replaces scripted cropping and background canvas allocations.
+   disableRaster();
+   if(savedSceneWillChange===null){savedSceneWillChange=scene.style.willChange;scene.style.willChange='transform';}
+   return;
+  }
+  restoreSceneCompositor();
   // One full-quality, fixed-size backing store for walking AND standing.
   // Starting/stopping must not destroy and recreate a GPU canvas texture.
   const maxPixels=3000000;
@@ -12579,6 +12619,26 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  meter.setAttribute('aria-label','Performance');
  Object.assign(meter.style,{position:'fixed',left:'4px',top:'4px',zIndex:'9999',margin:'0',padding:'6px',background:'#10202ae6',color:'#91efac',font:'11px/1.35 monospace',pointerEvents:'none',whiteSpace:'pre'});
  document.body.appendChild(meter);
+ const controls=document.createElement('div');
+ Object.assign(controls.style,{position:'fixed',left:'6px',bottom:'96px',zIndex:'10000',display:'flex',gap:'6px',pointerEvents:'auto'});
+ const renderToggle=document.createElement('button');
+ renderToggle.type='button';renderToggle.style.cssText='background:#123144;color:#fff;border:1px solid #acdbeb;border-radius:6px;padding:9px;font:bold 12px sans-serif';
+ const updateRenderLabel=()=>{renderToggle.textContent='RENDER: '+(stationRendererName()==='image'?'IMG':'CANVAS');};
+ updateRenderLabel();renderToggle.onclick=e=>{
+  e.stopPropagation();
+  if(locationId!=='city'||intro||dialogue||locked()||editor.open)return;
+  stationRenderOverride=stationRendererName()==='image'?'canvas':'image';
+  resetInput();updateCamera();updateRenderLabel();
+ };
+ controls.append(renderToggle);
+ let storyToggle=null;
+ if(stationQuickTest){
+  storyToggle=document.createElement('button');storyToggle.type='button';
+  storyToggle.style.cssText=renderToggle.style.cssText;storyToggle.textContent='STORY: AFTER';
+  storyToggle.onclick=e=>{e.stopPropagation();toggleStationQuickTestStory();storyToggle.textContent='STORY: '+(jobAssigned?'AFTER':'BEFORE');updateRenderLabel();};
+  controls.append(storyToggle);
+ }
+ document.body.append(controls);
  const originalTick=tick;
  let stamp=0,start=0,frames=0,slow=0,totalFrame=0,maxFrame=0,totalJS=0,maxJS=0;
  let previous={...stationGraphicsWork},sample={...stationGraphicsWork},spike='none',spikeAt=0,spikeMs=0,phase='';
@@ -12606,7 +12666,10 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   const js=performance.now()-t;totalJS+=js;maxJS=Math.max(maxJS,js);
   if(now-start>=1000){
    const n=Math.max(1,frames),pixels=depthNodes.reduce((a,c)=>a+(c.width||0)*(c.height||0),0);
-   meter.textContent=locationId+' | interview '+(jobAssigned?'done':'no')+(stationFreshReturnRestored?' | fresh':'')+'\n'+
+   controls.hidden=locationId!=='city'||intro||!!dialogue||menuOpen||editor.open;updateRenderLabel();
+   if(storyToggle)storyToggle.textContent='STORY: '+(jobAssigned?'AFTER':'BEFORE');
+   meter.textContent=locationId+' | '+(stationQuickTest?'TEST ':'')+'interview '+(jobAssigned?'done':'no')+'\n'+
+    'Renderer: '+stationRendererName().toUpperCase()+'\n'+
     (1000*n/Math.max(1,totalFrame)).toFixed(0)+' FPS | slow '+slow+'/'+n+'\n'+
     'Frame '+(totalFrame/n).toFixed(1)+' / '+maxFrame.toFixed(1)+' ms\n'+
     'JS '+(totalJS/n).toFixed(1)+' / '+maxJS.toFixed(1)+' ms\n'+
