@@ -1132,7 +1132,8 @@ function updateStatus(){
  let text="Map test · no battles";
  if(missing.size)text="Missing image: "+[...missing][0];else if(intro)text="Arriving in Seoul…";
  else if(locationId==="city"&&doorNearby())text="Job Center entrance · interior coming next";
- if($("status").textContent!==text)$("status").textContent=text;
+ // Compute the final localized status before comparing: never write and retranslate it every frame.
+ setTextIfChanged("status",tr(text));
 }
 function tick(now){
  const dt=lastTime?Math.min((now-lastTime)/1000,.04):0;lastTime=now;
@@ -1336,32 +1337,50 @@ function renderMenu(){
  $('wallet').textContent=new Intl.NumberFormat(language==='ko'?'ko-KR':'en-US').format(won)+' ₩';$('menuClose').textContent=language==='ko'?'닫기':'Close';$('languageTitle').textContent=language==='ko'?'언어':'Language';$('languageBack').textContent=language==='ko'?'뒤로':'Back';$('menuOpen').textContent=language==='ko'?'메뉴':'Menu';document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
 }
 function openMenu(scripted=false){if((!menuUnlocked&&!scripted)||ending||transitioning||intro||dialogue||destinationOpen)return;resetInput();menuOpen=true;renderMenu();$('rpgMenu').hidden=false;$('languagePage').hidden=true;clearMarkers();}
-function closeMenu(){if(autoMenu)return;menuOpen=false;$('rpgMenu').hidden=true;resetInput();}
+function clearMenuPresentation(){
+ const menu=$('rpgMenu');
+ if(menu.contains(document.activeElement))document.activeElement.blur();
+ menu.hidden=true;
+ menu.classList.remove('auto');
+ for(const focus of menu.querySelectorAll('.auto-focus'))focus.classList.remove('auto-focus');
+ $('languagePage').hidden=true;
+ // These dynamic panels are rebuilt on every open; drop the old portrait and controls.
+ $('partySlots').replaceChildren();
+ $('menuNav').replaceChildren();
+}
+function closeMenu(){if(autoMenu)return;menuOpen=false;clearMenuPresentation();resetInput();}
 function openLanguage(){$('languagePage').hidden=false;renderMenu();}
 $('menuOpen').onclick=openMenu;$('menuClose').onclick=closeMenu;$('languageBack').onclick=()=>{if(!autoMenu)$('languagePage').hidden=true;};
 document.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{if(!autoMenu){language=b.dataset.language;renderMenu();}});
 async function runAutomaticMenu(){
  const epoch=sceneEpoch;
- openMenu(true);autoMenu=true;$('rpgMenu').classList.add('auto');
- const step=async ms=>{await wait(ms);return epoch===sceneEpoch;};
- if(!await step(900))return;
- $('menuNav').querySelector('[data-menu-index="7"]').classList.add('auto-focus');
- if(!await step(850))return;
- openLanguage();
- if(!await step(950))return;
- const englishButton=document.querySelector('[data-language="en"]');
- englishButton.classList.add('auto-focus');
- if(!await step(650))return;
- languageUnlocked=true;setGameLanguage('en',{persist:false});
- if(!await step(1000))return;
- englishButton.classList.remove('auto-focus');
- autoMenu=false;closeMenu();ending=false;startEnglishConversation();
+ let finished=false;
+ try{
+  openMenu(true);autoMenu=true;$('rpgMenu').classList.add('auto');
+  const step=async ms=>{await wait(ms);return epoch===sceneEpoch;};
+  if(!await step(900))return;
+  $('menuNav').querySelector('[data-menu-index="7"]')?.classList.add('auto-focus');
+  if(!await step(850))return;
+  // The navigation and portrait already exist: showing the language page needs no rebuild.
+  $('languagePage').hidden=false;
+  if(!await step(950))return;
+  const englishButton=document.querySelector('[data-language="en"]');
+  englishButton.classList.add('auto-focus');
+  if(!await step(650))return;
+  languageUnlocked=true;setGameLanguage('en',{persist:false});
+  if(!await step(1000))return;
+  finished=true;
+ }finally{
+  // Reset also cleans the menu, but this older scene must never close a newer menu.
+  if(epoch===sceneEpoch){autoMenu=false;closeMenu();ending=false;}
+ }
+ if(finished&&epoch===sceneEpoch)startEnglishConversation();
 }
 /* 26 · RESET COMPLETO E SALVATAGGI DISTINTI PER MAPPA */
 const originalSave=saveWorld;saveWorld=function(){if(locationId==='city')originalSave();else{officeWorld=world;try{localStorage.setItem('tarai-office-world-v2',JSON.stringify(world));storageFailed=false;}catch(_){storageFailed=true;}}};
 try{const saved=JSON.parse(localStorage.getItem('tarai-office-world-v2'));if(validWorld(saved))officeWorld=saved;}catch(_){}
 const originalLoadCharacters=loadCharacters;loadCharacters=async function(){await originalLoadCharacters();cityNpcs.push(...npcs);cityWorld=world;};
-const originalBegin=beginIntro;beginIntro=function(){sceneEpoch++;menuUnlocked=false;jobAssigned=false;languageUnlocked=false;destinationOpen=false;travelScene=null;inventory={};selectedItem=null;$('destinations').hidden=true;$('inventoryPage').hidden=true;game.classList.remove('travel-ending');$('fade').style.transition='';officeSequence=null;dialogue=null;ending=false;transitioning=false;autoMenu=false;menuOpen=false;language='ko';won=50000;Object.assign(partyMembers.riccardo,{level:1,hp:250,maxHp:250,ep:12,maxEp:12});$('rpgMenu').hidden=true;$('rpgMenu').classList.remove('auto');$('fade').classList.remove('black');$('speech').classList.remove('thought','narration');if(locationId!=='city')showLocation('city');for(const n of [...cityNpcs,...officeNpcs])n.talking=false;renderMenu();originalBegin();};
+const originalBegin=beginIntro;beginIntro=function(){sceneEpoch++;menuUnlocked=false;jobAssigned=false;languageUnlocked=false;destinationOpen=false;travelScene=null;inventory={};selectedItem=null;$('destinations').hidden=true;$('inventoryPage').hidden=true;game.classList.remove('travel-ending');$('fade').style.transition='';officeSequence=null;dialogue=null;ending=false;transitioning=false;autoMenu=false;menuOpen=false;language='ko';won=50000;Object.assign(partyMembers.riccardo,{level:1,hp:250,maxHp:250,ep:12,maxEp:12});clearMenuPresentation();$('fade').classList.remove('black');$('speech').classList.remove('thought','narration');if(locationId!=='city')showLocation('city');for(const n of [...cityNpcs,...officeNpcs])n.talking=false;renderMenu();originalBegin();};
 const originalStatus=updateStatus;updateStatus=function(){if(ending){$('status').textContent='To be continued · ↺ Restart';return;}if(locationId==='office'){setTextIfChanged('status',tr(missing.size?'Missing image: '+[...missing][0]:'Job Center'));return;}originalStatus();};
 // Il reset rimane l'unico controllo disponibile alla fine della prova.
 for(const id of ['editorOpen','zoomIn','zoomOut']){const fn=$(id).onclick;$(id).onclick=()=>{if(!locked())fn();};}
@@ -2842,14 +2861,45 @@ function savedLanguage(){try{const l=localStorage.getItem(LANGUAGE_PREF_KEY);ret
 function rememberLanguage(){try{localStorage.setItem(LANGUAGE_PREF_KEY,language);}catch(_){}}
 const localizeSpeech=setSpeechText;let rawSpeech='';setSpeechText=function(value){rawSpeech=String(value??'');if(!languageUnlocked){localizeSpeech(rawSpeech);return;}const m=rawSpeech.match(/^(Rico|Nari|Stranger|Yuna|TV|Taeho):\s*/);localizeSpeech(m?m[1]+': '+tr(rawSpeech.slice(m[0].length)):tr(rawSpeech));};
 const paintNames=paintBalloonPage;paintBalloonPage=function(){paintNames();const name=$('speechText').querySelector('.speech-speaker');if(name)name.textContent=languageUnlocked&&language==='ko'?({"Rico":'Rico',"Nari":'Nari',Stranger:'낯선 사람','Yuna':'Yuna'}[name.textContent]||name.textContent):name.textContent;};
-// Translate just visible text nodes, preserving controls, listeners and source data.
+// Translate only changed UI text. Walk the full interface once on an explicit language change.
 const localizedNodes=new WeakMap();
-function localizeUI(root=game){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode()){
- if(node.parentElement?.closest('#scene,#speech,#editor,[data-language],script,style'))continue;
- let record=localizedNodes.get(node);const value=node.nodeValue;if(!record||value!==record.shown)record={source:EN_TEXT.get(value)||value,shown:value};const next=tr(record.source);if(next!==value)node.nodeValue=next;record.shown=next;localizedNodes.set(node,record);
-}}
-let localizationQueued=false;const uiLanguageObserver=new MutationObserver(records=>{if(localizationQueued||!records.some(r=>{const el=r.target.nodeType===1?r.target:r.target.parentElement;return el&&!el.closest('#scene,#speech,#editor,[data-language],script,style');}))return;localizationQueued=true;queueMicrotask(()=>{localizationQueued=false;uiLanguageObserver.disconnect();localizeUI();uiLanguageObserver.observe(game,{subtree:true,childList:true,characterData:true});});});
-uiLanguageObserver.observe(game,{subtree:true,childList:true,characterData:true});
+const localizationExcluded='#scene,#speech,#editor,[data-language],script,style';
+function localizeTextNode(node){
+ const value=node.nodeValue;
+ let record=localizedNodes.get(node);
+ if(!record||value!==record.shown)record={source:EN_TEXT.get(value)||value,shown:value};
+ const next=tr(record.source);
+ if(next!==value)node.nodeValue=next;
+ record.shown=next;localizedNodes.set(node,record);
+}
+function localizeUI(root=game){
+ const el=root.nodeType===1?root:root.parentElement;
+ if(!el||el.closest(localizationExcluded))return;
+ if(root.nodeType===3){localizeTextNode(root);return;}
+ if(root.nodeType!==1)return;
+ // Prune scene/editor/script subtrees, rather than examining all their descendants.
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{
+  acceptNode(n){return n.nodeType===1?(n.matches(localizationExcluded)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_SKIP):NodeFilter.FILTER_ACCEPT;}
+ });
+ let node;while(node=walker.nextNode())localizeTextNode(node);
+}
+const localizationOptions={subtree:true,childList:true,characterData:true};
+const uiLanguageObserver=new MutationObserver(records=>{
+ const changed=new Set();
+ for(const r of records){
+  const el=r.target.nodeType===1?r.target:r.target.parentElement;
+  if(!el||el.closest(localizationExcluded))continue;
+  if(r.type==='characterData')changed.add(r.target);
+  else for(const n of r.addedNodes)if(n.nodeType===1||n.nodeType===3)changed.add(n);
+ }
+ if(!changed.size)return;
+ // A single local update must not scan thousands of unrelated/hidden menu nodes.
+ uiLanguageObserver.disconnect();
+ try{
+  for(const node of changed)if(node.isConnected&&game.contains(node))localizeUI(node);
+ }finally{uiLanguageObserver.observe(game,localizationOptions);}
+});
+uiLanguageObserver.observe(game,localizationOptions);
 function setGameLanguage(next,{persist=true}={}){if(!languageUnlocked)return;language=next==='ko'?'ko':'en';if(persist)rememberLanguage();renderMenu();if(!equipPage.hidden)renderEquip();if(!progressionPage.hidden)renderProgressionPage();if(!$('inventoryPage').hidden)renderInventory();if(dialogue)setSpeechText(rawSpeech);refreshNightObjective();localizeUI();}
 document.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{if(!autoMenu)setGameLanguage(b.dataset.language);});
 window.TaraiLanguage={set:setGameLanguage,get:()=>language,translate:tr};
