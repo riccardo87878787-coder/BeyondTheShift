@@ -1587,7 +1587,7 @@ let menuUnlocked=false,jobAssigned=false,destinationOpen=false,travelScene=null;
 let stationFreshReturnPending=false,stationFreshReturnRestored=false;
 const stationQuickTest=new URLSearchParams(window.location.search).get('stationtest')==='1';
 let stationRenderOverride=null;
-function stationRendererName(){return stationRenderOverride||'image';}
+function stationRendererName(){return stationRenderOverride||(jobAssigned?'image':'canvas');}
 function createStationQuickTestState(){
  return {version:1,jobAssigned:true,menuUnlocked:true,language:'en',languageUnlocked:true,
   members:partyMembers,slots:[...partySlots],won,inventory,equip:equipState,godMode,
