@@ -1308,16 +1308,19 @@ function showLocation(id){
  // The arrival train belongs to the opening sequence, not the return to this map.
  $('trainWindow').hidden=true;trainRun++;$('train').onload=$('train').onerror=null;$('train').removeAttribute('src');
  if(id==='office')for(const n of officeNpcs)if(!n.actor.node.isConnected)scene.appendChild(n.actor.node);
- if(mapImage.complete&&mapImage.naturalWidth)rebuildDepth();else mapImage.onload=()=>{if(locationId===id)rebuildDepth();};for(const n of npcs)drawNpc(n);$('objective').textContent=jobAssigned?'Use MAP at the Seoul Station save point':id==='office'?'Speak to the receptionist':'Find the Job Center';
+ if(mapImage.complete&&mapImage.naturalWidth)rebuildDepth();else mapImage.onload=()=>{if(locationId===id)rebuildDepth();};if(!stationSwitchPreparing)for(const n of npcs)drawNpc(n);$('objective').textContent=jobAssigned?'Use MAP at the Seoul Station save point':id==='office'?'Speak to the receptionist':'Find the Job Center';
 }
 const originalDepth=rebuildDepth;rebuildDepth=function(){if(locationId==='city')originalDepth();else{depthNodes.forEach(n=>n.remove());depthNodes=[];for(const z of world.depth)makeDepth(z.polygon,z.baseY);}};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function mapFadeDuration(){return matchMedia('(prefers-reduced-motion: reduce)').matches?85:175;}
+let stationSwitchPreparing=false;
 async function changeLocation(id){
  if(locked())return;
  resetInput();transitioning=true;
  const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,fadeMs=mapFadeDuration();
  let restarting=false;
+ const stationPair=(locationId==='office'&&id==='city')||(locationId==='city'&&id==='office');
+ const previousVisibility=scene.style.visibility;
  fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
  fade.classList.add('black');
  try{
@@ -1329,6 +1332,7 @@ async function changeLocation(id){
    setTimeout(()=>{if(epoch===sceneEpoch&&locationId==='office'&&transitioning){clearStationReturnCheckpoint();transitioning=false;fade.style.transition=previous;void changeLocation('city');}},3000);
    return;
   }
+  if(stationPair){stationSwitchPreparing=true;scene.style.visibility='hidden';}
   showLocation(id);
   const start=id==='office'?OFFICE.start:STATION_RETURN_POSITION;
   Object.assign(player,start,{direction:id==='office'?'up':'down'});
@@ -1340,10 +1344,17 @@ async function changeLocation(id){
    if(epoch!==sceneEpoch)return;
    rebuildDepth();
   }
+  if(stationPair){
+   for(const n of npcs){n.actor.active=null;drawNpc(n);}
+   stationNpcTime=0;stationUiTime=-Infinity;stationStatusTime=-Infinity;
+   stationSwitchPreparing=false;
+  }
   drawPlayer();updateCamera();await new Promise(requestAnimationFrame);
   if(id==='city')await new Promise(requestAnimationFrame);
+  if(stationPair)scene.style.visibility=previousVisibility;
  }catch(error){$('status').textContent=error.message;}
  finally{
+  if(stationPair){stationSwitchPreparing=false;scene.style.visibility=previousVisibility;}
   if(epoch===sceneEpoch&&!restarting){
    fade.classList.remove('black');await wait(fadeMs+12);
    if(epoch===sceneEpoch){fade.style.transition=previous;lastTime=0;transitioning=false;}
@@ -12521,6 +12532,7 @@ pendingNightSave=readRpgSave();
   else if(!outside&&culledActors.delete(node))node.classList.remove('station-outside-viewport');
  }
  function syncStationCulling(){
+  if(stationSwitchPreparing)return;
   if(locationId!=='city'||!Number.isFinite(zoom)||zoom<=0){if(culledActors.size)clearStationCulling();return;}
   const margin=180/zoom,left=camera.x-margin,top=camera.y-margin;
   const right=camera.x+viewWidth/zoom+margin,bottom=camera.y+viewHeight/zoom+margin;
@@ -12566,6 +12578,7 @@ pendingNightSave=readRpgSave();
   if(culledActors.size)clearStationCulling();
  }
  function syncNativeMap(){
+  if(stationSwitchPreparing)return;
   if(locationId!=='city'||!mapImage.complete||!mapImage.naturalWidth||!mapImage.naturalHeight||!Number.isFinite(zoom)||zoom<=0||viewWidth<=0||viewHeight<=0){disable();return;}
   if(stationRendererName()==='image'){
    // The original high-resolution image scrolls with the normal world transform.
@@ -12623,7 +12636,7 @@ pendingNightSave=readRpgSave();
   disable();
   const result=locationBeforeNativeSeoul.apply(this,args);
   // The destination camera is positioned by the transition before the fade is lifted.
-  if(locationId==='city')syncNativeMap();
+  if(locationId==='city'&&!stationSwitchPreparing)syncNativeMap();
   return result;
  };
  mapImage.addEventListener('load',()=>{buffer=null;syncNativeMap();});
