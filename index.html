@@ -1171,6 +1171,8 @@ function updateStatus(){
  setTextIfChanged("status",tr(text));
 }
 let stationStatusTime=-Infinity;
+let stationUiTime=-Infinity,stationUiState='',stationNpcTime=0;
+
 function tick(now){
  const dt=lastTime?Math.min((now-lastTime)/1000,.04):0;lastTime=now;
  if(ready&&!editor.open&&!document.hidden){
@@ -1181,7 +1183,19 @@ function tick(now){
    if(!dialogue&&!locked()){const d=currentDirection();if(d){player.direction=d;const v=VECTORS[d],step=PLAYER_WALK_SCREEN_SPEED*dt/zoom;moveEntity(player,v.x*step,v.y*step);}}
    player.moving=Math.hypot(player.x-x,player.y-y)>.0001;
   }
-  updateOfficeSequence(dt);updateTravel(dt);if(!locked()){updateNpcs(dt);if(locationId==="city")updateTraffic(dt);}updateCamera();drawPlayer();updateInteractionUI();
+  updateOfficeSequence(dt);updateTravel(dt);
+  const lightStation=(locationId==='city'||locationId==='office')&&!intro;
+  if(!locked()){
+   if(lightStation){stationNpcTime+=dt;if(stationNpcTime>=1/30){updateNpcs(stationNpcTime);stationNpcTime=0;}}
+   else{stationNpcTime=0;updateNpcs(dt);}
+   if(locationId==='city')updateTraffic(dt);
+  }else stationNpcTime=0;
+  updateCamera();drawPlayer();
+  const uiState=locationId+'|'+!!dialogue+'|'+locked()+'|'+jobAssigned+'|'+language+'|'+menuOpen;
+  if(!lightStation||dialogue||uiState!==stationUiState||now-stationUiTime>=100||now<stationUiTime){
+   stationUiState=uiState;stationUiTime=now;updateInteractionUI();
+  }
+
   if(locationId!=="city"||now-stationStatusTime>=150||now<stationStatusTime){stationStatusTime=now;updateStatus();}
  }
  requestAnimationFrame(tick);
@@ -12599,8 +12613,9 @@ pendingNightSave=readRpgSave();
   if(mapImage.style.visibility!=='hidden')mapImage.style.visibility='hidden';
   if(viewport.hidden)viewport.hidden=false;
  }
+ let stationCullAt=-Infinity,stationCullLocation='',stationCullZoom=0;
  const cameraBeforeNativeSeoul=updateCamera;
- updateCamera=function(...args){const result=cameraBeforeNativeSeoul.apply(this,args);syncStationCulling();syncNativeMap();return result;};
+ updateCamera=function(...args){const result=cameraBeforeNativeSeoul.apply(this,args);const now=performance.now();if(locationId!==stationCullLocation||zoom!==stationCullZoom||now-stationCullAt>=66){stationCullLocation=locationId;stationCullZoom=zoom;stationCullAt=now;syncStationCulling();}syncNativeMap();return result;};
  const locationBeforeNativeSeoul=showLocation;
  showLocation=function(...args){
   if(locationId==='city'&&args[0]!=='city'&&stationDepthCache)
