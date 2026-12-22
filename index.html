@@ -1301,13 +1301,20 @@ async function changeLocation(id){
  if(locked())return;
  resetInput();transitioning=true;
  const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,fadeMs=mapFadeDuration();
+ let restarting=false;
  fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
  fade.classList.add('black');
  try{
   await Promise.all([wait(fadeMs+12),id==='office'?loadOfficeMap():null,id==='office'?loadOfficeNpcs():null]);
   if(epoch!==sceneEpoch)return;
+  if(id==='city'&&startFreshStationReturn()){
+   restarting=true;
+   // Recover if this browser cancels the reload. Never retry indefinitely.
+   setTimeout(()=>{if(epoch===sceneEpoch&&locationId==='office'&&transitioning){clearStationReturnCheckpoint();transitioning=false;fade.style.transition=previous;void changeLocation('city');}},3000);
+   return;
+  }
   showLocation(id);
-  const start=id==='office'?OFFICE.start:{x:1122,y:982};
+  const start=id==='office'?OFFICE.start:STATION_RETURN_POSITION;
   Object.assign(player,start,{direction:id==='office'?'up':'down'});
   setBaseMapZoom(id==='office'?Math.max(viewWidth/CONFIG.width,viewHeight/CONFIG.height):CITY_PLAY_ZOOM);
    lastTime=0;
@@ -1321,7 +1328,7 @@ async function changeLocation(id){
   if(id==='city')await new Promise(requestAnimationFrame);
  }catch(error){$('status').textContent=error.message;}
  finally{
-  if(epoch===sceneEpoch){
+  if(epoch===sceneEpoch&&!restarting){
    fade.classList.remove('black');await wait(fadeMs+12);
    if(epoch===sceneEpoch){fade.style.transition=previous;lastTime=0;transitioning=false;}
   }
@@ -1426,7 +1433,7 @@ async function runAutomaticMenu(){
 const originalSave=saveWorld;saveWorld=function(){if(locationId==='city')originalSave();else{officeWorld=world;try{localStorage.setItem('tarai-office-world-v2',JSON.stringify(world));storageFailed=false;}catch(_){storageFailed=true;}}};
 try{const saved=JSON.parse(localStorage.getItem('tarai-office-world-v2'));if(validWorld(saved))officeWorld=saved;}catch(_){}
 const originalLoadCharacters=loadCharacters;loadCharacters=async function(){await originalLoadCharacters();cityNpcs.push(...npcs);cityWorld=world;};
-const originalBegin=beginIntro;beginIntro=function(){sceneEpoch++;menuUnlocked=false;jobAssigned=false;languageUnlocked=false;destinationOpen=false;travelScene=null;inventory={};selectedItem=null;$('destinations').hidden=true;$('inventoryPage').hidden=true;game.classList.remove('travel-ending');$('fade').style.transition='';officeSequence=null;dialogue=null;ending=false;transitioning=false;autoMenu=false;menuOpen=false;language='ko';won=50000;Object.assign(partyMembers.riccardo,{level:1,hp:250,maxHp:250,ep:12,maxEp:12});clearMenuPresentation();$('fade').classList.remove('black');$('speech').classList.remove('thought','narration');if(locationId!=='city')showLocation('city');for(const n of [...cityNpcs,...officeNpcs])n.talking=false;renderMenu();originalBegin();};
+const originalBegin=beginIntro;beginIntro=function(){sceneEpoch++;stationFreshReturnPending=false;stationFreshReturnRestored=false;clearStationReturnCheckpoint();menuUnlocked=false;jobAssigned=false;languageUnlocked=false;destinationOpen=false;travelScene=null;inventory={};selectedItem=null;$('destinations').hidden=true;$('inventoryPage').hidden=true;game.classList.remove('travel-ending');$('fade').style.transition='';officeSequence=null;dialogue=null;ending=false;transitioning=false;autoMenu=false;menuOpen=false;language='ko';won=50000;Object.assign(partyMembers.riccardo,{level:1,hp:250,maxHp:250,ep:12,maxEp:12});clearMenuPresentation();$('fade').classList.remove('black');$('speech').classList.remove('thought','narration');if(locationId!=='city')showLocation('city');for(const n of [...cityNpcs,...officeNpcs])n.talking=false;renderMenu();originalBegin();};
 const originalStatus=updateStatus;updateStatus=function(){if(ending){$('status').textContent='To be continued · ↺ Restart';return;}if(locationId==='office'){setTextIfChanged('status',tr(missing.size?'Missing image: '+[...missing][0]:'Job Center'));return;}originalStatus();};
 // Il reset rimane l'unico controllo disponibile alla fine della prova.
 for(const id of ['editorOpen','zoomIn','zoomOut']){const fn=$(id).onclick;$(id).onclick=()=>{if(!locked())fn();};}
@@ -1454,6 +1461,76 @@ const ENGLISH_SCENE=[
  ['npc','Good luck with your interview!']
 ];
 let menuUnlocked=false,jobAssigned=false,destinationOpen=false,travelScene=null;
+let stationFreshReturnPending=false,stationFreshReturnRestored=false;
+const STATION_RETURN_KEY='bts-seoul-fresh-return-v1';
+const STATION_RETURN_POSITION={x:1122,y:982,direction:'down'};
+function readStationReturnCheckpoint(){
+ try{
+  const raw=sessionStorage.getItem(STATION_RETURN_KEY);
+  if(!raw)return null;
+  const data=JSON.parse(raw);
+  const age=Date.now()-data.createdAt;
+  if(data.version!==1||!(age>=0&&age<15*60*1000)||data.jobAssigned!==true||!data.members?.riccardo||!Array.isArray(data.slots)){
+   sessionStorage.removeItem(STATION_RETURN_KEY);return null;
+  }
+  return data;
+ }catch(_){try{sessionStorage.removeItem(STATION_RETURN_KEY);}catch(__){}return null;}
+}
+function clearStationReturnCheckpoint(){try{sessionStorage.removeItem(STATION_RETURN_KEY);}catch(_){}}
+function startFreshStationReturn(){
+ if(!stationFreshReturnPending||locationId!=='office'||!jobAssigned)return false;
+ const data={
+  version:1,createdAt:Date.now(),jobAssigned:true,menuUnlocked,language,languageUnlocked,
+  members:partyMembers,slots:partySlots,won,inventory,equip:equipState,godMode,
+  story:nightState,storyPhase,storyNight,workUniformEnabled,
+  cityWorld,officeWorld:world
+ };
+ try{
+  const snapshot=JSON.stringify(data);
+  sessionStorage.setItem(STATION_RETURN_KEY,snapshot);
+  if(sessionStorage.getItem(STATION_RETURN_KEY)!==snapshot)throw Error('Temporary return checkpoint could not be verified');
+  stationFreshReturnPending=false;
+  // A document reload creates a fresh renderer, DOM, decoded resource set, and game loop.
+  // URL (including the optional performance overlay) and ordinary saves stay untouched.
+  window.location.reload();
+  return true;
+ }catch(_){
+  clearStationReturnCheckpoint();stationFreshReturnPending=false;
+  return false;
+ }
+}
+function restoreFreshStationReturn(data){
+ if(!data||locationId!=='city')return false;
+ // All regular game assets have already loaded through startGame, just like a new visit.
+ // Restore only the state of the running session, not the existing save slot.
+ for(const id of Object.keys(partyMembers))if(data.members[id])Object.assign(partyMembers[id],data.members[id]);
+ partySlots.splice(0,partySlots.length,...data.slots);
+ won=Number.isFinite(data.won)?data.won:won;
+ inventory=data.inventory||{};equipState=data.equip||equipState;godMode=!!data.godMode;selectedItem=null;
+ if(data.story)nightState=data.story;
+ storyPhase=data.storyPhase||storyPhase;storyNight=!!data.storyNight;workUniformEnabled=!!data.workUniformEnabled;
+ if(validWorld(data.officeWorld))officeWorld=data.officeWorld;
+ language=data.language==='ko'?'ko':'en';languageUnlocked=true;jobAssigned=true;menuUnlocked=true;stationFreshReturnPending=false;
+ intro=false;film.phase='play';transitioning=false;ending=false;autoMenu=false;menuOpen=false;
+ dialogue=null;officeSequence=null;reactionTime=0;destinationOpen=false;travelScene=null;
+ $('speech').hidden=true;$('reaction').hidden=true;$('destinations').hidden=true;$('trainWindow').hidden=true;
+ trainRun++;$('train').removeAttribute('src');
+ clearMenuPresentation();resetInput();clearMarkers();
+ // Match the ordinary post-interview city NPC list, but use this new document's freshly loaded actors.
+ for(const n of cityNpcs)if(n.id==='09_negoziante_mart')n.actor.node.hidden=true;
+ npcs.splice(0,npcs.length,...cityNpcs.filter(n=>n.id!=='09_negoziante_mart'));
+ cityWorld=world;
+ Object.assign(player,STATION_RETURN_POSITION,{moving:false});
+ setBaseMapZoom(CITY_PLAY_ZOOM);
+ createSeoulSavePoint('city');
+ setTextIfChanged('objective',tr('Use MAP at the Seoul Station save point'));
+ setTextIfChanged('menuOpen',language==='ko'?'메뉴':'Menu');
+ localizeUI();lastTime=0;
+ // No showLocation('city') call here: keep the freshly decoded station image and avoid a second reload.
+ drawPlayer();updateCamera();updateInteractionUI();updateStatus();
+ clearStationReturnCheckpoint();stationFreshReturnRestored=true;
+ return true;
+}
 const NPC_EN={
  '01_amico_piazzale':'We’re having a private conversation. Could you give us some space?',
  '02_amica_piazzale':'Sorry, this is just between us… Would you mind leaving us alone?',
@@ -1480,7 +1557,7 @@ const NPC_EN={
 };
 function showEnglishPage(){const [speaker,text]=ENGLISH_SCENE[dialogue.index];dialogue.type=speaker==='npc'?'npc':'translation';$('speech').classList.toggle('thought',speaker==='thought');setSpeechText(text);pop($('speech'));updateCamera();updateInteractionUI();}
 function startEnglishConversation(){reactionTime=0;const owner=officeNpcs.find(n=>n.id==='18_impiegata_principale');officeNpcs.forEach(n=>n.talking=false);const target=owner?{type:'npc',key:owner.id,owner,dog:false}:null;if(owner)owner.talking=true;openSpeech(ENGLISH_SCENE.map(p=>p[1]),{type:'translation',target});dialogue.englishScene=true;showEnglishPage();}
-const advanceBeforeEnglish=advanceSpeech;advanceSpeech=function(){if(!dialogue?.englishScene){advanceBeforeEnglish();return;}if(dialogue.index<ENGLISH_SCENE.length-1){dialogue.index++;showEnglishPage();}else{closeDialogue(false);$('speech').classList.remove('thought');menuUnlocked=true;jobAssigned=true;$('rpgMenu').classList.remove('auto');$('objective').textContent='Use MAP at the Seoul Station save point';updateInteractionUI();}};
+const advanceBeforeEnglish=advanceSpeech;advanceSpeech=function(){if(!dialogue?.englishScene){advanceBeforeEnglish();return;}if(dialogue.index<ENGLISH_SCENE.length-1){dialogue.index++;showEnglishPage();}else{closeDialogue(false);$('speech').classList.remove('thought');stationFreshReturnPending=!jobAssigned;menuUnlocked=true;jobAssigned=true;$('rpgMenu').classList.remove('auto');$('objective').textContent='Use MAP at the Seoul Station save point';updateInteractionUI();}};
 const interactBeforeTranslation=interact;interact=function(t){
  if(!ready||intro||dialogue||editor.open||locked()||!nearTarget(t))return;
  if(t.type==='sign'&&jobAssigned){openSpeech(['At the save point, open the menu and select MAP.'],{type:'story'});return;}
@@ -3036,13 +3113,21 @@ window.TaraiMorning={getState:()=>({phase:nightState.phase,busy:morningBusy,inde
 /* 21 · AVVIO */
 let loadingMap=false,assetsStarted=false;
 async function startGame(retry=false){
- if(loadingMap)return;loadingMap=true;ready=false;resetInput();$("loading").hidden=false;$("loadingTitle").textContent="Loading Seoul…";$("loadingText").textContent="Please wait.";$("retryLoad").hidden=true;
+ if(loadingMap)return;loadingMap=true;ready=false;resetInput();
+ const returned=readStationReturnCheckpoint();
+ $("loading").hidden=false;$("loading").style.background=returned?'#000':'';
+ $("loadingTitle").textContent=returned?'':'Loading Seoul…';$("loadingText").textContent=returned?'':'Please wait.';$("retryLoad").hidden=true;
  try{
   scene.style.width=mapImage.style.width=CONFIG.width+'px';scene.style.height=mapImage.style.height=CONFIG.height+'px';mapImage.style.imageRendering='auto';
   await new Promise((resolve,reject)=>{mapImage.onload=resolve;mapImage.onerror=reject;mapImage.src=CONFIG.map+(retry?"?retry="+Date.now():"");});
   if(!assetsStarted){assetsStarted=true;await Promise.all([loadCharacters(),loadVehicles()]);setupTrain();}
   await balloonSkinsReady;
-  rebuildDepth();for(const n of npcs){nearestFree(n);drawNpc(n);}ready=true;$("loading").hidden=true;resize();beginIntro();
+  if(returned&&validWorld(returned.cityWorld)){world=returned.cityWorld;cityWorld=world;}
+  rebuildDepth();for(const n of npcs){nearestFree(n);drawNpc(n);}ready=true;
+  if(returned&&restoreFreshStationReturn(returned)){
+   resize();$("loading").hidden=true;
+  }else{$("loading").hidden=true;resize();beginIntro();}
+  $("loading").style.background='';
  }catch(_){$("loadingTitle").textContent="Unable to load the map";$("loadingText").textContent="Controlla il nome della mappa e la sua posizione accanto a index.html.";$("retryLoad").hidden=false;}finally{loadingMap=false;}
 }
 $("retryLoad").onclick=()=>startGame(true);resize();startGame();requestAnimationFrame(tick);
@@ -8273,10 +8358,8 @@ function nearSeoulSavePoint(){
 }
 const nearSaveBeforeSeoul=nearMartSavePoint;
 nearMartSavePoint=()=>nearSaveBeforeSeoul()||nearSeoulSavePoint();
-const locationBeforeSeoul=showLocation;
-showLocation=function(id){
- seoulSaveMarker?.remove();
- locationBeforeSeoul(id);
+function createSeoulSavePoint(id){
+ seoulSaveMarker?.remove();seoulSaveMarker=null;
  const point=SEOUL_SAVE_POINTS[id];
  if(!point)return;
  const sprite=document.createElement('img');
@@ -8287,7 +8370,9 @@ showLocation=function(id){
  place({node:marker},point.x,point.y);
  sprite.onpointerdown=e=>{if(nearSeoulSavePoint())e.stopPropagation();};
  sprite.onclick=()=>{if(nearSeoulSavePoint()&&!locked()&&!dialogue)openMartNotice(tr('You can save your progress here.'));};
-};
+}
+const locationBeforeSeoul=showLocation;
+showLocation=function(id){seoulSaveMarker?.remove();seoulSaveMarker=null;locationBeforeSeoul(id);createSeoulSavePoint(id);};
 async function finishCucchiaioEvening(){
  cucchiaioEveningBusy=true;
  const epoch=sceneEpoch,fade=$('fade'),duration=mapFadeDuration();
@@ -12521,7 +12606,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   const js=performance.now()-t;totalJS+=js;maxJS=Math.max(maxJS,js);
   if(now-start>=1000){
    const n=Math.max(1,frames),pixels=depthNodes.reduce((a,c)=>a+(c.width||0)*(c.height||0),0);
-   meter.textContent=locationId+' | interview '+(jobAssigned?'done':'no')+'\n'+
+   meter.textContent=locationId+' | interview '+(jobAssigned?'done':'no')+(stationFreshReturnRestored?' | fresh':'')+'\n'+
     (1000*n/Math.max(1,totalFrame)).toFixed(0)+' FPS | slow '+slow+'/'+n+'\n'+
     'Frame '+(totalFrame/n).toFixed(1)+' / '+maxFrame.toFixed(1)+' ms\n'+
     'JS '+(totalJS/n).toFixed(1)+' / '+maxJS.toFixed(1)+' ms\n'+
