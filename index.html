@@ -1302,12 +1302,19 @@ async function changeLocation(id){
  resetInput();transitioning=true;
  const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,fadeMs=mapFadeDuration();
  let restarting=false;
+ const returning=id==='city'&&locationId==='office';
+ let loadingCover=null;
+ if(returning){
+  loadingCover=document.createElement('div');loadingCover.textContent='Loading Seoul…';
+  Object.assign(loadingCover.style,{position:'fixed',inset:'0',background:'#000',color:'#fff',display:'grid',placeItems:'center',zIndex:'2147483647',font:'16px sans-serif',pointerEvents:'auto'});
+  document.body.appendChild(loadingCover);
+ }
  fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
  fade.classList.add('black');
  try{
   await Promise.all([wait(fadeMs+12),id==='office'?loadOfficeMap():null,id==='office'?loadOfficeNpcs():null]);
   if(epoch!==sceneEpoch)return;
-  if(id==='city'&&startFreshStationReturn()){
+  if(!returning&&id==='city'&&startFreshStationReturn()){
    restarting=true;
    // Recover if this browser cancels the reload. Never retry indefinitely.
    setTimeout(()=>{if(epoch===sceneEpoch&&locationId==='office'&&transitioning){clearStationReturnCheckpoint();transitioning=false;fade.style.transition=previous;void changeLocation('city');}},3000);
@@ -1324,10 +1331,20 @@ async function changeLocation(id){
    if(epoch!==sceneEpoch)return;
    rebuildDepth();
   }
-  drawPlayer();updateCamera();await new Promise(requestAnimationFrame);
+  drawPlayer();updateCamera();
+  if(returning){
+   for(const n of npcs)drawNpc(n);
+   const images=[mapImage,...npcs.flatMap(n=>Array.from(n.actor.images.values())),...vehicles.flatMap(v=>Array.from(v.actor.images.values())),...player.actor.images.values()].filter(im=>im.getAttribute('src'));
+   await Promise.allSettled(images.map(im=>im.decode()));
+   if(epoch!==sceneEpoch)return;
+   updateCamera();drawPlayer();for(const n of npcs)drawNpc(n);
+   await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+  }
+  await new Promise(requestAnimationFrame);
   if(id==='city')await new Promise(requestAnimationFrame);
  }catch(error){$('status').textContent=error.message;}
  finally{
+  loadingCover?.remove();
   if(epoch===sceneEpoch&&!restarting){
    fade.classList.remove('black');await wait(fadeMs+12);
    if(epoch===sceneEpoch){fade.style.transition=previous;lastTime=0;transitioning=false;}
