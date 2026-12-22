@@ -571,7 +571,7 @@ const NPC_DATA=[
   npc("03_uomo_panchina","Uomo della panchina",361,268,"right",{old:true}),
   npc("04_donna_panchina","Donna della panchina",416,268,"left",{old:true}),
   npc("05_signora_fermata","Signora alla fermata",1370,259,"down",{old:true}),
-  npc("06_persona_cane","Persona con cane",389,328,"right",{route:[[389,328],[859,328]],speed:27,dog:true}),
+  npc("06_persona_cane","Persona con cane",389,340,"right",{route:[[389,340],[859,340]],speed:27,dog:true}),
   npc("07_impiegato_borsa","Impiegato",742,526,"down",{route:[[742,526],[742,710]],speed:29}),
   npc("09_negoziante_mart","Negoziante MART",241,971,"down"),
   npc("10_cliente_gimbap","Cliente GIMBAP",1030,728,"left"),
@@ -4488,7 +4488,7 @@ const MART_SHOP={
 const MART_SHOPS={
  'mart-shop':MART_SHOP,
  'mart-station':{
-  map:'Map/07072479-e89f-41ef-9c68-071fe35effdd.png',
+  map:'NewMaps/SeoulstationMap/Mart_station_clean.png',
   width:MART_SHOP.width,height:MART_SHOP.height,
   spawn:shopPoint(683,1140),exit:shopPoint(683,1155),exitMarker:shopPoint(683,1103),
   exitRange:MART_SHOP.exitRange,talk:shopPoint(713,788),clerkHead:shopPoint(904,653),
@@ -12723,6 +12723,162 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  };
 }
 
+
+/* Seoul Station: walk-through shop entrances and independent editable interiors. */
+(()=>{
+  const dir='NewMaps/SeoulstationMap/';
+  const shops={
+    'seoul-gimbap':{
+      map:dir+'Gimbap_2K_v3.png', name:'GIMBAP',
+      street:{left:943,right:970,threshold:724,returnX:956,returnY:729},
+      exit:{left:108,right:220,y:1181},spawn:{x:164,y:1090},floorEnd:1197,
+      walls:[rect(0,0,1024,470),rect(0,470,100,727),rect(932,470,92,727)],
+      furniture:[
+        ['Counter',220,510,712,170],
+        ['Table west',246,863,192,132],['Table center',482,863,192,132],
+        ['Table east',714,863,192,132]
+      ]
+    },
+    'seoul-pharmacy':{
+      map:dir+'Farmacia_2K_v4.png',name:'PHARMACY',
+      street:{left:1184,right:1213,threshold:724,returnX:1198,returnY:737},
+      exit:{left:108,right:220,y:1181},spawn:{x:164,y:1090},floorEnd:1197,
+      walls:[rect(0,0,1024,480),rect(0,480,100,717),rect(928,480,96,717)],
+      furniture:[
+        ['Counter',215,510,676,162],['Shelf north',470,699,317,183],
+        ['Shelf south',470,916,317,182],['Bench',862,971,96,192]
+      ]
+    },
+    'seoul-real-estate':{
+      map:dir+'Real_Estate_2K_v5.png',name:'REAL ESTATE',
+      street:{left:439,right:461,threshold:966,returnX:450,returnY:977},
+      exit:{left:765,right:910,y:1218},spawn:{x:837,y:1120},floorEnd:1234,
+      walls:[rect(0,0,1024,435),rect(0,435,68,799),rect(950,435,74,799)],
+      furniture:[
+        ['Desk',149,548,506,220],['Desk chair',410,445,114,104],
+        ['Guest chair west',222,690,147,174],['Guest chair east',438,690,147,174],
+        ['Bookcase',40,772,78,421],['Flower table',77,1115,160,113]
+      ]
+    }
+  };
+  for(const [id,s] of Object.entries(shops)){
+    CUCCHIAIO[id]={map:s.map,name:s.name,start:s.spawn,cameraHeight:70};
+    const {left,right,y}=s.exit;
+    const collisions=[...s.walls,rect(0,s.floorEnd,1024,1536-s.floorEnd),
+      rect(0,y-12,left,30),rect(right,y-12,1024-right,30),
+      ...s.furniture.map(([,x,y,w,h])=>rect(x,y,w,h))];
+    const depth=s.furniture.map(([name,x,y,w,h])=>zone(name,y+h,rect(x,y,w,h)));
+    const seed={collisions,depth};
+    interiorWorlds[id]=copy(seed);
+    registerEditableMap({id,map:s.map,width:1024,height:1536,version:'seoul-shops-v1',world:seed});
+  }
+  // The old MART clerk was baked into the image. Keep the original interaction,
+  // but draw the new left-facing vendor behind the foreground checkout.
+  const martId='mart-station';
+  const martConfig=MAP_EDITOR_REGISTRY.get(martId);
+  const martWorld=copy(martConfig.world);
+  const leftShelf=zone('Checkout side',1078*MART_SHOP_SCALE,rect(778*MART_SHOP_SCALE,415*MART_SHOP_SCALE,77*MART_SHOP_SCALE,663*MART_SHOP_SCALE));
+  const frontCounter=zone('Checkout front',1078*MART_SHOP_SCALE,rect(855*MART_SHOP_SCALE,768*MART_SHOP_SCALE,125*MART_SHOP_SCALE,310*MART_SHOP_SCALE));
+  const correctedCheckout=w=>{w.depth=w.depth.filter(z=>z.name!=='Checkout');w.depth.push(copy(leftShelf),copy(frontCounter));return w;};
+  registerEditableMap({...martConfig,map:MART_SHOPS[martId].map,key:'tarai-map-editor:mart-station:Map/07072479-e89f-41ef-9c68-071fe35effdd.png',version:'mart-station-sprite-v3',world:correctedCheckout(martWorld),
+    migrateWorld:saved=>saved.version==='mart-staffed-v2'?correctedCheckout(copy(saved.world)):saved.version==='mart-staffed-v1'?correctedCheckout(scaleMartShopWorld(saved.world,.4)):null});
+  let cashier=null;
+  const beforeShow=showLocation;
+  showLocation=function(id){
+    const origin=locationId;
+    if(cashier){cashier.actor.node.remove();cashier=null;}
+    const result=beforeShow(id);
+    if(shops[origin]&&origin!==id){
+      // Only the active shop remains decoded; do not retain all three 2K interiors.
+      delete interiorImages[origin];
+    }
+    if(shops[id]){
+      const s=shops[id];
+      setTextIfChanged('status',s.name);
+      doorButton.hidden=true;
+    }
+    if(id===martId){
+      const vendor=cityNpcs.find(n=>n.id==='09_negoziante_mart');
+      if(vendor?.idleAssets.left){
+        cashier={...vendor,id:'mart-station-cashier',x:905*MART_SHOP_SCALE,y:797*MART_SHOP_SCALE,
+          direction:'left',route:null,moving:false,talking:false,actor:createActor(CONFIG.spriteHeight)};
+        cashier.actor.matchPlayer=true;npcs.push(cashier);drawNpc(cashier);
+      }
+    }
+    return result;
+  };
+  const beforeStatus=updateStatus;
+  updateStatus=function(){if(shops[locationId]){setTextIfChanged('status',shops[locationId].name);return;}return beforeStatus();};
+  const beforeUI=updateInteractionUI;
+  updateInteractionUI=function(){beforeUI();if(shops[locationId]){doorButton.hidden=true;portalButton.hidden=true;testHongButton.hidden=true;}};
+  // No interaction marker or click handler. The player's feet must reach the
+  // door threshold while moving in the appropriate direction.
+  async function crossShop(id,enter){
+    if(locked()||intro||dialogue||editor.open||firstBattleActive)return;
+    const s=shops[id],from=locationId;
+    if(enter?from!=='city':from!==id)return;
+    const fade=$('fade'),epoch=sceneEpoch,ms=mapFadeDuration(),
+      previous={transition:fade.style.transition,zIndex:fade.style.zIndex};
+    resetInput();transitioning=true;fade.style.zIndex='45';
+    fade.style.transition='opacity '+ms+'ms ease-in-out';fade.classList.add('black');
+    try{
+      await wait(ms+12);
+      if(epoch!==sceneEpoch)return;
+      if(enter){
+        const image=await loadInteriorImage(id);
+        if(image.decode)await image.decode();
+        if(epoch!==sceneEpoch)return;
+      }
+      saveWorld();
+      showLocation(enter?id:'city');
+      Object.assign(player,enter?{...s.spawn,direction:'up',moving:false}:
+        {x:s.street.returnX,y:s.street.returnY,direction:'down',moving:false});
+      if(mapImage.decode)await mapImage.decode();
+      if(epoch!==sceneEpoch)return;
+      rebuildDepth();nearestFree(player);updateCamera();drawPlayer();
+      // Keep the successful station-return loading approach: let the mobile
+      // renderer prepare the city before revealing it after any shop.
+      if(!enter){
+        const begin=performance.now();
+        for(const n of npcs)drawNpc(n);
+        await new Promise(requestAnimationFrame);
+        await wait(Math.max(0,3000-(performance.now()-begin)));
+      }else await new Promise(requestAnimationFrame);
+    }catch(error){
+      console.error('Seoul shop transition',error);
+      if(epoch===sceneEpoch){
+        if(locationId!==from){showLocation(from);Object.assign(player,enter?{x:s.street.returnX,y:s.street.returnY,direction:'down'}:{...s.spawn,direction:'up'});updateCamera();drawPlayer();}
+        notice('Unable to load map');
+      }
+    }finally{
+      if(epoch===sceneEpoch){
+        fade.classList.remove('black');await wait(ms+12);
+        if(epoch===sceneEpoch){fade.style.transition=previous.transition;fade.style.zIndex=previous.zIndex;transitioning=false;lastTime=0;resetInput();updateInteractionUI();}
+      }
+    }
+  }
+  const beforeTravel=updateTravel;
+  updateTravel=function(dt){
+    beforeTravel(dt);
+    if(!ready||intro||locked()||dialogue||editor.open||firstBattleActive)return;
+    const direction=currentDirection();
+    if(locationId==='city'&&direction==='up'){
+      for(const [id,s] of Object.entries(shops)){
+        const d=s.street;
+        // collision stops the player just beyond the building's physical base;
+        // threshold is within the narrow door, not a circular proximity trigger.
+        if(player.x>=d.left&&player.x<=d.right&&player.y<=d.threshold&&player.y>=d.threshold-12){
+          void crossShop(id,true);return;
+        }
+      }
+    }else if(shops[locationId]&&direction==='down'){
+      const d=shops[locationId].exit;
+      if(player.x>=d.left+6&&player.x<=d.right-6&&player.y>=d.y){
+        void crossShop(locationId,false);
+      }
+    }
+  };
+})();
 
 </script>
 </body>
