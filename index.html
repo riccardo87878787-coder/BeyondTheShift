@@ -904,6 +904,8 @@ function polygonPath(ctx,p){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,
 const stationGraphicsWork={draw:0,resize:0,depth:0,release:0};
 const stationDepthSpecs=new WeakMap();
 let stationLazyDepthEnabled=false;
+let stationFullReady=false;
+let stationPreloadedImages=[];
 function releaseStationDepth(node){
  const spec=stationDepthSpecs.get(node);
  if(!spec||!spec.ready)return;
@@ -1335,7 +1337,31 @@ async function changeLocation(id){
   if(returning){
    for(const n of npcs)drawNpc(n);
    const images=[mapImage,...npcs.flatMap(n=>Array.from(n.actor.images.values())),...vehicles.flatMap(v=>Array.from(v.actor.images.values())),...player.actor.images.values()].filter(im=>im.getAttribute('src'));
-   await Promise.allSettled(images.map(im=>im.decode()));
+   stationFullReady=true;
+   loadingCover.textContent='Loading Seoul — depth layers…';
+   for(let i=0;i<depthNodes.length;i++){
+    paintStationDepth(depthNodes[i]);
+    if(i%3===2)await new Promise(requestAnimationFrame);
+   }
+   staticFree(player.x,player.y);
+   const assets=[...npcs.flatMap(n=>[...Object.values(n.idleAssets||{}),...Object.values(n.walkAssets||{}),n.animation]),...vehicleAssets.bus,...vehicleAssets.car,...Object.values(playerAssets.idle),...Object.values(playerAssets.walk)].filter(Boolean);
+   const sources=new Set();
+   for(const a of assets){if(a.renderSrc||a.file)sources.add(a.renderSrc||a.file);if(a.freeze)sources.add(a.freeze);}
+   const saveSprite=seoulSaveMarker?.firstElementChild;
+   if(saveSprite?.dataset.stationSrc){saveSprite.src=saveSprite.dataset.stationSrc;images.push(saveSprite);}
+   stationPreloadedImages=[];
+   for(const src of sources){const im=new Image();im.src=src;stationPreloadedImages.push(im);}
+   const queue=[...images,...stationPreloadedImages];
+   let failures=0;
+   for(let i=0;i<queue.length;i+=4){
+    loadingCover.textContent=`Loading Seoul — ${Math.min(i+4,queue.length)}/${queue.length}`;
+    const results=await Promise.allSettled(queue.slice(i,i+4).map(im=>im.decode()));
+    failures+=results.filter(r=>r.status==='rejected').length;
+    if(epoch!==sceneEpoch)return;
+    await new Promise(requestAnimationFrame);
+   }
+   if(failures)console.warn('Seoul preload: image decode failures',failures);
+   loadingCover.textContent='Preparing Seoul…';
    if(epoch!==sceneEpoch)return;
    updateCamera();drawPlayer();for(const n of npcs)drawNpc(n);
    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
@@ -12532,7 +12558,7 @@ pendingNightSave=readRpgSave();
    let b=depthBounds.get(node);
    if(!b){b=[parseFloat(node.style.left),parseFloat(node.style.top),parseFloat(node.style.width),parseFloat(node.style.height)];depthBounds.set(node,b);}
    const far=outside(...b);
-   if(!far)paintStationDepth(node);
+   if(stationFullReady||!far)paintStationDepth(node);
    else{
     const extra=72/zoom;
     const [x,y,w,h]=b;
@@ -12546,8 +12572,8 @@ pendingNightSave=readRpgSave();
    const far=outside(point.x,point.y);
    setCulled(seoulSaveMarker,far);
    if(sprite?.dataset.stationSrc){
-    if(far&&sprite.hasAttribute('src'))sprite.removeAttribute('src');
-    else if(!far&&!sprite.hasAttribute('src'))sprite.src=sprite.dataset.stationSrc;
+    if(far&&!stationFullReady&&sprite.hasAttribute('src'))sprite.removeAttribute('src');
+    else if((stationFullReady||!far)&&!sprite.hasAttribute('src'))sprite.src=sprite.dataset.stationSrc;
    }
   }
   for(const node of culledActors)if(!node.isConnected){node.classList.remove('station-outside-viewport');culledActors.delete(node);}
@@ -12618,8 +12644,7 @@ pendingNightSave=readRpgSave();
  updateCamera=function(...args){const result=cameraBeforeNativeSeoul.apply(this,args);syncStationCulling();syncNativeMap();return result;};
  const locationBeforeNativeSeoul=showLocation;
  showLocation=function(...args){
-  if(locationId==='city'&&args[0]!=='city'&&stationDepthCache)
-   for(const node of stationDepthCache.nodes)releaseStationDepth(node);
+  if(locationId==='city'&&args[0]!=='city'){stationFullReady=false;stationPreloadedImages=[];if(stationDepthCache)for(const node of stationDepthCache.nodes)releaseStationDepth(node);}
   disable();
   const result=locationBeforeNativeSeoul.apply(this,args);
   // The destination camera is positioned by the transition before the fade is lifted.
