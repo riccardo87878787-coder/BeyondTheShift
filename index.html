@@ -1107,7 +1107,10 @@ function closeDialogue(question=true){
  if(!dialogue)return;
  const previous=dialogue;dialogue=null;$("speech").hidden=true;
  if(!previous.cucchiaioReturn&&previous.target?.owner&&!previous.target.owner.mapPainted){const n=previous.target.owner;n.talking=false;n.direction=n.previousDirection||n.direction;drawNpc(n);}
- if(previous.type==="intro"){intro=false;film.phase="play";setBaseMapZoom(CONFIG.zoom);}
+ if(previous.type==="intro"){
+  trainRun++;$("trainWindow").hidden=true;$("train").onload=null;$("train").onerror=null;$("train").removeAttribute("src");
+  intro=false;film.phase="play";setBaseMapZoom(CONFIG.zoom);
+ }
  if(question&&!languageUnlocked&&previous.type==="npc")reactionTime=2;
  resetInput();
 }
