@@ -615,10 +615,10 @@ let baseMapZoom=CONFIG.zoom;
 const companyInteriorSizeIds=new Set(Array.from({length:19},(_,i)=>'company-test-'+(14+i)));
 const b3InteriorSizeIds=new Set(Array.from({length:7},(_,i)=>'company-test-'+(26+i)));
 const gangnamDefaultMapSizes={gangnam:200,'gangnam-boutique':38};
-const seoulShopMapSizes={'seoul-gimbap':60,'seoul-pharmacy':60,'mart-station':60,'seoul-real-estate':40};
+const seoulShopMapSizes={'seoul-gimbap':60,'seoul-pharmacy':60,'mart-station':100,'seoul-real-estate':40};
 const defaultMapSize=id=>Object.hasOwn(seoulShopMapSizes,id)?seoulShopMapSizes[id]:id==='office'?80:id==='company-test-0'?70:gangnamDefaultMapSizes[id]??(b3InteriorSizeIds.has(id)?91:companyInteriorSizeIds.has(id)?50:100);
 // Old visual overrides are kept for previous builds; these rooms start at 50%.
-const mapSizeStorageId=id=>Object.hasOwn(seoulShopMapSizes,id)?id+':seoul-size-v2':id==='office'?'office:80-v2':id==='company-test-0'?id+':reception-70':Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
+const mapSizeStorageId=id=>id==='mart-station'?id+':seoul-size-v3':Object.hasOwn(seoulShopMapSizes,id)?id+':seoul-size-v2':id==='office'?'office:80-v2':id==='company-test-0'?id+':reception-70':Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
 const effectiveMapSize=id=>mapSizeByLocation.get(mapSizeStorageId(id))??defaultMapSize(id);
 const mapSizeFactor=()=>effectiveMapSize(locationId)/100;
 function setBaseMapZoom(value){
@@ -1300,6 +1300,75 @@ function showLocation(id){
 const originalDepth=rebuildDepth;rebuildDepth=function(){if(locationId==='city')originalDepth();else{depthNodes.forEach(n=>n.remove());depthNodes=[];for(const z of world.depth)makeDepth(z.polygon,z.baseY);}};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function mapFadeDuration(){return matchMedia('(prefers-reduced-motion: reduce)').matches?85:175;}
+function disposeSeoulActor(actor,removeNode=true){
+ if(!actor)return;
+ for(const img of actor.images.values()){img.onload=img.onerror=null;img.removeAttribute('src');}
+ actor.images.clear();actor.node.replaceChildren();actor.active=null;actor.renderedHeight=null;
+ if(removeNode)actor.node.remove();
+}
+function disposeSeoulImage(image){
+ if(!image)return;
+ image.onload=image.onerror=null;image.removeAttribute('src');
+}
+function releaseSeoulAsset(asset){
+ if(!asset)return;
+ cache.delete(asset.key);disposeSeoulImage(asset.image);asset.freeze=null;
+}
+function releaseSeoulDepth(nodes){
+ for(const node of nodes||[]){
+  if(stationDepthSpecs.has(node))releaseStationDepth(node);
+  if(node.tagName==='CANVAS'){node.width=1;node.height=1;}
+  node.remove();
+ }
+}
+async function releaseSeoulReturnResources(origin){
+ // The room is still selected and the screen is fully black.
+ // Persist its geometry independently before destroying its graphics.
+ if(origin!=='office')saveWorld();
+ releaseSeoulDepth(depthNodes);depthNodes=[];
+ releaseSeoulDepth(stationDepthCache?.nodes);stationDepthCache=null;
+ stationFullReady=false;stationCollisionSource=null;stationCollisionBounds=[];
+ for(const image of stationPreloadedImages)disposeSeoulImage(image);
+ stationPreloadedImages=[];
+ // Office NPCs and its image are released by the normal showLocation exit.
+ // Shops likewise drop the independent decoded interior image.
+ if(origin==='mart-station'){
+  const shop=MART_SHOPS[origin];
+  disposeSeoulImage(shop.image);delete shop.image;shopImages.delete(origin);
+ }else if(origin!=='office'){
+  const loaded=interiorImages[origin];
+  delete interiorImages[origin];
+  if(loaded)try{disposeSeoulImage(await loaded);}catch(_){}
+ }
+ // Clear the old station actors and their per-map assets (not the game state).
+ // No existing GIF/vehicle DOM survives this return.
+ for(const n of cityNpcs){
+  disposeSeoulActor(n.actor);
+  for(const a of new Set([...Object.values(n.idleAssets||{}),...Object.values(n.walkAssets||{}),n.animation]))releaseSeoulAsset(a);
+  n.idleAssets={};n.walkAssets={};n.animation=null;
+ }
+ cityNpcs.length=0;
+ for(const v of vehicles)disposeSeoulActor(v.actor);
+ vehicles.length=0;
+ for(const a of new Set([...vehicleAssets.bus,...vehicleAssets.car]))releaseSeoulAsset(a);
+ vehicleAssets.bus=[];vehicleAssets.car=[];
+ // Rico's source sprites may also be owned by other party systems. Evict
+ // their loader entries without neutering any shared references.
+ for(const a of [...Object.values(playerAssets.idle),...Object.values(playerAssets.walk)])if(a)cache.delete(a.key);
+ disposeSeoulActor(player.actor,false);
+ mapImage.onload=null;mapImage.removeAttribute('src');
+ if(validWorld(cityWorld))cityWorld=copy(cityWorld);
+}
+async function reloadSeoulActors(){
+ // Use exactly the original station loader, not a second set of NPC definitions.
+ npcs.splice(0,npcs.length);
+ await Promise.all([originalLoadCharacters(),loadVehicles()]);
+ cityNpcs.push(...npcs);
+ const vendor=cityNpcs.find(n=>n.id==='09_negoziante_mart');
+ if(jobAssigned&&vendor){vendor.actor.node.hidden=true;const index=npcs.indexOf(vendor);if(index!==-1)npcs.splice(index,1);}
+ for(const n of npcs){nearestFree(n);drawNpc(n);}
+ nextBus=random(2,5);nextCar=random(1,4);
+}
 async function changeLocation(id,returnPosition=null){
  if(locked())return;
  resetInput();transitioning=true;
@@ -1319,7 +1388,8 @@ async function changeLocation(id,returnPosition=null){
    loadingCover=document.createElement('div');
    Object.assign(loadingCover.style,{position:'fixed',inset:'0',background:'#000',zIndex:'2147483647',pointerEvents:'auto'});
    document.body.appendChild(loadingCover);blackStarted=performance.now();
-   if(origin!=='office')saveWorld();
+   await releaseSeoulReturnResources(origin);
+   if(epoch!==sceneEpoch)return;
   }
   if(!returning&&id==='city'&&startFreshStationReturn()){
    restarting=true;
@@ -1330,7 +1400,6 @@ async function changeLocation(id,returnPosition=null){
   showLocation(id);
   const start=id==='office'?OFFICE.start:(returnPosition||STATION_RETURN_POSITION);
   Object.assign(player,start,{direction:id==='office'?'up':'down',moving:false});
-  if(returning)nearestFree(player);
   setBaseMapZoom(id==='office'?Math.max(viewWidth/CONFIG.width,viewHeight/CONFIG.height):CITY_PLAY_ZOOM);
    lastTime=0;
   if(id==='city'){
@@ -1338,6 +1407,11 @@ async function changeLocation(id,returnPosition=null){
    try{await mapImage.decode();}catch(error){if(!mapImage.complete||!mapImage.naturalWidth)throw error;}
    if(epoch!==sceneEpoch)return;
    rebuildDepth();
+  }
+  if(returning){
+   await reloadSeoulActors();
+   if(epoch!==sceneEpoch)return;
+   nearestFree(player);
   }
   drawPlayer();updateCamera();
   if(returning){
@@ -12790,13 +12864,15 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   const beforeShow=showLocation;
   showLocation=function(id){
     const origin=locationId;
-    if(cashier){cashier.actor.node.remove();cashier=null;}
+    if(cashier){disposeSeoulActor(cashier.actor);cashier=null;}
     const result=beforeShow(id);
     if(shops[origin]&&origin!==id){
       // Only the active shop remains decoded; do not retain all three 2K interiors.
+      const image=interiorImages[origin];
       delete interiorImages[origin];
+      if(image)void image.then(disposeSeoulImage).catch(()=>{});
     }
-    if(origin===martId&&id!==martId){shopImages.delete(martId);delete MART_SHOPS[martId].image;}
+    if(origin===martId&&id!==martId){disposeSeoulImage(MART_SHOPS[martId].image);shopImages.delete(martId);delete MART_SHOPS[martId].image;}
     if(shops[id]){
       const s=shops[id];
       setTextIfChanged('status',s.name);
