@@ -571,7 +571,7 @@ const NPC_DATA=[
   npc("03_uomo_panchina","Uomo della panchina",361,268,"right",{old:true}),
   npc("04_donna_panchina","Donna della panchina",416,268,"left",{old:true}),
   npc("05_signora_fermata","Signora alla fermata",1370,259,"down",{old:true}),
-  npc("06_persona_cane","Persona con cane",389,340,"right",{route:[[389,340],[859,340]],speed:27,dog:true}),
+  npc("06_persona_cane","Persona con cane",389,344,"right",{route:[[389,344],[859,344]],speed:27,dog:true}),
   npc("07_impiegato_borsa","Impiegato",742,526,"down",{route:[[742,526],[742,710]],speed:29}),
   npc("09_negoziante_mart","Negoziante MART",241,971,"down"),
   npc("10_cliente_gimbap","Cliente GIMBAP",1030,728,"left"),
@@ -615,9 +615,10 @@ let baseMapZoom=CONFIG.zoom;
 const companyInteriorSizeIds=new Set(Array.from({length:19},(_,i)=>'company-test-'+(14+i)));
 const b3InteriorSizeIds=new Set(Array.from({length:7},(_,i)=>'company-test-'+(26+i)));
 const gangnamDefaultMapSizes={gangnam:200,'gangnam-boutique':38};
-const defaultMapSize=id=>id==='office'?80:id==='company-test-0'?70:gangnamDefaultMapSizes[id]??(b3InteriorSizeIds.has(id)?91:companyInteriorSizeIds.has(id)?50:100);
+const seoulShopMapSizes={'seoul-gimbap':60,'seoul-pharmacy':60,'mart-station':60,'seoul-real-estate':40};
+const defaultMapSize=id=>Object.hasOwn(seoulShopMapSizes,id)?seoulShopMapSizes[id]:id==='office'?80:id==='company-test-0'?70:gangnamDefaultMapSizes[id]??(b3InteriorSizeIds.has(id)?91:companyInteriorSizeIds.has(id)?50:100);
 // Old visual overrides are kept for previous builds; these rooms start at 50%.
-const mapSizeStorageId=id=>id==='office'?'office:80-v2':id==='company-test-0'?id+':reception-70':Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
+const mapSizeStorageId=id=>Object.hasOwn(seoulShopMapSizes,id)?id+':seoul-size-v2':id==='office'?'office:80-v2':id==='company-test-0'?id+':reception-70':Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
 const effectiveMapSize=id=>mapSizeByLocation.get(mapSizeStorageId(id))??defaultMapSize(id);
 const mapSizeFactor=()=>effectiveMapSize(locationId)/100;
 function setBaseMapZoom(value){
@@ -1299,23 +1300,27 @@ function showLocation(id){
 const originalDepth=rebuildDepth;rebuildDepth=function(){if(locationId==='city')originalDepth();else{depthNodes.forEach(n=>n.remove());depthNodes=[];for(const z of world.depth)makeDepth(z.polygon,z.baseY);}};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function mapFadeDuration(){return matchMedia('(prefers-reduced-motion: reduce)').matches?85:175;}
-async function changeLocation(id){
+async function changeLocation(id,returnPosition=null){
  if(locked())return;
  resetInput();transitioning=true;
- const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,fadeMs=mapFadeDuration();
+ const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,previousZ=fade.style.zIndex,fadeMs=mapFadeDuration();
  let restarting=false;
- const returning=id==='city'&&locationId==='office';
- let loadingCover=null;
- if(returning){
-  loadingCover=document.createElement('div');loadingCover.textContent='Loading Seoul…';
-  Object.assign(loadingCover.style,{position:'fixed',inset:'0',background:'#000',color:'#fff',display:'grid',placeItems:'center',zIndex:'2147483647',font:'16px sans-serif',pointerEvents:'auto'});
-  document.body.appendChild(loadingCover);
- }
+ const origin=locationId;
+ const returning=id==='city'&&(origin==='office'||Object.hasOwn(seoulShopMapSizes,origin));
+ let loadingCover=null,blackStarted=0;
+ fade.style.zIndex='45';
  fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
  fade.classList.add('black');
  try{
   await Promise.all([wait(fadeMs+12),id==='office'?loadOfficeMap():null,id==='office'?loadOfficeNpcs():null]);
   if(epoch!==sceneEpoch)return;
+  if(returning){
+   // Begin fully black after the visible fade-out. No loading text.
+   loadingCover=document.createElement('div');
+   Object.assign(loadingCover.style,{position:'fixed',inset:'0',background:'#000',zIndex:'2147483647',pointerEvents:'auto'});
+   document.body.appendChild(loadingCover);blackStarted=performance.now();
+   if(origin!=='office')saveWorld();
+  }
   if(!returning&&id==='city'&&startFreshStationReturn()){
    restarting=true;
    // Recover if this browser cancels the reload. Never retry indefinitely.
@@ -1323,8 +1328,9 @@ async function changeLocation(id){
    return;
   }
   showLocation(id);
-  const start=id==='office'?OFFICE.start:STATION_RETURN_POSITION;
-  Object.assign(player,start,{direction:id==='office'?'up':'down'});
+  const start=id==='office'?OFFICE.start:(returnPosition||STATION_RETURN_POSITION);
+  Object.assign(player,start,{direction:id==='office'?'up':'down',moving:false});
+  if(returning)nearestFree(player);
   setBaseMapZoom(id==='office'?Math.max(viewWidth/CONFIG.width,viewHeight/CONFIG.height):CITY_PLAY_ZOOM);
    lastTime=0;
   if(id==='city'){
@@ -1338,7 +1344,6 @@ async function changeLocation(id){
    for(const n of npcs)drawNpc(n);
    const images=[mapImage,...npcs.flatMap(n=>Array.from(n.actor.images.values())),...vehicles.flatMap(v=>Array.from(v.actor.images.values())),...player.actor.images.values()].filter(im=>im.getAttribute('src'));
    stationFullReady=true;
-   loadingCover.textContent='Loading Seoul — depth layers…';
    for(let i=0;i<depthNodes.length;i++){
     paintStationDepth(depthNodes[i]);
     if(i%3===2)await new Promise(requestAnimationFrame);
@@ -1354,17 +1359,16 @@ async function changeLocation(id){
    const queue=[...images,...stationPreloadedImages];
    let failures=0;
    for(let i=0;i<queue.length;i+=4){
-    loadingCover.textContent=`Loading Seoul — ${Math.min(i+4,queue.length)}/${queue.length}`;
     const results=await Promise.allSettled(queue.slice(i,i+4).map(im=>im.decode()));
     failures+=results.filter(r=>r.status==='rejected').length;
     if(epoch!==sceneEpoch)return;
     await new Promise(requestAnimationFrame);
    }
    if(failures)console.warn('Seoul preload: image decode failures',failures);
-   loadingCover.textContent='Preparing Seoul…';
    if(epoch!==sceneEpoch)return;
    updateCamera();drawPlayer();for(const n of npcs)drawNpc(n);
    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+   await wait(Math.max(0,3000-(performance.now()-blackStarted)));
   }
   await new Promise(requestAnimationFrame);
   if(id==='city')await new Promise(requestAnimationFrame);
@@ -1373,7 +1377,7 @@ async function changeLocation(id){
   loadingCover?.remove();
   if(epoch===sceneEpoch&&!restarting){
    fade.classList.remove('black');await wait(fadeMs+12);
-   if(epoch===sceneEpoch){fade.style.transition=previous;lastTime=0;transitioning=false;}
+   if(epoch===sceneEpoch){fade.style.transition=previous;fade.style.zIndex=previousZ;lastTime=0;transitioning=false;resetInput();}
   }
  }
 }
@@ -1387,7 +1391,7 @@ function doorNearby(){if(locationId==='hongdeon')return false;return locationId=
 const doorButton=document.createElement('button'),doorIcon=document.createElement('img');doorButton.id='doorInteraction';doorButton.className='marker object';doorButton.hidden=true;doorIcon.src=UI_ASSETS.exclamation;doorIcon.alt='!';doorButton.appendChild(doorIcon);$('interactions').appendChild(doorButton);
 doorIcon.onerror=()=>{doorIcon.hidden=true;doorButton.textContent='!';Object.assign(doorButton.style,{color:'#d92532',fontWeight:'900',fontSize:'30px',background:'#fff6df',border:'2px solid #68757f',borderRadius:'6px'});};
 doorButton.onclick=e=>{e.preventDefault();e.stopPropagation();if(ready&&!intro&&!dialogue&&!editor.open&&!locked()&&doorNearby())changeLocation(locationId==='city'?'office':'city');};
-function updateDoorMarker(){const show=ready&&!intro&&!dialogue&&!editor.open&&!locked()&&doorNearby();if(!show){doorButton.hidden=true;return;}const anchor=locationId==='city'?{x:1122,y:919}:{x:510,y:1260},p=screenPosition(anchor);doorButton.style.left=clamp(p.x,24,Math.max(24,viewWidth-24))+'px';doorButton.style.top=clamp(p.y,52,Math.max(52,viewHeight-25))+'px';doorButton.setAttribute('aria-label',locationId==='city'?'Enter Job Center':'Exit Job Center');setVisible(doorButton,true,doorIcon);}
+function updateDoorMarker(){doorButton.hidden=true;}
 const originalUI=updateInteractionUI;updateInteractionUI=function(){originalUI();updateDoorMarker();$('menuOpen').hidden=!menuUnlocked||!ready||intro||dialogue||locked();};
 /* 24 · DIALOGO PRINCIPALE, PENSIERO E CONSEGNA */
 UI_ASSETS.thought='icons/file_000000006f608209b1c6d6380111193e.png';
@@ -4706,12 +4710,12 @@ function paintWarehouseMarkers(){
   warehouseMarker('exit-seon-house',{x,y:y-54},()=>void changeWarehouseArea(YEONNAM.id,YEONNAM.houseDoor,'down'),'Exit to Yeonnam-dong');
  }
  const entrance=MART_ENTRANCES[locationId];
- if(entrance&&martNear(entrance.door.x,entrance.door.y,entrance.range))
+ if(locationId!=='city'&&entrance&&martNear(entrance.door.x,entrance.door.y,entrance.range))
   warehouseMarker('enter-mart',{x:entrance.door.x,y:entrance.door.y-58},enterMartFromStreet,'Enter MART');
  const shop=MART_SHOPS[locationId];
  if(shop){
   $('editorOpen').hidden=false;
-  if(martNear(shop.exit.x,shop.exit.y,shop.exitRange))
+  if(locationId!=='mart-station'&&martNear(shop.exit.x,shop.exit.y,shop.exitRange))
    warehouseMarker('exit-mart',shop.exitMarker,()=>{const outside=MART_SHOPS[locationId].street||(locationId==='mart-station'?'city':'hongdeon');
     const point=MART_ENTRANCES[outside].returnPoint;
     if(outside==='gangnam')void changeSewerArea(outside,{...point,direction:'down'});
@@ -12792,6 +12796,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
       // Only the active shop remains decoded; do not retain all three 2K interiors.
       delete interiorImages[origin];
     }
+    if(origin===martId&&id!==martId){shopImages.delete(martId);delete MART_SHOPS[martId].image;}
     if(shops[id]){
       const s=shops[id];
       setTextIfChanged('status',s.name);
@@ -12817,6 +12822,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     if(locked()||intro||dialogue||editor.open||firstBattleActive)return;
     const s=shops[id],from=locationId;
     if(enter?from!=='city':from!==id)return;
+    if(!enter)return changeLocation('city',{x:s.street.returnX,y:s.street.returnY});
     const fade=$('fade'),epoch=sceneEpoch,ms=mapFadeDuration(),
       previous={transition:fade.style.transition,zIndex:fade.style.zIndex};
     resetInput();transitioning=true;fade.style.zIndex='45';
@@ -12824,30 +12830,20 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     try{
       await wait(ms+12);
       if(epoch!==sceneEpoch)return;
-      if(enter){
-        const image=await loadInteriorImage(id);
-        if(image.decode)await image.decode();
-        if(epoch!==sceneEpoch)return;
-      }
+      const image=await loadInteriorImage(id);
+      if(image.decode)await image.decode();
+      if(epoch!==sceneEpoch)return;
       saveWorld();
-      showLocation(enter?id:'city');
-      Object.assign(player,enter?{...s.spawn,direction:'up',moving:false}:
-        {x:s.street.returnX,y:s.street.returnY,direction:'down',moving:false});
+      showLocation(id);
+      Object.assign(player,{...s.spawn,direction:'up',moving:false});
       if(mapImage.decode)await mapImage.decode();
       if(epoch!==sceneEpoch)return;
       rebuildDepth();nearestFree(player);updateCamera();drawPlayer();
-      // Keep the successful station-return loading approach: let the mobile
-      // renderer prepare the city before revealing it after any shop.
-      if(!enter){
-        const begin=performance.now();
-        for(const n of npcs)drawNpc(n);
-        await new Promise(requestAnimationFrame);
-        await wait(Math.max(0,3000-(performance.now()-begin)));
-      }else await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
     }catch(error){
       console.error('Seoul shop transition',error);
       if(epoch===sceneEpoch){
-        if(locationId!==from){showLocation(from);Object.assign(player,enter?{x:s.street.returnX,y:s.street.returnY,direction:'down'}:{...s.spawn,direction:'up'});updateCamera();drawPlayer();}
+        if(locationId!==from){showLocation(from);Object.assign(player,{x:s.street.returnX,y:s.street.returnY,direction:'down'});updateCamera();drawPlayer();}
         notice('Unable to load map');
       }
     }finally{
@@ -12863,6 +12859,12 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     if(!ready||intro||locked()||dialogue||editor.open||firstBattleActive)return;
     const direction=currentDirection();
     if(locationId==='city'&&direction==='up'){
+      if(player.x>=270&&player.x<=290&&player.y>=955&&player.y<=967){
+        resetInput();enterMartFromStreet();return;
+      }
+      if(player.x>=1073&&player.x<=1155&&player.y>=969&&player.y<=978){
+        void changeLocation('office');return;
+      }
       for(const [id,s] of Object.entries(shops)){
         const d=s.street;
         // collision stops the player just beyond the building's physical base;
@@ -12870,6 +12872,12 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
         if(player.x>=d.left&&player.x<=d.right&&player.y<=d.threshold&&player.y>=d.threshold-12){
           void crossShop(id,true);return;
         }
+      }
+    }else if(locationId==='office'&&direction==='down'){
+      if(player.x>=380&&player.x<=640&&player.y>=1340)void changeLocation('city');
+    }else if(locationId===martId&&direction==='down'){
+      if(player.x>=610*MART_SHOP_SCALE&&player.x<=750*MART_SHOP_SCALE&&player.y>=1157*MART_SHOP_SCALE){
+        void changeLocation('city',MART_ENTRANCES.city.returnPoint);
       }
     }else if(shops[locationId]&&direction==='down'){
       const d=shops[locationId].exit;
