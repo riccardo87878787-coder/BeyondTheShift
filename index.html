@@ -615,7 +615,7 @@ let baseMapZoom=CONFIG.zoom;
 const companyInteriorSizeIds=new Set(Array.from({length:19},(_,i)=>'company-test-'+(14+i)));
 const b3InteriorSizeIds=new Set(Array.from({length:7},(_,i)=>'company-test-'+(26+i)));
 const gangnamDefaultMapSizes={gangnam:200,'gangnam-boutique':38};
-const seoulShopMapSizes={'seoul-gimbap':60,'seoul-pharmacy':60,'mart-station':100,'seoul-real-estate':40};
+const seoulShopMapSizes={'seoul-gimbap':60,'seoul-pharmacy':60,'mart-station':100,'seoul-real-estate':40,'seoul-warehouse':50};
 const defaultMapSize=id=>Object.hasOwn(seoulShopMapSizes,id)?seoulShopMapSizes[id]:id==='office'?80:id==='company-test-0'?70:gangnamDefaultMapSizes[id]??(b3InteriorSizeIds.has(id)?91:companyInteriorSizeIds.has(id)?50:100);
 // Old visual overrides are kept for previous builds; these rooms start at 50%.
 const mapSizeStorageId=id=>id==='mart-station'?id+':seoul-size-v3':Object.hasOwn(seoulShopMapSizes,id)?id+':seoul-size-v2':id==='office'?'office:80-v2':id==='company-test-0'?id+':reception-70':Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
@@ -9801,9 +9801,15 @@ const COMPANY_2F_SEATED={"company-test-1":[{"id":"2f-1-1","role":"Employee","x":
    }
    return out;
  }
+ // Approved Seoul shop NPC placements from the exported editor JSON.
+ const approvedShopNpcLayout={"seoul-gimbap":{"npc:gimbap-cook":{"dx":-3,"dy":47,"scale":100,"rotation":0,"depth":0,"top":0,"right":0,"bottom":0,"left":0,"mask":[]}},"seoul-pharmacy":{"npc:pharmacy-staff":{"dx":46,"dy":48,"scale":100,"rotation":0,"depth":0,"top":0,"right":0,"bottom":0,"left":0,"mask":[]}},"seoul-real-estate":{"npc:estate-agent":{"dx":268,"dy":113,"scale":100,"rotation":0,"depth":0,"top":0,"right":0,"bottom":0,"left":0,"mask":[]}}};
+ for(const [map,records] of Object.entries(approvedShopNpcLayout))layout[map]=parseMap(records);
  try{
    const saved=JSON.parse(localStorage.getItem(storageKey)||'{}');
-   for(const [map,records] of Object.entries(saved))layout[map]=parseMap(records);
+   for(const [map,records] of Object.entries(saved)){
+     const current=parseMap(records);
+     layout[map]=Object.assign(Object.create(null),layout[map]||{},current);
+   }
  }catch(_){}
  function mapLayout(){return layout[locationId]??(layout[locationId]=Object.create(null))}
  function save(){
@@ -9992,7 +9998,13 @@ const COMPANY_2F_SEATED={"company-test-1":[{"id":"2f-1-1","role":"Employee","x":
      if(performance.now()-touchAt>450)action.call(button,event);
    };
  }
- $('npcEditorReset').onclick=()=>{if(!selected)return;delete mapLayout()[selected];save();sync();refreshFields();paintEditor()};
+ $('npcEditorReset').onclick=()=>{
+   if(!selected)return;
+   const approved=approvedShopNpcLayout[locationId]?.[selected];
+   if(approved)mapLayout()[selected]=parseSettings(approved);
+   else delete mapLayout()[selected];
+   save();sync();refreshFields();paintEditor();
+ };
  $('npcEditorDownload').onclick=()=>{
    save();
    const maps=Object.fromEntries(Object.entries(layout).filter(([,data])=>Object.keys(data).length));
@@ -13031,6 +13043,18 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
         ['Guest chair west',222,690,147,174],['Guest chair east',438,690,147,174],
         ['Bookcase',40,772,78,421],['Flower table',77,1115,160,113]
       ]
+    },
+    'seoul-warehouse':{
+      map:dir+'file_0000000015cc821193341a72f3e3d29d.png',name:'WAREHOUSE',
+      street:{left:280,right:306,threshold:728,returnX:293,returnY:734},
+      exit:{left:758,right:920,y:1178},spawn:{x:839,y:1100},floorEnd:1193,
+      walls:[rect(0,0,1024,440),rect(0,440,48,753),rect(977,440,47,753)],
+      furniture:[
+        ['North shelving',216,92,592,350],
+        ['Northwest pallets',72,258,133,164],['Northeast pallets',820,220,151,204],
+        ['West shelving',48,458,129,547],['East shelving',847,438,130,566],
+        ['Southwest cartons',54,1018,165,164]
+      ]
     }
   };
   for(const [id,s] of Object.entries(shops)){
@@ -13212,7 +13236,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   updateInteractionUI=function(){
     beforeUI();
     if(shops[locationId]){doorButton.hidden=true;portalButton.hidden=true;testHongButton.hidden=true;}
-    const show=Object.hasOwn(seoulShopMapSizes,locationId)&&ready&&!intro&&!dialogue&&!locked()&&!editor.open&&!firstBattleActive;
+    const show=Object.hasOwn(seoulShopMapSizes,locationId)&&locationId!=='seoul-warehouse'&&ready&&!intro&&!dialogue&&!locked()&&!editor.open&&!firstBattleActive;
     if(npcEditShortcut.hidden===show)npcEditShortcut.hidden=!show;
   };
   // No interaction marker or click handler. The player's feet must reach the
