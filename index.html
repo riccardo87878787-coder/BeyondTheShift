@@ -908,7 +908,7 @@ function polygonPath(ctx,p){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,
 const stationGraphicsWork={draw:0,resize:0,depth:0,release:0};
 const stationDepthSpecs=new WeakMap();
 let stationLazyDepthEnabled=false;
-let stationFullReady=false,stationReturnWarming=false;
+let stationFullReady=false,stationReturnWarming=false,stationReturnCameraOffset=null;
 let stationPreloadedImages=[];
 function releaseStationDepth(node){
  const spec=stationDepthSpecs.get(node);
@@ -1013,7 +1013,9 @@ window.addEventListener("blur",resetInput);document.addEventListener("visibility
 let cucchiaioReturn=null;
 function updateCamera(){
  const sceneFocus=locationId==='restaurant'?cucchiaioReturn?.focus:null;
- const anchor=intro?film.anchor:sceneFocus||player,w=viewWidth/zoom,h=viewHeight/zoom;
+ const baseAnchor=intro?film.anchor:sceneFocus||player;
+ const anchor=stationReturnWarming&&stationReturnCameraOffset&&locationId==='city'
+   ?{x:baseAnchor.x+stationReturnCameraOffset.x,y:baseAnchor.y+stationReturnCameraOffset.y}:baseAnchor,w=viewWidth/zoom,h=viewHeight/zoom;
  camera.x=CONFIG.width>w?clamp(anchor.x-w/2,0,CONFIG.width-w):(CONFIG.width-w)/2;
  camera.y=CONFIG.height>h?clamp(anchor.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;
  scene.style.transform=`translate(${-camera.x*zoom}px,${-camera.y*zoom}px) scale(${zoom})`;
@@ -1440,7 +1442,8 @@ async function repairSeoulReturnAssets(){
 // Prepare the real player image elements, then let the normal frame loop warm up
 // while input remains locked. An almost-opaque black cover avoids compositor
 // occlusion of the scene; the existing black fade is restored before reveal.
-async function warmSeoulReturn(cover,fade,epoch,blackStarted){
+async function warmSeoulReturn(cover,fade,epoch,blackStarted,origin){
+ const pharmacy=origin==='seoul-pharmacy';
  const playerSet=currentPlayerAssets();
  for(const mode of ['idle','walk'])for(const d of Object.keys(IT)){
   const asset=playerSet[mode]?.[d];
@@ -1460,19 +1463,28 @@ async function warmSeoulReturn(cover,fade,epoch,blackStarted){
   // Spawn the first normal bus and car during warm-up, not after control returns.
   nextBus=0;nextCar=0;
   let started=null,frames=0;
-  const duration=Math.max(2000,3500-(performance.now()-blackStarted));
+  const duration=Math.max(pharmacy?3000:2000,3500-(performance.now()-blackStarted));
+  // Pharmacy exits show a heavier group of foreground textures. Warm neighbouring
+  // viewport tiles under the black cover, then hold the real camera for the final second.
+  const pharmacyOffsets=[{x:-80,y:0},{x:80,y:0},{x:0,y:-70},{x:0,y:70}];
   while(epoch===sceneEpoch){
    const now=await new Promise(requestAnimationFrame);
    if(epoch!==sceneEpoch)return false;
    if(document.hidden){started=null;frames=0;continue;}
    if(started===null)started=now;
    frames++;
-   if(now-started>=duration&&frames>=24)break;
+   if(pharmacy){
+    const elapsed=now-started;
+    stationReturnCameraOffset=elapsed<2000?pharmacyOffsets[Math.min(3,Math.floor(elapsed/500))]:null;
+   }
+   if(now-started>=duration&&frames>=(pharmacy?36:24))break;
   }
   return epoch===sceneEpoch;
  }finally{
   stationReturnWarming=false;
+  stationReturnCameraOffset=null;
   cover.style.background='#000';
+  if(pharmacy&&epoch===sceneEpoch&&locationId==='city')updateCamera();
   fade.style.opacity=oldOpacity;
   void fade.offsetWidth;
   fade.style.transition=oldTransition;
@@ -1562,7 +1574,7 @@ async function changeLocation(id,returnPosition=null){
    updateCamera();drawPlayer();for(const n of npcs)drawNpc(n);
    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
    // Warm actual animation and compositing for two seconds after readiness.
-   if(!await warmSeoulReturn(loadingCover,fade,epoch,blackStarted))return;
+   if(!await warmSeoulReturn(loadingCover,fade,epoch,blackStarted,origin))return;
    returnReady=true;
   }
   await new Promise(requestAnimationFrame);
