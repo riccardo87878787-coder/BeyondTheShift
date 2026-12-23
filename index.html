@@ -908,7 +908,7 @@ function polygonPath(ctx,p){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,
 const stationGraphicsWork={draw:0,resize:0,depth:0,release:0};
 const stationDepthSpecs=new WeakMap();
 let stationLazyDepthEnabled=false;
-let stationFullReady=false;
+let stationFullReady=false,stationReturnWarming=false;
 let stationPreloadedImages=[];
 function releaseStationDepth(node){
  const spec=stationDepthSpecs.get(node);
@@ -1196,7 +1196,7 @@ function tick(now){
    if(!dialogue&&!locked()){const d=currentDirection();if(d){player.direction=d;const v=VECTORS[d],step=PLAYER_WALK_SCREEN_SPEED*dt/zoom;moveEntity(player,v.x*step,v.y*step);}}
    player.moving=Math.hypot(player.x-x,player.y-y)>.0001;
   }
-  updateOfficeSequence(dt);updateTravel(dt);if(!locked()){updateNpcs(dt);if(locationId==="city")updateTraffic(dt);}updateCamera();drawPlayer();updateInteractionUI();updateStatus();
+  updateOfficeSequence(dt);updateTravel(dt);if(!locked()||(stationReturnWarming&&transitioning&&locationId==="city")){updateNpcs(dt);if(locationId==="city")updateTraffic(dt);}updateCamera();drawPlayer();updateInteractionUI();updateStatus();
  }
  requestAnimationFrame(tick);
 }
@@ -1437,6 +1437,47 @@ async function repairSeoulReturnAssets(){
  const results=await Promise.allSettled(jobs);
  if(results.some(r=>r.status==='rejected'))throw Error('Some Seoul assets are not ready');
 }
+// Prepare the real player image elements, then let the normal frame loop warm up
+// while input remains locked. An almost-opaque black cover avoids compositor
+// occlusion of the scene; the existing black fade is restored before reveal.
+async function warmSeoulReturn(cover,fade,epoch,blackStarted){
+ const playerSet=currentPlayerAssets();
+ for(const mode of ['idle','walk'])for(const d of Object.keys(IT)){
+  const asset=playerSet[mode]?.[d];
+  if(asset)setAsset(player.actor,asset);
+ }
+ drawPlayer();updateCamera();
+ const images=[...player.actor.images.values()].filter(im=>im.getAttribute('src'));
+ if(!await waitForSeoulReturnReady(async()=>{
+  const results=await Promise.allSettled(images.map(decodeSeoulReturnImage));
+  if(results.some(r=>r.status==='rejected'))throw Error('Player animation not ready');
+ },cover,epoch))return false;
+ const oldOpacity=fade.style.opacity,oldTransition=fade.style.transition;
+ try{
+  fade.style.transition='none';fade.style.opacity='0';
+  cover.style.background='rgba(0,0,0,0.99)';
+  stationReturnWarming=true;
+  // Spawn the first normal bus and car during warm-up, not after control returns.
+  nextBus=0;nextCar=0;
+  let started=null,frames=0;
+  const duration=Math.max(2000,3500-(performance.now()-blackStarted));
+  while(epoch===sceneEpoch){
+   const now=await new Promise(requestAnimationFrame);
+   if(epoch!==sceneEpoch)return false;
+   if(document.hidden){started=null;frames=0;continue;}
+   if(started===null)started=now;
+   frames++;
+   if(now-started>=duration&&frames>=24)break;
+  }
+  return epoch===sceneEpoch;
+ }finally{
+  stationReturnWarming=false;
+  cover.style.background='#000';
+  fade.style.opacity=oldOpacity;
+  void fade.offsetWidth;
+  fade.style.transition=oldTransition;
+ }
+}
 async function changeLocation(id,returnPosition=null){
  if(locked())return;
  resetInput();transitioning=true;
@@ -1520,8 +1561,8 @@ async function changeLocation(id,returnPosition=null){
    if(epoch!==sceneEpoch)return;
    updateCamera();drawPlayer();for(const n of npcs)drawNpc(n);
    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
-   // At least 3.5 s black in total, and at least 500 ms after all checks pass.
-   await wait(Math.max(500,3500-(performance.now()-blackStarted)));
+   // Warm actual animation and compositing for two seconds after readiness.
+   if(!await warmSeoulReturn(loadingCover,fade,epoch,blackStarted))return;
    returnReady=true;
   }
   await new Promise(requestAnimationFrame);
