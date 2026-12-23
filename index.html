@@ -1493,10 +1493,11 @@ async function warmSeoulReturn(cover,fade,epoch,blackStarted,origin){
 async function changeLocation(id,returnPosition=null){
  if(locked())return;
  resetInput();transitioning=true;
- const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,previousZ=fade.style.zIndex,fadeMs=mapFadeDuration();
+ const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,previousZ=fade.style.zIndex;
  let restarting=false;
  const origin=locationId;
  const returning=id==='city'&&(origin==='office'||Object.hasOwn(seoulShopMapSizes,origin));
+ const fadeMs=id==='city'&&Object.hasOwn(seoulShopMapSizes,origin)?Math.min(mapFadeDuration(),100):mapFadeDuration();
  let loadingCover=null,blackStarted=0,returnReady=false;
  fade.style.zIndex='45';
  fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
@@ -13003,11 +13004,121 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   const correctedCheckout=w=>{w.depth=w.depth.filter(z=>z.name!=='Checkout');w.depth.push(copy(leftShelf),copy(frontCounter));return w;};
   registerEditableMap({...martConfig,map:MART_SHOPS[martId].map,key:'tarai-map-editor:mart-station:Map/07072479-e89f-41ef-9c68-071fe35effdd.png',version:'mart-station-sprite-v3',world:correctedCheckout(martWorld),
     migrateWorld:saved=>saved.version==='mart-staffed-v2'?correctedCheckout(copy(saved.world)):saved.version==='mart-staffed-v1'?correctedCheckout(scaleMartShopWorld(saved.world,.4)):null});
+  // Independent shop NPCs. Load only the two/one sheets for the active room.
+  // Every sheet has four separate poses: down, up, right, left.
+  const shopPeople={
+    'seoul-gimbap':[
+      {id:'gimbap-cook',file:'Gimbap_Cuoca.png',name:'Cook',koName:'주방 직원',x:430,y:535,direction:'down',staff:true,service:[258,625,688,835],en:'The gimbap is ready! Would you like some kimchi too?',ko:'김밥 나왔어요! 김치도 드릴까요?'},
+      {id:'gimbap-customer',file:'Gimbap_Impiegato.png',name:'Customer',koName:'손님',x:430,y:718,direction:'up',en:'Thirty minutes for lunch. Twenty-five spent answering emails.',ko:'점심시간은 30분인데, 25분을 이메일 답장하는 데 썼어요.'}
+    ],
+    'seoul-pharmacy':[
+      {id:'pharmacy-staff',file:'Farmacia_Farmacista.png',name:'Pharmacist',koName:'약사',x:350,y:532,direction:'down',staff:true,service:[170,625,466,820],en:'Have you tried getting eight hours of sleep? No? I thought so.',ko:'하루에 8시간씩 주무셔 보셨어요? 아니요? 그럴 줄 알았어요.'},
+      {id:'pharmacy-customer',file:'Farmacia_Cliente.png',name:'Customer',koName:'손님',x:350,y:710,direction:'up',en:'I used to come here for vitamins. Now they know me by name.',ko:'예전에는 비타민 사러 왔는데, 이제는 제 이름까지 아네요.'}
+    ],
+    'seoul-real-estate':[
+      {id:'estate-agent',file:'Real_Estate_Agente.png',name:'Real estate agent',koName:'공인중개사',x:464,y:566,direction:'down',staff:true,service:[170,560,760,910],en:'Looking for a place in Seoul? Have you considered selling a kidney?',ko:'서울에서 집 구하세요? 신장 하나 팔 생각은 해 보셨어요?'}
+    ]
+  };
+  const sheetDirections=['down','up','right','left'];
+  let activeShopPeople=[];
+  async function splitShopSheet(file){
+    const src='Newgif/'+file;
+    const sheet=new Image();
+    const scan=document.createElement('canvas'),tile=document.createElement('canvas');
+    try{
+      sheet.src=src;await sheet.decode();
+      const w=sheet.naturalWidth,h=sheet.naturalHeight;
+      if(w<4||h<1)throw Error('Invalid NPC sheet: '+src);
+      const result={};
+      for(let i=0;i<4;i++){
+        const start=Math.round(i*w/4),end=Math.round((i+1)*w/4),width=end-start;
+        scan.width=width;scan.height=h;
+        const ctx=scan.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(sheet,start,0,width,h,0,0,width,h);
+        const pixels=ctx.getImageData(0,0,width,h).data;
+        let left=width,top=h,right=-1,bottom=-1;
+        for(let y=0;y<h;y++)for(let x=0;x<width;x++)if(pixels[(y*width+x)*4+3]>=100){
+          left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+        }
+        if(right<left)throw Error('Empty NPC direction: '+src);
+        const sw=right-left+1,sh=bottom-top+1;
+        tile.width=Math.max(1,Math.round(sw*224/sh));tile.height=224;
+        const tc=tile.getContext('2d');tc.imageSmoothingEnabled=false;
+        tc.drawImage(scan,left,top,sw,sh,0,0,tile.width,tile.height);
+        const image=new Image(),renderSrc=tile.toDataURL('image/png');
+        image.src=renderSrc;await image.decode();
+        const d=sheetDirections[i];
+        result[d]={key:src+'#'+d,file:src,image,renderSrc,b:{x:0,y:0,w:tile.width,h:tile.height},foot:tile.height,visibleBody:tile.height,fixed:false,body:tile.height};
+      }
+      return result;
+    }finally{
+      disposeSeoulImage(sheet);
+      scan.width=scan.height=tile.width=tile.height=1;
+    }
+  }
+  function clearShopPeople(){
+    for(const n of activeShopPeople){
+      disposeSeoulActor(n.actor);
+      for(const a of Object.values(n.idleAssets)){disposeSeoulImage(a.image);a.renderSrc=null;}
+      n.idleAssets={};n.walkAssets={};
+      const i=npcs.indexOf(n);if(i>=0)npcs.splice(i,1);
+    }
+    activeShopPeople=[];
+  }
+  async function loadShopPeople(id,epoch){
+    const entries=await Promise.all((shopPeople[id]||[]).map(async spec=>{
+      try{return {spec,assets:await splitShopSheet(spec.file)};}
+      catch(error){console.warn('Unable to load shop NPC',spec.file,error);return null;}
+    }));
+    if(epoch!==sceneEpoch||locationId!==id){
+      for(const entry of entries)if(entry)for(const a of Object.values(entry.assets))disposeSeoulImage(a.image);
+      return;
+    }
+    for(const entry of entries){
+      if(!entry)continue;
+      const {spec,assets}=entry;
+      const n={...npc(spec.id,spec.name,spec.x,spec.y,spec.direction),...spec,
+        shopNpc:true,stationArt:true,defaultDirection:spec.direction,actor:createActor(CONFIG.spriteHeight),
+        idleAssets:assets,walkAssets:{},route:null,moving:false,talking:false,radius:12};
+      n.actor.matchPlayer=true;npcs.push(n);activeShopPeople.push(n);drawNpc(n);
+    }
+  }
+  const targetsBeforeShopPeople=allTargets;
+  allTargets=function(){
+    if(!shops[locationId])return targetsBeforeShopPeople();
+    return activeShopPeople.map(owner=>({key:owner.id,type:'npc',owner,dog:false}));
+  };
+  const nearBeforeShopPeople=nearTarget;
+  nearTarget=function(t){
+    const n=t?.owner;
+    if(!n?.shopNpc)return nearBeforeShopPeople(t);
+    if(!activeShopPeople.includes(n))return false;
+    if(n.staff){
+      const [l,top,r,b]=n.service;
+      return player.x>=l&&player.x<=r&&player.y>=top&&player.y<=b;
+    }
+    if(Math.hypot(player.x-n.x,player.y-n.y)>85)return false;
+    for(let k=1;k<8;k++){
+      const u=k/8;
+      if(!staticFree(player.x+(n.x-player.x)*u,player.y+(n.y-player.y)*u,1))return false;
+    }
+    return true;
+  };
+  const interactBeforeShopPeople=interact;
+  interact=function(t){
+    const n=t?.owner;
+    if(!n?.shopNpc)return interactBeforeShopPeople(t);
+    if(!ready||intro||dialogue||editor.open||locked()||!nearTarget(t))return;
+    n.previousDirection=n.defaultDirection;n.talking=true;n.moving=false;
+    openSpeech([language==='ko'?n.ko:n.en],{type:'npc',target:t,speaker:language==='ko'?n.koName:n.name});
+    drawNpc(n);drawPlayer();updateInteractionUI();
+  };
   let cashier=null;
   const beforeShow=showLocation;
   showLocation=function(id){
     const origin=locationId;
     if(cashier){disposeSeoulActor(cashier.actor);cashier=null;}
+    if(activeShopPeople.length)clearShopPeople();
     const result=beforeShow(id);
     if(shops[origin]&&origin!==id){
       // Only the active shop remains decoded; do not retain all three 2K interiors.
@@ -13058,6 +13169,8 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
       if(mapImage.decode)await mapImage.decode();
       if(epoch!==sceneEpoch)return;
       rebuildDepth();nearestFree(player);updateCamera();drawPlayer();
+      await loadShopPeople(id,epoch);
+      if(epoch!==sceneEpoch)return;
       await new Promise(requestAnimationFrame);
     }catch(error){
       console.error('Seoul shop transition',error);
