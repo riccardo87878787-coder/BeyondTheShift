@@ -1444,6 +1444,7 @@ async function repairSeoulReturnAssets(){
 // occlusion of the scene; the existing black fade is restored before reveal.
 async function warmSeoulReturn(cover,fade,epoch,blackStarted,origin){
  const pharmacy=origin==='seoul-pharmacy';
+ const fastShop=Object.hasOwn(seoulShopMapSizes,origin);
  const playerSet=currentPlayerAssets();
  for(const mode of ['idle','walk'])for(const d of Object.keys(IT)){
   const asset=playerSet[mode]?.[d];
@@ -1463,22 +1464,47 @@ async function warmSeoulReturn(cover,fade,epoch,blackStarted,origin){
   // Spawn the first normal bus and car during warm-up, not after control returns.
   nextBus=0;nextCar=0;
   let started=null,frames=0;
+  // Keep the proven office return unchanged. Shop returns use an adaptive warm-up:
+  // never reveal until all the earlier resource/depth checks have succeeded.
   const duration=Math.max(pharmacy?3000:2000,3500-(performance.now()-blackStarted));
-  // Pharmacy exits show a heavier group of foreground textures. Warm neighbouring
-  // viewport tiles under the black cover, then hold the real camera for the final second.
   const pharmacyOffsets=[{x:-80,y:0},{x:80,y:0},{x:0,y:-70},{x:0,y:70}];
+  let previousFrame=null,stableFrames=0,realCameraSince=null,realCameraFrames=0;
+  const shopMinimumBlack=1500;
   while(epoch===sceneEpoch){
    const now=await new Promise(requestAnimationFrame);
    if(epoch!==sceneEpoch)return false;
-   if(document.hidden){started=null;frames=0;continue;}
+   if(document.hidden){
+    started=null;frames=0;previousFrame=null;stableFrames=0;realCameraSince=null;realCameraFrames=0;
+    continue;
+   }
    if(started===null)started=now;
    frames++;
-   if(pharmacy){
-    const elapsed=now-started;
-    stationReturnCameraOffset=elapsed<2000?pharmacyOffsets[Math.min(3,Math.floor(elapsed/500))]:null;
+   const elapsed=now-started;
+   if(!fastShop){
+    if(pharmacy)stationReturnCameraOffset=elapsed<2000?pharmacyOffsets[Math.min(3,Math.floor(elapsed/500))]:null;
+    if(elapsed>=duration&&frames>=(pharmacy?36:24))break;
+    continue;
    }
-   if(now-started>=duration&&frames>=(pharmacy?36:24))break;
+   // Sweep the same neighbouring pharmacy viewports before checking the actual camera.
+   // Give each offset at least three frame opportunities even on a slower screen.
+   const sweep=pharmacy?Math.min(4,Math.floor(elapsed/110),Math.floor((frames-1)/3)):4;
+   stationReturnCameraOffset=sweep<4?pharmacyOffsets[sweep]:null;
+   const delta=previousFrame===null?Infinity:now-previousFrame;previousFrame=now;
+   if(stationReturnCameraOffset!==null){stableFrames=0;realCameraSince=null;realCameraFrames=0;continue;}
+   if(realCameraSince===null){realCameraSince=now;stableFrames=0;realCameraFrames=0;continue;}
+   realCameraFrames++;
+   const budget=elapsed<3500?34:45;
+   stableFrames=delta<=budget?stableFrames+1:0;
+   const blackReady=now-blackStarted>=shopMinimumBlack;
+   const minimumWarm=now-realCameraSince>=(pharmacy?420:350);
+   if(blackReady&&minimumWarm&&stableFrames>=12)break;
+   // A very slow display must not trap the user on a black screen indefinitely.
+   // This ceiling applies only AFTER every resource has been decoded and prepared.
+   if(blackReady&&now-realCameraSince>=6500&&realCameraFrames>=24){
+    console.warn('Seoul shop return: slow frame pacing after resource readiness');break;
+   }
   }
+  if(fastShop&&epoch===sceneEpoch)console.info('Seoul shop return',origin,{blackMs:Math.round(performance.now()-blackStarted),stableFrames});
   return epoch===sceneEpoch;
  }finally{
   stationReturnWarming=false;
@@ -1497,6 +1523,7 @@ async function changeLocation(id,returnPosition=null){
  let restarting=false;
  const origin=locationId;
  const returning=id==='city'&&(origin==='office'||Object.hasOwn(seoulShopMapSizes,origin));
+ const fastShopReturn=id==='city'&&Object.hasOwn(seoulShopMapSizes,origin);
  const fadeMs=id==='city'&&Object.hasOwn(seoulShopMapSizes,origin)?Math.min(mapFadeDuration(),100):mapFadeDuration();
  let loadingCover=null,blackStarted=0,returnReady=false;
  fade.style.zIndex='45';
@@ -1551,7 +1578,8 @@ async function changeLocation(id,returnPosition=null){
      const node=depthNodes[i];paintStationDepth(node);
      const spec=stationDepthSpecs.get(node);
      if(spec&&!spec.ready)throw Error('Seoul depth texture incomplete');
-     if(i%3===2)await new Promise(requestAnimationFrame);
+     const chunk=fastShopReturn?6:3;
+     if(i%chunk===chunk-1)await new Promise(requestAnimationFrame);
     }
    },loadingCover,epoch))return;
    staticFree(player.x,player.y);
@@ -1561,10 +1589,32 @@ async function changeLocation(id,returnPosition=null){
    const saveSprite=seoulSaveMarker?.firstElementChild;
    if(saveSprite?.dataset.stationSrc){saveSprite.src=saveSprite.dataset.stationSrc;images.push(saveSprite);}
    stationPreloadedImages=[];
-   for(const src of sources){const im=new Image();im.src=src;stationPreloadedImages.push(im);}
-   const queue=[...images,...stationPreloadedImages];
-   for(let i=0;i<queue.length;i+=4){
-    const batch=queue.slice(i,i+4);
+   let queue;
+   if(fastShopReturn){
+    // Decode each distinct source once. Reuse images already owned by the scene
+    // or its loaded assets; retain only additional variants in the preload pool.
+    const bySource=new Map();
+    for(const im of images){const src=im.getAttribute('src');if(src&&!bySource.has(src))bySource.set(src,im);}
+    const ownedAssets=new Map();
+    for(const a of assets){
+     const im=a.image,src=im?.getAttribute('src');
+     if(src&&im.complete&&im.naturalWidth)ownedAssets.set(src,im);
+    }
+    for(const src of sources){
+     if(bySource.has(src))continue;
+     const existing=ownedAssets.get(src);
+     if(existing){bySource.set(src,existing);continue;}
+     const im=new Image();im.src=src;stationPreloadedImages.push(im);bySource.set(src,im);
+    }
+    // Include ALL real actor DOM images, even when a source is shared.
+    queue=[...new Set([...images,...bySource.values()])];
+   }else{
+    for(const src of sources){const im=new Image();im.src=src;stationPreloadedImages.push(im);}
+    queue=[...images,...stationPreloadedImages];
+   }
+   const decodeBatch=fastShopReturn?12:4;
+   for(let i=0;i<queue.length;i+=decodeBatch){
+    const batch=queue.slice(i,i+decodeBatch);
     if(!await waitForSeoulReturnReady(async()=>{
      const results=await Promise.allSettled(batch.map(decodeSeoulReturnImage));
      if(results.some(r=>r.status==='rejected'))throw Error('Seoul return image batch incomplete');
@@ -1574,7 +1624,7 @@ async function changeLocation(id,returnPosition=null){
    if(epoch!==sceneEpoch)return;
    updateCamera();drawPlayer();for(const n of npcs)drawNpc(n);
    await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
-   // Warm actual animation and compositing for two seconds after readiness.
+   // Warm actual animation and compositing after readiness; shop timing is adaptive.
    if(!await warmSeoulReturn(loadingCover,fade,epoch,blackStarted,origin))return;
    returnReady=true;
   }
@@ -13093,14 +13143,16 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     const n=t?.owner;
     if(!n?.shopNpc)return nearBeforeShopPeople(t);
     if(!activeShopPeople.includes(n))return false;
-    if(n.staff){
+    // targetPoint includes the saved NPC editor offsets; collisions use feet().
+    const p=targetPoint(t),dx=p.x-n.x,dy=p.y-n.y;
+    if(n.staff&&Math.abs(dy)<=90){
       const [l,top,r,b]=n.service;
-      return player.x>=l&&player.x<=r&&player.y>=top&&player.y<=b;
+      if(p.x>=l-70&&p.x<=r+70&&player.x>=l+dx&&player.x<=r+dx&&player.y>=top+dy&&player.y<=b+dy)return true;
     }
-    if(Math.hypot(player.x-n.x,player.y-n.y)>85)return false;
+    if(Math.hypot(player.x-p.x,player.y-p.y)>85)return false;
     for(let k=1;k<8;k++){
       const u=k/8;
-      if(!staticFree(player.x+(n.x-player.x)*u,player.y+(n.y-player.y)*u,1))return false;
+      if(!staticFree(player.x+(p.x-player.x)*u,player.y+(p.y-player.y)*u,1))return false;
     }
     return true;
   };
@@ -13111,6 +13163,9 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     if(!ready||intro||dialogue||editor.open||locked()||!nearTarget(t))return;
     n.previousDirection=n.defaultDirection;n.talking=true;n.moving=false;
     openSpeech([language==='ko'?n.ko:n.en],{type:'npc',target:t,speaker:language==='ko'?n.koName:n.name});
+    const p=targetPoint(t);
+    player.direction=facing(p.x-player.x,p.y-player.y);
+    n.direction=facing(player.x-p.x,player.y-p.y);
     drawNpc(n);drawPlayer();updateInteractionUI();
   };
   let cashier=null;
@@ -13144,8 +13199,22 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   };
   const beforeStatus=updateStatus;
   updateStatus=function(){if(shops[locationId]){setTextIfChanged('status',shops[locationId].name);return;}return beforeStatus();};
+  const npcEditShortcut=document.createElement('button');
+  npcEditShortcut.id='shopNpcEditorOpen';npcEditShortcut.type='button';npcEditShortcut.textContent='EDIT NPC';npcEditShortcut.hidden=true;
+  $('editorOpen').after(npcEditShortcut);
+  npcEditShortcut.onclick=()=>{
+    if(!ready||intro||dialogue||locked()||editor.open||firstBattleActive||!Object.hasOwn(seoulShopMapSizes,locationId))return;
+    $('editorOpen').click();
+    const mode=$('npcEditorMode');
+    if(editor.open&&mode&&mode.getAttribute('aria-pressed')!=='true')mode.click();
+  };
   const beforeUI=updateInteractionUI;
-  updateInteractionUI=function(){beforeUI();if(shops[locationId]){doorButton.hidden=true;portalButton.hidden=true;testHongButton.hidden=true;}};
+  updateInteractionUI=function(){
+    beforeUI();
+    if(shops[locationId]){doorButton.hidden=true;portalButton.hidden=true;testHongButton.hidden=true;}
+    const show=Object.hasOwn(seoulShopMapSizes,locationId)&&ready&&!intro&&!dialogue&&!locked()&&!editor.open&&!firstBattleActive;
+    if(npcEditShortcut.hidden===show)npcEditShortcut.hidden=!show;
+  };
   // No interaction marker or click handler. The player's feet must reach the
   // door threshold while moving in the appropriate direction.
   async function crossShop(id,enter){
