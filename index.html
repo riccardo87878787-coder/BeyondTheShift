@@ -429,6 +429,19 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 .mart-shop-details button{width:100%;padding:6px}
 #martShopBack{position:absolute;left:16%;width:68%;bottom:5%;height:8%;background:#332c25;color:#fff4de}
 </style>
+<style>
+/* BTS · scoped chalk dialogue trial */
+@font-face{font-family:BTSChalk;src:url('Dialogue/BTS_Chalk_Latino.ttf') format('truetype');font-display:swap;font-weight:400}
+@font-face{font-family:BTSHangulTrial;src:url('Dialogue/BTS_Chalk_Hangul_KR.woff') format('woff');font-display:swap;font-weight:400}
+@font-face{font-family:BTSHangulFull;src:url('Dialogue/BTS_Chalk_Hangul.woff') format('woff');font-display:swap;font-weight:400}
+#speech.chalk-dialogue{box-sizing:border-box;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:100%!important;max-width:none!important;min-height:0!important;height:var(--chalk-height)!important;padding:10px var(--chalk-pad) 14px!important;border:0!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;background:transparent url('Dialogue/Lavagna.webp') center/100% 100% no-repeat!important;transform:none!important;color:#f7f3e8!important;font:400 var(--chalk-size)/1.4 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif!important;text-align:left;overflow:hidden;animation:none!important}
+#speech.chalk-dialogue.chalk-top{top:0!important;bottom:auto!important}
+#speech.chalk-dialogue #speechText{display:block;color:inherit;font:inherit;pointer-events:none}
+#speech.chalk-dialogue .speech-tail{display:none!important}
+#speech.chalk-dialogue .chalk-line{display:block;height:1.4em;white-space:pre;overflow:hidden;font:inherit}
+#speech.chalk-dialogue .chalk-name{color:#f4d88c;font:inherit}
+#speech.chalk-dialogue .chalk-next{position:absolute;right:12px;bottom:4px;font:9px Arial;color:#f4d88c}
+</style>
 </head>
 <body>
 <!-- Silhouette preview for map actors using protagonist assets. -->
@@ -643,7 +656,7 @@ const UI_ASSETS={
  question:"icons/Balloon_interrogativo-1.png",
  dots:"icons/Balloon_puntini.png"
 };
-function pop(element){element.classList.remove("appear");void element.offsetWidth;element.classList.add("appear");}
+function pop(element){if(element.classList.contains("chalk-dialogue"))return;element.classList.remove("appear");void element.offsetWidth;element.classList.add("appear");}
 function setVisible(element,show,animationTarget=element){
  const newlyVisible=show&&element.hidden,hide=!show;if(element.hidden!==hide)element.hidden=hide;
  if(newlyVisible)pop(animationTarget);
@@ -1171,12 +1184,14 @@ function updateInteractionUI(){
  for(const [key,button] of markerNodes)if(!visible.has(key))button.hidden=true;
  if(dialogue){
   $("speech").hidden=false;
-  const worldAnchor=dialogue.type==="npc"?targetHead(dialogue.target):{x:player.x,y:headY(player)};
+  if(!$('speech').classList.contains('chalk-dialogue')){
+   const worldAnchor=dialogue.type==="npc"?targetHead(dialogue.target):{x:player.x,y:headY(player)};
   const anchor=screenPosition(worldAnchor),bubble=$("speech"),w=Math.min(250,viewWidth-20);
   bubble.style.width=w+"px";const h=bubble.offsetHeight||90;
   const left=clamp(anchor.x-w/2,12,Math.max(12,viewWidth-w-12));
   bubble.style.left=left+"px";bubble.style.top=clamp(anchor.y-h-17,12,Math.max(12,viewHeight-h-12))+"px";
   bubble.style.setProperty("--tail",clamp(anchor.x-left,15,w-15)+"px");
+   }
  }else $("speech").hidden=true;
  const reaction=$("reaction");setVisible(reaction,reactionTime>0&&!dialogue&&!intro,$("reactionImage"));
  if(!reaction.hidden){const p=screenPosition({x:player.x,y:headY(player)});reaction.style.left=p.x+"px";reaction.style.top=p.y+"px";reaction.style.opacity=Math.min(1,reactionTime/.3);}
@@ -2925,6 +2940,7 @@ function dialogueHead(){
 const uiBeforeAlignedBalloons=updateInteractionUI;
 updateInteractionUI=function(){
  uiBeforeAlignedBalloons();const bubble=$('speech');
+  if(bubble.classList.contains('chalk-dialogue')){dialogueTail.hidden=true;return;}
  if(!dialogue||dialogue.offscreenHungryCall||bubble.hidden||bubble.classList.contains('thought')||bubble.classList.contains('narration')){bubble.classList.remove('aligned-speech');dialogueTail.hidden=true;bubble.style.removeProperty('border-image-source');return;}
  const margin=12,normal=Math.min(250,viewWidth-margin*2),minimum=Math.min(200,normal);
  // A remote voice has no local speaker: keep the standard balloon body at the upper right.
@@ -3449,6 +3465,18 @@ const resumeBeforeMorning=resumeNightGame;resumeNightGame=async function(beforeR
 window.TaraiMorning={getState:()=>({phase:nightState.phase,busy:morningBusy,index:dialogue?.morning?.index??null,notice:!partyNotice.hidden,joined:partyMembers.seoyoon.joined}),start:startMorningScene};
 
 /* 21 · AVVIO */
+/* Load once during initial game loading, not when the player starts talking. */
+let chalkAssetsOK=false;
+const chalkBoardImage=new Image();
+const chalkAssetsReady=Promise.all([
+ document.fonts.load('18px BTSChalk','RICO'),
+ document.fonts.load('18px BTSHangulTrial','리코'),
+ new Promise((resolve,reject)=>{
+  chalkBoardImage.onload=()=>chalkBoardImage.decode().then(resolve,reject);
+  chalkBoardImage.onerror=reject;chalkBoardImage.src='Dialogue/Lavagna.webp';
+ })
+]).then(([latin,hangul])=>{chalkAssetsOK=latin.length>0&&hangul.length>0;},()=>{chalkAssetsOK=false;});
+
 let loadingMap=false,assetsStarted=false;
 async function startGame(retry=false){
  if(loadingMap)return;loadingMap=true;ready=false;resetInput();
@@ -3459,7 +3487,7 @@ async function startGame(retry=false){
   scene.style.width=mapImage.style.width=CONFIG.width+'px';scene.style.height=mapImage.style.height=CONFIG.height+'px';mapImage.style.imageRendering='auto';
   await new Promise((resolve,reject)=>{mapImage.onload=resolve;mapImage.onerror=reject;mapImage.src=CONFIG.map+(retry?"?retry="+Date.now():"");});
   if(!assetsStarted){assetsStarted=true;await Promise.all([loadCharacters(),loadVehicles()]);setupTrain();}
-  await balloonSkinsReady;
+  await Promise.all([balloonSkinsReady,chalkAssetsReady]);
   if(returned&&validWorld(returned.cityWorld)){world=returned.cityWorld;cityWorld=world;}
   rebuildDepth();for(const n of npcs){nearestFree(n);drawNpc(n);}ready=true;
   if(returned&&restoreFreshStationReturn(returned)){
@@ -13311,6 +13339,123 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
       }
     }
   };
+})();
+
+/* BTS · dialogue trial: Seoul Station and Yeonhui-dong only.
+   The original dialogue state machine, translations and story callbacks remain in use. */
+(()=>{
+ const bubble=$('speech'),node=$('speechText');
+ const areas=new Set(['city','office','seoul-gimbap','seoul-pharmacy','seoul-real-estate','seoul-warehouse','mart-station','hongdeon','restaurant','quarters','mart-hongdeon-clean','mart-shop']);
+ const active=()=>chalkAssetsOK&&areas.has(locationId)&&!!dialogue;
+ const font='BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif';
+ const canvas=document.createElement('canvas'),measure=canvas.getContext('2d');
+ let timer=0,typing=false,rows=[],strings=[],next=null,stamp=null,shown=0,layoutWidth=0,metrics=null;
+ const oldSplit=splitBalloonText,oldPaint=paintBalloonPage,oldAdvance=advanceSpeech,oldClose=closeDialogue,oldUI=updateInteractionUI;
+ function stop(){if(timer)clearInterval(timer);timer=0;typing=false;stamp=null;}
+ function clear(){stop();bubble.classList.remove('chalk-dialogue','chalk-top');rows=[];strings=[];next=null;layoutWidth=0;}
+ function name(){
+  const d=dialogue,o=d?.target?.owner;
+  if(d?.officeStory&&OFFICE_STORY[officeSequence?.index]?.speaker==='narration')return '';
+  if(d?.type==='narration')return '';
+  if(d?.type==='npc'){
+   if(d.target?.dog)return 'Dubu';
+   if(d.target?.owner?.mapPainted)return language==='ko'?'직원':'Cashier';
+   if(d.speaker||o?.koName||o?.name)return String(d.speaker||(language==='ko'?o.koName:null)||o.name).toLocaleUpperCase();
+  }
+  return String(speechSpeaker||currentSpeaker()||'').toLocaleUpperCase();
+ }
+ function size(){
+  const w=Math.max(100,viewWidth),fs=Math.max(13,Math.min(23,w*.045)),pad=Math.max(14,Math.min(24,w*.055));
+  return {w,fs,pad,h:Math.ceil(fs*4.2+24)};
+ }
+ function paginate(text,speaker,m){
+  measure.font='400 '+m.fs+'px '+font;
+  const width=m.w-m.pad*2-4, pages=[];
+  let rest=Array.from(String(text??'').trim().replace(/\s+/g,' '));
+  while(rest.length){
+   const lines=[];
+   for(let row=0;row<3&&rest.length;row++){
+    const avail=width-(row===0&&speaker?measure.measureText(speaker+': ').width:0);
+    let n=0;
+    while(n<rest.length&&measure.measureText(rest.slice(0,n+1).join('')).width<=avail)n++;
+    if(!n&&row===0&&speaker){lines.push('');continue;}
+    if(!n)n=1;
+    if(n<rest.length&&rest[n]!==' '){
+     const boundary=rest.slice(0,n).lastIndexOf(' ');
+     if(boundary>0)n=boundary;
+    }
+    lines.push(rest.splice(0,n).join('').trimEnd());
+    while(rest[0]===' ')rest.shift();
+   }
+   pages.push(lines.join('\n'));
+  }
+  return pages.length?pages:[''];
+ }
+ splitBalloonText=function(text,...args){return active()?paginate(text,name(),size()):oldSplit(text,...args);};
+ function place(){
+  if(!metrics)return;
+  // No DOM geometry reads: map coordinates already computed by the game.
+  const foot=screenPosition({x:player.x,y:player.y}),pgHead=screenPosition({x:player.x,y:headY(player)});
+  let anchor=null,anchorFoot=null;
+  try{anchor=dialogueHead();if(dialogue.type==='npc'&&dialogue.target){anchor=screenPosition(targetHead(dialogue.target));anchorFoot=screenPosition(targetPoint(dialogue.target));}}catch(_){}
+  const points=[{top:pgHead.y,bottom:foot.y}];
+  if(anchor&&Number.isFinite(anchor.y))points.push({top:anchor.y,bottom:anchorFoot?.y??anchor.y+25});
+  const overlap=(top,bottom)=>points.reduce((total,p)=>total+Math.max(0,Math.min(bottom,p.bottom+8)-Math.max(top,p.top-8)),0);
+  const useTop=overlap(viewHeight-metrics.h,viewHeight)>overlap(0,metrics.h);
+  if(bubble.classList.contains('chalk-top')!==useTop)bubble.classList.toggle('chalk-top',useTop);
+ }
+ function finish(){
+  if(timer)clearInterval(timer);timer=0;typing=false;
+  rows.forEach((el,i)=>el.textContent=strings[i]||'');
+  if(next)next.hidden=false;
+ }
+ function paint(){
+  if(!active()){clear();return oldPaint();}
+  stop();stamp=dialogue;metrics=size();layoutWidth=metrics.w;
+  bubble.classList.add('chalk-dialogue');
+  bubble.style.setProperty('--chalk-size',metrics.fs+'px');
+  bubble.style.setProperty('--chalk-pad',metrics.pad+'px');
+  bubble.style.setProperty('--chalk-height',metrics.h+'px');
+  node.replaceChildren();rows=[];strings=(speechPages[speechPageIndex]||'').split('\n');shown=0;
+  const speaker=name();
+  for(let i=0;i<3;i++){
+   const row=document.createElement('span');row.className='chalk-line';
+   if(i===0&&speaker){const n=document.createElement('span');n.className='chalk-name';n.textContent=speaker+': ';row.append(n);}
+   const ink=document.createElement('span');row.append(ink);node.append(row);rows.push(ink);
+  }
+  next=document.createElement('span');next.className='chalk-next';next.textContent='▼';next.hidden=true;node.append(next);
+  place();
+  const chars=strings.map(s=>Array.from(s)),total=chars.reduce((n,s)=>n+s.length,0);
+  if(!total||matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+  typing=true;
+  timer=setInterval(()=>{
+   if(!active()||stamp!==dialogue||bubble.hidden){stop();return;}
+   if(bubble.classList.contains('party-dialogue-motion'))return;
+   shown=Math.min(total,shown+2);let count=shown;
+   for(let i=0;i<rows.length;i++){const str=chars[i]||[];const value=str.slice(0,Math.max(0,count)).join('');if(rows[i].textContent!==value)rows[i].textContent=value;count-=str.length;}
+   if(shown>=total)finish();
+  },34);
+ }
+ paintBalloonPage=paint;
+ advanceSpeech=function(...args){
+  if(active()&&bubble.classList.contains('chalk-dialogue')&&!bubble.hidden){
+   if(partyDialogueScene?.busy)return;
+   if(typing){finish();return;}
+   if(speechPageIndex+1<speechPages.length){speechPageIndex++;paint();return;}
+  }
+  return oldAdvance.apply(this,args);
+ };
+ closeDialogue=function(...args){if(bubble.classList.contains('chalk-dialogue'))clear();return oldClose.apply(this,args);};
+ updateInteractionUI=function(...args){
+  const result=oldUI.apply(this,args);
+  if(bubble.classList.contains('chalk-dialogue')){
+   if(!active()||bubble.hidden){clear();return result;}
+   if(Math.abs(viewWidth-layoutWidth)>1){
+    speechPages=paginate(speechPages.slice(speechPageIndex).join(' '),name(),size());speechPageIndex=0;paint();
+   }else place();
+  }
+  return result;
+ };
 })();
 
 </script>
