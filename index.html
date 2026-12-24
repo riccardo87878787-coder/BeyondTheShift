@@ -13353,16 +13353,23 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  const oldSplit=splitBalloonText,oldPaint=paintBalloonPage,oldAdvance=advanceSpeech,oldClose=closeDialogue,oldUI=updateInteractionUI;
  function stop(){if(timer)clearInterval(timer);timer=0;typing=false;stamp=null;}
  function clear(){stop();bubble.classList.remove('chalk-dialogue','chalk-top');rows=[];strings=[];next=null;layoutWidth=0;}
+ // Only named story characters have a gold speaker label.
+ const namedStoryCharacters=new Set(['RICO','NARI','YUNA','TAEHO','SOOJIN','HAN','KANG','MICHAEL','DR. MA','DR MA','리코','나리','유나','태호','수진','한','강','마 박사']);
  function name(){
   const d=dialogue,o=d?.target?.owner;
   if(d?.officeStory&&OFFICE_STORY[officeSequence?.index]?.speaker==='narration')return '';
   if(d?.type==='narration')return '';
+  const named=value=>{
+   const label=String(value??'').trim().toLocaleUpperCase();
+   return namedStoryCharacters.has(label)?label:'';
+  };
   if(d?.type==='npc'){
-   if(d.target?.dog)return 'Dubu';
-   if(d.target?.owner?.mapPainted)return language==='ko'?'직원':'Cashier';
-   if(d.speaker||o?.koName||o?.name)return String(d.speaker||(language==='ko'?o.koName:null)||o.name).toLocaleUpperCase();
+   if(d.target?.dog||o?.mapPainted)return '';
+   // Important NPCs can be identified by the existing character identity.
+   const identity={seoyoon:'Nari',seon_jong:'Yuna',michael:'Taeho',soojin:'Soojin',han:'Han',kang:'Kang'};
+   return named(d.speaker)||named(language==='ko'?o?.koName:o?.name)||named(o?.name)||named(identity[o?.id])||(!o?named(speechSpeaker||currentSpeaker()):'');
   }
-  return String(speechSpeaker||currentSpeaker()||'').toLocaleUpperCase();
+  return named(speechSpeaker||currentSpeaker());
  }
  function size(){
   const w=Math.max(100,viewWidth),fs=Math.max(13,Math.min(23,w*.045)),pad=Math.max(14,Math.min(24,w*.055));
