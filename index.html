@@ -832,7 +832,13 @@ function canOccupy(subject,x,y){
  for(const p of feet(subject,x,y)){
   if(!staticFree(p.x,p.y,p.r))return false;
   if(subject!==player&&!intro&&Math.hypot(p.x-player.x,p.y-player.y)<p.r+player.radius+2)return false;
-  for(const n of npcs)if(n!==subject)for(const q of feet(n))if(Math.hypot(p.x-q.x,p.y-q.y)<p.r+q.r)return false;
+  for(const n of npcs)if(n!==subject)for(const q of feet(n)){
+   let separation=p.r+q.r;
+   // Office characters have a larger on-screen sprite than their old 12px feet.
+   // Cap at 34 map units so the original 46-unit conversation range remains reachable.
+   if(locationId==='office'&&subject===player&&n.officeArt)separation=Math.max(separation,Math.min(34,Math.max(24,16/Math.max(zoom,.1))));
+   if(Math.hypot(p.x-q.x,p.y-q.y)<separation)return false;
+  }
   if(locationId==='city'&&vehicles.some(v=>circleRect(p.x,p.y,p.r,vehicleBounds(v))))return false;
  }
  return true;
@@ -1241,7 +1247,7 @@ function zoomEditor(factor){const x=editorCanvas.width/2,y=editorCanvas.height/2
 /* 19 · EDITOR: APERTURA, STRUMENTI E VALIDAZIONE */
 $("editorOpen").onclick=()=>{if(!ready||intro||dialogue)return;resetInput();editor.open=true;editor.drag=null;$("editor").hidden=false;game.inert=true;requestAnimationFrame(()=>resizeEditor(true));};
 function nearestFree(n){if(canOccupy(n,n.x,n.y))return true;const ox=n.x,oy=n.y;for(let r=5;r<=180;r+=5)for(let a=0;a<Math.PI*2;a+=Math.PI/16){const x=ox+Math.cos(a)*r,y=oy+Math.sin(a)*r;if(canOccupy(n,x,y)){n.x=x;n.y=y;return true;}}return false;}
-$("editorClose").onclick=()=>{if(editor.draft.length){notice("Chiudi la forma o usa Annulla.");return;}if(!nearestFree(player)){notice("Libera un passaggio vicino al punto rosso.");return;}saveWorld();rebuildDepth();editor.open=false;editor.base=false;$("editor").hidden=true;game.inert=false;resetInput();lastTime=0;updateCamera();};
+$("editorClose").onclick=()=>{if(editor.draft.length){notice("Chiudi la forma o usa Annulla.");return;}if(locationId==='office'){world=repairOfficeWorld(world);officeWorld=world;}if(!nearestFree(player)){notice("Libera un passaggio vicino al punto rosso.");return;}saveWorld();rebuildDepth();editor.open=false;editor.base=false;$("editor").hidden=true;game.inert=false;resetInput();lastTime=0;updateCamera();};
 for(const b of document.querySelectorAll("[data-layer]"))b.onclick=()=>{if(editor.draft.length){notice("Termina o annulla la forma.");return;}editor.layer=b.dataset.layer;editor.selected=-1;editor.base=false;paintEditor();};
 for(const b of document.querySelectorAll("[data-tool]"))b.onclick=()=>{editor.tool=b.dataset.tool;editor.base=false;paintEditor();};
 $("editorPlus").onclick=()=>zoomEditor(1.3);$("editorMinus").onclick=()=>zoomEditor(1/1.3);$("editorFit").onclick=()=>resizeEditor(true);
@@ -1274,6 +1280,30 @@ $("exportCopy").onclick=async function(){try{await navigator.clipboard.writeText
 /* 23 · UFFICIO: MAPPA, OSTACOLI INIZIALI E SETTE PERSONAGGI */
 const OFFICE_VIEW={zoom:CONFIG.zoom*CONFIG.spriteHeight/140,playerHeight:140,npcHeight:150,staffHeight:145,seatedHeight:145};
 const OFFICE={map:'Map/file_00000000d7888209a5dfb38018660692.png',start:{x:510,y:1280},collisions:[rect(0,0,1024,310),rect(0,0,35,1536),rect(989,0,35,1536),rect(35,1410,280,126),rect(710,1410,280,126),rect(315,1350,395,186),rect(45,400,934,180),rect(45,625,75,210),rect(130,685,290,145),rect(160,850,185,90),rect(75,965,345,145),rect(655,925,330,80),rect(700,1015,80,100),rect(865,1015,80,100),rect(50,1180,100,210),rect(170,1250,75,140),rect(855,1200,130,200),[[986,654],[654,657],[660,860],[985,859]]],depth:[zone('Bancone',580,rect(45,400,934,180)),zone('Sedie attesa',1110,rect(75,965,345,145)),zone('Scrivanie',1005,rect(655,925,330,80)),zone('Pianta ingresso',1390,rect(850,1170,135,230)),zone('Schienale sedia computer destra',1116,[[874,1014],[929,1014],[938,1023],[938,1053],[930,1063],[872,1063],[866,1054],[867,1023]])]};
+/* Jobs Center: protect its geometry from empty/foreign editor saves. */
+const OFFICE_WORLD_KEY='tarai-office-world-v3';
+const OFFICE_WORLD_VERSION='office-collisions-v3';
+const officePolygonValid=p=>validPolygon(p)&&shapeValid(p)&&p.every(([x,y])=>x>=0&&x<=1024&&y>=0&&y<=1536);
+function officeCollisionSetValid(collisions){
+ if(!Array.isArray(collisions)||!collisions.length||!collisions.every(officePolygonValid))return false;
+ return OFFICE.collisions.every(poly=>{
+  const x=poly.reduce((sum,p)=>sum+p[0],0)/poly.length;
+  const y=poly.reduce((sum,p)=>sum+p[1],0)/poly.length;
+  return collisions.some(p=>pointInPolygon(x,y,p));
+ });
+}
+function repairOfficeWorld(candidate){
+ const collisions=officeCollisionSetValid(candidate?.collisions)?candidate.collisions:copy(OFFICE.collisions);
+ // Keep edited depth independent from collision repairs.
+ const depth=Array.isArray(candidate?.depth)&&candidate.depth.every(z=>z&&Number.isFinite(z.baseY)&&validPolygon(z.polygon))?candidate.depth:copy(OFFICE.depth);
+ if(candidate&&collisions===candidate.collisions&&depth===candidate.depth)return candidate;
+ return {collisions,depth};
+}
+function writeOfficeWorld(candidate){
+ const world=repairOfficeWorld(candidate);
+ localStorage.setItem(OFFICE_WORLD_KEY,JSON.stringify({version:OFFICE_WORLD_VERSION,map:OFFICE.map,world}));
+ return world;
+}
 const OFFICE_DATA=[
  ['18_impiegata_principale','Impiegata principale',375,465,'down',true],['19_impiegato_occhiali','Impiegato con occhiali',785,465,'down',true],['20_ragazzo_attesa','Ragazzo in attesa',235,1080,'down',true],['21_donna_cartellina','Donna con cartellina',595,825,'right',false],['22_signore_computer','Signore al computer',900,1100,'up',true],['23_giovane_colloquio','Giovane del colloquio',490,1180,'down',false],['24_cliente_sportello','Cliente allo sportello',785,640,'up',true]
 ];
@@ -1316,7 +1346,8 @@ function showLocation(id){
   for(const node of depthNodes)if(!stationDepthSpecs.has(node)&&node.tagName==='CANVAS'){node.width=1;node.height=1;}
   officeMap.onload=officeMap.onerror=null;officeMap.removeAttribute('src');officeMapPromise=null;
  }
- if(locationId==='city'&&id!=='city')cityWorld=world;if(locationId==='office')officeWorld=world;
+ if(locationId==='city'&&id!=='city')cityWorld=world;if(locationId==='office')officeWorld=repairOfficeWorld(world);
+ if(id==='office')officeWorld=repairOfficeWorld(officeWorld);
  locationId=id;player.actor.height=id==='office'?OFFICE_VIEW.playerHeight:CONFIG.spriteHeight;player.actor.active=null;npcs.splice(0,npcs.length,...(id==='city'?cityNpcs.filter(n=>!jobAssigned||n.id!=='09_negoziante_mart'):officeNpcs));world=id==='city'?cityWorld:officeWorld;
  // Remove old foreground pieces before changing map source; keep the city cache detached.
  for(const node of depthNodes)node.remove();depthNodes=[];
@@ -1760,8 +1791,19 @@ async function runAutomaticMenu(){
  if(finished&&epoch===sceneEpoch)startEnglishConversation();
 }
 /* 26 · RESET COMPLETO E SALVATAGGI DISTINTI PER MAPPA */
-const originalSave=saveWorld;saveWorld=function(){if(locationId==='city')originalSave();else{officeWorld=world;try{localStorage.setItem('tarai-office-world-v2',JSON.stringify(world));storageFailed=false;}catch(_){storageFailed=true;}}};
-try{const saved=JSON.parse(localStorage.getItem('tarai-office-world-v2'));if(validWorld(saved))officeWorld=saved;}catch(_){}
+const originalSave=saveWorld;saveWorld=function(){
+ if(locationId==='city')return originalSave();
+ // Never save another map under the Jobs Center key.
+ if(locationId!=='office')return;
+ officeWorld=repairOfficeWorld(world);
+ try{writeOfficeWorld(officeWorld);storageFailed=false;}catch(_){storageFailed=true;}
+};
+try{
+ const saved=JSON.parse(localStorage.getItem(OFFICE_WORLD_KEY));
+ const legacy=JSON.parse(localStorage.getItem('tarai-office-world-v2'));
+ const candidate=saved?.version===OFFICE_WORLD_VERSION&&saved.map===OFFICE.map?saved.world:legacy;
+ officeWorld=repairOfficeWorld(candidate||officeWorld);
+}catch(_){officeWorld=repairOfficeWorld(officeWorld);}
 const originalLoadCharacters=loadCharacters;loadCharacters=async function(){await originalLoadCharacters();cityNpcs.push(...npcs);cityWorld=world;};
 const originalBegin=beginIntro;beginIntro=function(){sceneEpoch++;stationShopReturnRender=false;stationFreshReturnPending=false;stationFreshReturnRestored=false;clearStationReturnCheckpoint();menuUnlocked=false;jobAssigned=false;languageUnlocked=false;destinationOpen=false;travelScene=null;inventory={};selectedItem=null;$('destinations').hidden=true;$('inventoryPage').hidden=true;game.classList.remove('travel-ending');$('fade').style.transition='';officeSequence=null;dialogue=null;ending=false;transitioning=false;autoMenu=false;menuOpen=false;language='ko';won=50000;Object.assign(partyMembers.riccardo,{level:1,hp:250,maxHp:250,ep:12,maxEp:12});clearMenuPresentation();$('fade').classList.remove('black');$('speech').classList.remove('thought','narration');if(locationId!=='city')showLocation('city');for(const n of [...cityNpcs,...officeNpcs])n.talking=false;renderMenu();originalBegin();};
 const originalStatus=updateStatus;updateStatus=function(){if(ending){$('status').textContent='To be continued · ↺ Restart';return;}if(locationId==='office'){setTextIfChanged('status',tr(missing.size?'Missing image: '+[...missing][0]:'Job Center'));return;}originalStatus();};
@@ -1862,7 +1904,7 @@ function restoreFreshStationReturn(data){
  inventory=data.inventory||{};equipState=data.equip||equipState;godMode=!!data.godMode;selectedItem=null;
  if(data.story)nightState=data.story;
  storyPhase=data.storyPhase||storyPhase;storyNight=!!data.storyNight;workUniformEnabled=!!data.workUniformEnabled;
- if(validWorld(data.officeWorld))officeWorld=data.officeWorld;
+ if(data.officeWorld)officeWorld=repairOfficeWorld(data.officeWorld);
  language=data.language==='ko'?'ko':'en';languageUnlocked=true;jobAssigned=true;menuUnlocked=true;stationFreshReturnPending=false;
  intro=false;film.phase='play';transitioning=false;ending=false;autoMenu=false;menuOpen=false;
  dialogue=null;officeSequence=null;reactionTime=0;destinationOpen=false;travelScene=null;
