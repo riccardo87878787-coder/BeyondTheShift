@@ -442,8 +442,40 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #speech.chalk-dialogue .chalk-name{color:#f4d88c;font:inherit}
 #speech.chalk-dialogue .chalk-next{position:absolute;right:12px;bottom:4px;font:9px Arial;color:#f4d88c}
 </style>
+
+<style id="btsTitleStyles">
+#titleScreen{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 4vw 9vh;gap:clamp(28px,5vh,60px);opacity:1;transition:opacity 1600ms ease-in-out;touch-action:manipulation}
+#titleScreen[hidden]{display:none!important}
+#titleScreen .titleLogo{display:block;width:min(89vw,780px,105vh);height:auto;max-height:62vh;object-fit:contain;opacity:0}
+#titleScreen .titleChoices{display:flex;flex-direction:column;gap:clamp(10px,1.7vh,22px);align-items:center;opacity:0}
+#titleScreen.title-ready .titleLogo{animation:btsTitleAppear 1500ms ease-out both}
+#titleScreen.title-ready .titleChoices{animation:btsTitleAppear 900ms 1650ms ease-out both}
+#titleScreen.title-leaving .titleLogo,#titleScreen.title-leaving .titleChoices{animation:none;opacity:0;transition:opacity 1600ms ease-in-out}
+#titleScreen.title-visible .titleLogo,#titleScreen.title-visible .titleChoices{animation:none;opacity:1}
+#titleScreen.title-reveal{opacity:0;pointer-events:none}
+#titleScreen .titleChoice{display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none;border-radius:0;padding:6px 8px;min-height:44px;min-width:0;width:clamp(160px,31vw,235px);cursor:pointer;color:white}
+#titleScreen .titleChoice img{display:block;width:100%;height:auto;pointer-events:none}
+#titleScreen .titleChoice span{font:30px Georgia,serif;letter-spacing:.04em}
+#titleScreen .titleChoice:focus-visible{outline:1px solid #fff;outline-offset:4px}
+#titleScreen .titleChoice:disabled{opacity:.36;cursor:default}
+#titleScreen .titleMessage{position:absolute;bottom:5vh;font:16px Georgia,serif;text-align:center;max-width:90%;color:white}
+@keyframes btsTitleAppear{from{opacity:0}to{opacity:1}}
+@media(max-aspect-ratio:3/4){#titleScreen{padding-bottom:13vh;gap:clamp(30px,5vh,65px)}#titleScreen .titleLogo{width:92vw;max-height:59vh}#titleScreen .titleChoice{width:clamp(145px,37vw,235px)}}
+@media(prefers-reduced-motion:reduce){#titleScreen,#titleScreen .titleLogo,#titleScreen .titleChoices{transition:none!important;animation:none!important}#titleScreen.title-ready .titleLogo,#titleScreen.title-ready .titleChoices{opacity:1}}
+</style>
+
 </head>
 <body>
+
+<section id="titleScreen" aria-label="Beyond the Shift main menu">
+  <img class="titleLogo" id="titleLogoImage" data-src="TileScreen/Logo.webp" alt="Beyond the Shift" draggable="false">
+  <nav class="titleChoices" aria-label="Main menu">
+    <button id="titleNew" class="titleChoice" aria-label="New Game" disabled><img data-src="TileScreen/New_Game.webp" alt="New Game" draggable="false"><span hidden>New Game</span></button>
+    <button id="titleLoad" class="titleChoice" aria-label="Load Game" disabled><img data-src="TileScreen/Load_Game.webp" alt="Load Game" draggable="false"><span hidden>Load Game</span></button>
+  </nav>
+  <p id="titleMessage" class="titleMessage" hidden role="status"></p>
+</section>
+
 <!-- Silhouette preview for map actors using protagonist assets. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
  <defs>
@@ -1055,7 +1087,7 @@ function drawPlayer(){
 function beginIntro(){
  closeDialogue(false);resetInput();reactionTime=0;intro=true;
  player.x=CONFIG.entrance.x;player.y=CONFIG.entrance.y;player.direction="down";player.actor.node.hidden=true;
- film.phase="pan";film.time=0;film.anchor={x:1127,y:936};setBaseMapZoom(CONFIG.introZoom);
+ film.phase="stationHold";film.time=0;film.anchor={x:767,y:36};setBaseMapZoom(CONFIG.introZoom);
  trainRun++;$("train").onload=null;$("train").onerror=null;$("train").removeAttribute("src");$("trainWindow").hidden=true;
  updateCamera();updateInteractionUI();
 }
@@ -1063,9 +1095,10 @@ $("resetButton").onclick=()=>{if(ready)beginIntro();};
 function smooth(t){t=clamp(t,0,1);return t*t*(3-2*t);}
 function updateIntro(dt){
  film.time+=dt;player.moving=false;
- if(film.phase==="pan"){
-  const t=smooth(film.time/CONFIG.panSeconds);film.anchor={x:1127+(767-1127)*t,y:936+(36-936)*t};
-  if(film.time>=CONFIG.panSeconds){film.anchor={x:767,y:36};film.phase="trainLoading";film.time=0;playTrain();}
+ if(film.phase==="stationHold"){
+  // Reveal the fully loaded station first. Start the original train only after the title's fade-in.
+  if(!$("titleScreen").hidden){film.time=0;return;}
+  if(film.time>=.55){film.phase="trainLoading";film.time=0;playTrain();}
  }else if(film.phase==="train"&&film.time>=CONFIG.trainArrival+.1){film.phase="descend";film.time=0;}
  else if(film.phase==="descend"){
   const t=smooth(film.time/CONFIG.descendSeconds);film.anchor={x:CONFIG.start.x,y:36+(CONFIG.start.y-36)*t};setBaseMapZoom(CONFIG.introZoom+(CONFIG.zoom-CONFIG.introZoom)*t);
@@ -3532,7 +3565,7 @@ const chalkAssetsReady=Promise.all([
  })
 ]).then(([latin,hangul])=>{chalkAssetsOK=latin.length>0&&hangul.length>0;},()=>{chalkAssetsOK=false;});
 
-let loadingMap=false,assetsStarted=false;
+let loadingMap=false,assetsStarted=false,titleStartupMode=null;
 async function startGame(retry=false){
  if(loadingMap)return;loadingMap=true;ready=false;resetInput();
  const returned=readStationReturnCheckpoint();
@@ -3549,11 +3582,15 @@ async function startGame(retry=false){
    resize();$("loading").hidden=true;
   }else if(stationQuickTest&&restoreFreshStationReturn(createStationQuickTestState())){
    stationFreshReturnRestored=false;resize();$("loading").hidden=true;
+  }else if(titleStartupMode==='load'){
+   $("loading").hidden=true;intro=false;film.phase='play';resize();
+   if(!await resumeNightGame()){ready=false;return false;}
   }else{$("loading").hidden=true;resize();beginIntro();}
   $("loading").style.background='';
- }catch(_){$("loadingTitle").textContent="Unable to load the map";$("loadingText").textContent="Controlla il nome della mappa e la sua posizione accanto a index.html.";$("retryLoad").hidden=false;}finally{loadingMap=false;}
+  return true;
+ }catch(_){$("loadingTitle").textContent="Unable to load the map";$("loadingText").textContent="Controlla il nome della mappa e la sua posizione accanto a index.html.";$("retryLoad").hidden=false;return false;}finally{loadingMap=false;}
 }
-$("retryLoad").onclick=()=>startGame(true);resize();startGame();requestAnimationFrame(tick);
+$("retryLoad").onclick=()=>startGame(true);resize();requestAnimationFrame(tick);
 
 /* Reusable party battle: existing tutorial is retained unchanged. */
 const SEO_BATTLE={idle:'Newgif/Nari_guardia-1.gif',attack:'Seoyoon/seoyoon_attacco_vassoio.gif',hurt:'Seoyoon/seoyoon_danno_vassoio_v2.gif',victory:'Seoyoon/seoyoon_vittoria_loop.gif',fire:'Seoyoon/seoyoon_scorching_tray.gif',lightning:'Seoyoon/seoyoon_shocking_tray.gif'};
@@ -13535,6 +13572,65 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   }
   return result;
  };
+})();
+
+
+/* Title screen: three original WebP assets, title-only fades, original save/intro systems. */
+(()=>{
+ const screen=$('titleScreen'),newButton=$('titleNew'),loadButton=$('titleLoad'),message=$('titleMessage');
+ let choosing=false;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const fadeMs=reduce?0:1600;
+ function refreshButtons(){newButton.disabled=false;loadButton.disabled=!readRpgSave();}
+ function loadTitleImage(image){
+  return new Promise(resolve=>{
+   const finish=ok=>{
+    if(!ok){
+     if(image.id==='titleLogoImage'){image.alt='Beyond the Shift';image.style.font='bold 36px Georgia,serif';}
+     else{image.hidden=true;image.parentElement.querySelector('span').hidden=false;}
+    }
+    resolve(ok);
+   };
+   image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=image.dataset.src;
+   if(image.complete)finish(image.naturalWidth>0);
+  });
+ }
+ async function choose(mode){
+  if(choosing||mode==='load'&&!readRpgSave())return;
+  choosing=true;message.hidden=true;titleStartupMode=mode;
+  newButton.disabled=loadButton.disabled=true;resetInput();
+  // Freeze the current title opacity so the first transition fades smoothly from the fully shown menu.
+  screen.classList.remove('title-ready');screen.classList.add('title-visible');
+  void screen.offsetWidth;screen.classList.remove('title-visible');screen.classList.add('title-leaving');
+  await wait(fadeMs+40);
+  if(mode==='new')clearStationReturnCheckpoint();
+  let ok=false;
+  try{ok=await startGame(assetsStarted);}catch(_){}
+  if(!ok){
+   if(!$('loading').hidden){
+    // Keep the existing map loading error and Retry button accessible.
+    screen.hidden=true;game.inert=false;choosing=false;return;
+   }
+   screen.classList.remove('title-leaving');screen.classList.add('title-visible');
+   message.textContent='Unable to load the save.';message.hidden=false;
+   choosing=false;refreshButtons();return;
+  }
+  screen.classList.add('title-reveal');
+  await wait(fadeMs+40);
+  screen.hidden=true;game.inert=false;resetInput();lastTime=0;
+  // updateIntro sees the newly revealed station, waits briefly, and starts the original train.
+ }
+ newButton.onclick=()=>void choose('new');loadButton.onclick=()=>void choose('load');
+ // Internal document reload for the Jobs Center return is a gameplay transition,
+ // never a new launch. Preserve its existing restoration and test shortcuts.
+ if(readStationReturnCheckpoint()||stationQuickTest){
+  screen.hidden=true;game.inert=false;void startGame();return;
+ }
+ game.inert=true;
+ Promise.all([...screen.querySelectorAll('img[data-src]')].map(loadTitleImage)).then(async()=>{
+  screen.classList.add('title-ready');
+  await wait(reduce?0:2550);refreshButtons();
+ });
 })();
 
 </script>
