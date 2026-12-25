@@ -444,36 +444,59 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 </style>
 
 <style id="btsTitleStyles">
-#titleScreen{position:fixed;inset:0;z-index:2147483000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 4vw 9vh;gap:clamp(28px,5vh,60px);opacity:1;transition:opacity 1600ms ease-in-out;touch-action:manipulation}
+/* Portrait menu: background, illustrated logo, and the two transparent labels. */
+#titleScreen{position:fixed;inset:0;z-index:2147483000;background:#000;color:#160e0b;display:grid;place-items:center;opacity:1;transition:opacity 1600ms ease-in-out;touch-action:manipulation}
 #titleScreen[hidden]{display:none!important}
-#titleScreen .titleLogo{display:block;width:min(89vw,780px,105vh);height:auto;max-height:62vh;object-fit:contain;opacity:0}
-#titleScreen .titleChoices{display:flex;flex-direction:column;gap:clamp(10px,1.7vh,22px);align-items:center;opacity:0}
-#titleScreen.title-ready .titleLogo{animation:btsTitleAppear 1500ms ease-out both}
-#titleScreen.title-ready .titleChoices{animation:btsTitleAppear 900ms 1650ms ease-out both}
-#titleScreen.title-leaving .titleLogo,#titleScreen.title-leaving .titleChoices{animation:none;opacity:0;transition:opacity 1600ms ease-in-out}
-#titleScreen.title-visible .titleLogo,#titleScreen.title-visible .titleChoices{animation:none;opacity:1}
+#titleScreen .titleFrame{position:relative;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);overflow:hidden;isolation:isolate;container-type:inline-size}
+@supports(height:100dvh){#titleScreen .titleFrame{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw)}}
+#titleScreen .titleBackdrop{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill;opacity:0;pointer-events:none}
+#titleScreen .titleLogo{position:absolute;left:50%;top:10.9%;transform:translateX(-50%);width:96%;height:auto;display:block;opacity:0;pointer-events:none}
+#titleScreen .titleChoices{position:absolute;inset:0;opacity:0;pointer-events:none}
+#titleScreen .titleChoice{position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none;border-radius:0;padding:0;min-height:0;min-width:0;width:40%;height:5.1%;cursor:pointer;color:#170e0a;pointer-events:auto}
+#titleScreen #titleNew{top:79.8%}#titleScreen #titleLoad{top:85.0%}
+#titleScreen .titleChoice img{display:block;width:100%;height:auto;max-width:none;pointer-events:none}
+#titleScreen .titleChoice span{font:small-caps 600 clamp(16px,4.9cqw,40px) Georgia,serif;letter-spacing:.09em;white-space:nowrap}
+#titleScreen .titleChoice:focus-visible{outline:1px solid #6b2a21;outline-offset:2px}
+#titleScreen .titleChoice:disabled{opacity:.38;cursor:default}
+#titleScreen.title-ready #titleNew:disabled{opacity:1}
+#titleScreen.title-ready .titleBackdrop{animation:btsTitleAppear 1500ms ease-in-out both}
+#titleScreen.title-ready .titleLogo{animation:btsTitleAppear 1500ms 1500ms ease-in-out both}
+#titleScreen.title-ready .titleChoices{animation:btsTitleAppear 1000ms 3000ms ease-in-out both}
+#titleScreen.title-visible .titleBackdrop,#titleScreen.title-visible .titleLogo,#titleScreen.title-visible .titleChoices{animation:none;opacity:1}
+#titleScreen .titleLoading{position:absolute;left:0;right:0;top:80%;transform:translateY(-50%);margin:0;text-align:center;font:small-caps 600 clamp(16px,4.5cqw,36px) Georgia,serif;letter-spacing:.12em;opacity:0;pointer-events:none}
+#titleScreen.title-loading .titleBackdrop,#titleScreen.title-loading .titleLogo{animation:none;opacity:1}
+#titleScreen.title-loading .titleChoices{animation:none;opacity:0;transition:opacity 650ms ease-in-out;pointer-events:none}
+#titleScreen.title-loading .titleChoice{pointer-events:none}
+#titleScreen.title-loading .titleLoading{animation:btsTitleAppear 650ms 300ms ease-in-out both}
+#titleScreen.title-leaving .titleBackdrop,#titleScreen.title-leaving .titleLogo,#titleScreen.title-leaving .titleChoices,#titleScreen.title-leaving .titleLoading{animation:none;opacity:0;transition:opacity 1600ms ease-in-out}
 #titleScreen.title-reveal{opacity:0;pointer-events:none}
-#titleScreen .titleChoice{display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none;border-radius:0;padding:6px 8px;min-height:44px;min-width:0;width:clamp(160px,31vw,235px);cursor:pointer;color:white}
-#titleScreen .titleChoice img{display:block;width:100%;height:auto;pointer-events:none}
-#titleScreen .titleChoice span{font:30px Georgia,serif;letter-spacing:.04em}
-#titleScreen .titleChoice:focus-visible{outline:1px solid #fff;outline-offset:4px}
-#titleScreen .titleChoice:disabled{opacity:.36;cursor:default}
-#titleScreen .titleMessage{position:absolute;bottom:5vh;font:16px Georgia,serif;text-align:center;max-width:90%;color:white}
+#titleScreen .titleMessage{position:absolute;bottom:5%;left:5%;right:5%;font:16px Georgia,serif;text-align:center;color:#68291e}
+#titleScreen.title-fallback .titleFrame{background:#f8eddf}
+#titleScreen.title-fallback .titleLogo{font:bold 26px Georgia,serif;text-align:center;color:#22130f}
+#loading{background:#000 url('TileScreen/Title_Vertical.webp') center/100% 100% no-repeat;color:#18110d;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;text-align:center}
+#loadingTitle{position:absolute;top:79.8%;transform:translateY(-50%);width:88%;font:small-caps 600 clamp(16px,3.2vh,32px) Georgia,serif;letter-spacing:.08em}
+#loadingText{position:absolute;top:83%;margin:0;text-align:center}
+#loading.loading-error{background:#191614!important;color:white;justify-content:center;padding:25px}
+#loading.loading-error #loadingTitle,#loading.loading-error #loadingText{position:static;transform:none;width:auto;margin:8px 0}
+#loading.loading-error #retryLoad{margin-top:12px}
 @keyframes btsTitleAppear{from{opacity:0}to{opacity:1}}
-@media(max-aspect-ratio:3/4){#titleScreen{padding-bottom:13vh;gap:clamp(30px,5vh,65px)}#titleScreen .titleLogo{width:92vw;max-height:59vh}#titleScreen .titleChoice{width:clamp(145px,37vw,235px)}}
-@media(prefers-reduced-motion:reduce){#titleScreen,#titleScreen .titleLogo,#titleScreen .titleChoices{transition:none!important;animation:none!important}#titleScreen.title-ready .titleLogo,#titleScreen.title-ready .titleChoices{opacity:1}}
+@media(prefers-reduced-motion:reduce){#titleScreen,#titleScreen *{transition:none!important;animation:none!important}#titleScreen.title-ready .titleBackdrop,#titleScreen.title-ready .titleLogo,#titleScreen.title-ready .titleChoices,#titleScreen.title-loading .titleLoading{opacity:1}}
 </style>
 
 </head>
 <body>
 
 <section id="titleScreen" aria-label="Beyond the Shift main menu">
-  <img class="titleLogo" id="titleLogoImage" data-src="TileScreen/Logo.webp" alt="Beyond the Shift" draggable="false">
+ <div class="titleFrame">
+  <img class="titleBackdrop" id="titleBackdropImage" data-src="TileScreen/Title_Background.webp" alt="" draggable="false">
+  <img class="titleLogo" id="titleLogoImage" data-src="TileScreen/Title_Logo_Transparent.webp" alt="Beyond the Shift" draggable="false">
   <nav class="titleChoices" aria-label="Main menu">
-    <button id="titleNew" class="titleChoice" aria-label="New Game" disabled><img data-src="TileScreen/New_Game.webp" alt="New Game" draggable="false"><span hidden>New Game</span></button>
-    <button id="titleLoad" class="titleChoice" aria-label="Load Game" disabled><img data-src="TileScreen/Load_Game.webp" alt="Load Game" draggable="false"><span hidden>Load Game</span></button>
+   <button id="titleNew" class="titleChoice" aria-label="New Game" disabled><img data-src="TileScreen/New_Game_Black.webp" alt="New Game" draggable="false"><span hidden>New Game</span></button>
+   <button id="titleLoad" class="titleChoice" aria-label="Load Game" disabled><img data-src="TileScreen/Load_Game_Black.webp" alt="Load Game" draggable="false"><span hidden>Load Game</span></button>
   </nav>
+  <p class="titleLoading" aria-hidden="true">Loading…</p>
   <p id="titleMessage" class="titleMessage" hidden role="status"></p>
+ </div>
 </section>
 
 <!-- Silhouette preview for map actors using protagonist assets. -->
@@ -515,7 +538,7 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
   <button id="menuOpen" hidden>메뉴</button>
   <section id="rpgMenu" hidden aria-label="Game menu"><div id="partySlots"></div><nav id="menuNav"></nav><div id="wallet"></div><button id="menuClose"></button><div id="languagePage" hidden><h2 id="languageTitle"></h2><div id="languageChoices"><button data-language="ko">한국어</button><button data-language="en">English</button></div><button id="languageBack"></button></div></section><div id="fade"></div>
 <section id="destinations" hidden role="dialog" aria-modal="true" aria-label="Bus destinations"><div id="destinationPanel"><img id="destinationSkin" src="Menu/file_0000000058f08209bf1a209d9e6b9d3c.png" alt="" onerror="this.hidden=true"><h2 id="destinationTitle">DESTINATIONS</h2><div id="destinationList"></div><button id="destinationBack">BACK</button></div></section>
-  <div id="loading"><strong id="loadingTitle">Loading Seoul…</strong><p id="loadingText">Please wait.</p><button id="retryLoad" hidden>Retry</button></div>
+  <div id="loading"><strong id="loadingTitle">Loading…</strong><p id="loadingText"></p><button id="retryLoad" hidden>Retry</button></div>
 </main>
 <section id="editor" hidden role="dialog" aria-modal="true" aria-label="Editor mappa">
   <div id="toolbar">
@@ -3399,7 +3422,7 @@ bilingual('Rico hands his phone to the woman behind the counter.','Guy가 창구
  ['No compatible equipment.','장착 가능한 장비가 없습니다.'],['Select a slot to see compatible equipment.','슬롯을 선택하면 장착 가능한 장비가 표시됩니다.'],
  ['No items','아이템 없음'],['Your inventory is empty.','소지품이 없습니다.'],['Use','사용'],['This item would have no effect.','사용해도 효과가 없습니다.'],['No techniques learned yet.','아직 습득한 기술이 없습니다.'],['Fire · Ice · Lightning: normal resistance','불 · 얼음 · 번개: 기본 내성'],
  ['PROLOGUE · SEOUL','프롤로그 · 서울'],['Find the Job Center','고용센터 찾기'],['Speak to the receptionist','안내 직원과 대화하기'],['Use MAP at the Seoul Station save point','홍대온행 버스 타기'],['Find Cucchiaio','쿠키아이오 찾기'],['Explore Cucchiaio','쿠키아이오 둘러보기'],['Staff quarters','직원 숙소'],['Small quarters','직원 숙소'],['Ready for your first shift','첫 근무 준비 완료'],['Take the old frying pan outside','낡은 프라이팬을 밖으로 가져가기'],['Take the frying pan to the bins','프라이팬을 쓰레기통으로 가져가기'],['First battle complete','첫 전투 완료'],['Return to Cucchiaio','쿠키아이오로 돌아가기'],['Talk to Nari','Nari과 대화하기'],['Find your bed · Room on the upper left','침대 찾기 · 왼쪽 위 방'],['Go upstairs and get some sleep','위층으로 올라가 잠자기'],['Morning · Staff quarters','아침 · 직원 숙소'],['Reach the bus stop.','버스 정류장으로 가기'],['The evening service goes smoothly…','저녁 영업은 큰 문제 없이 이어진다…'],
- ['Enter Cucchiaio','쿠키아이오 입장'],['Exit Cucchiaio','쿠키아이오 나가기'],['Go upstairs','위층으로'],['Go downstairs','아래층으로'],['DESTINATIONS','목적지'],['Yeonhui-dong','홍대온'],['Cucchiaio','쿠키아이오'],['Loading Seoul…','서울 불러오는 중…'],['Please wait.','잠시만 기다려 주세요.'],['Arriving in Seoul…','서울에 도착하는 중…'],['Map test · no battles','지도 탐색'],['60 EXP earned.','경험치 60 획득.'],
+ ['Enter Cucchiaio','쿠키아이오 입장'],['Exit Cucchiaio','쿠키아이오 나가기'],['Go upstairs','위층으로'],['Go downstairs','아래층으로'],['DESTINATIONS','목적지'],['Yeonhui-dong','홍대온'],['Cucchiaio','쿠키아이오'],['Loading Seoul…','서울 불러오는 중…'],['Loading…','불러오는 중…'],['Please wait.','잠시만 기다려 주세요.'],['Arriving in Seoul…','서울에 도착하는 중…'],['Map test · no battles','지도 탐색'],['60 EXP earned.','경험치 60 획득.'],
  ['Chipped Frying Pan','이가 나간 프라이팬'],['Secondhand Bandana','중고 두건'],['Secondhand T-Shirt','중고 티셔츠'],['Secondhand Trousers','중고 바지'],['Secondhand Shoes','중고 주방화'],['Serving Tray','서빙 쟁반'],['Burgundy Hair Clip','버건디 머리핀'],['Waitress Shirt','서빙 셔츠'],['Waitress Trousers','서빙 바지'],['Simple Shoes','기본 신발'],['Staff Meal','직원 식사'],['Espresso Shot','에스프레소 샷'],['Emergency Snack','비상 간식']
 ].forEach(p=>bilingual(...p));
 // Names and descriptions are translated at render time; data and save keys stay unchanged.
@@ -3569,8 +3592,8 @@ let loadingMap=false,assetsStarted=false,titleStartupMode=null;
 async function startGame(retry=false){
  if(loadingMap)return;loadingMap=true;ready=false;resetInput();
  const returned=readStationReturnCheckpoint();
- $("loading").hidden=false;$("loading").style.background=returned?'#000':'';
- $("loadingTitle").textContent=returned?'':'Loading Seoul…';$("loadingText").textContent=returned?'':'Please wait.';$("retryLoad").hidden=true;
+ $("loading").hidden=false;$("loading").classList.remove("loading-error");$("loading").style.background=returned?'#000':'';
+ $("loadingTitle").textContent=returned?'':'Loading…';$("loadingText").textContent='';$("retryLoad").hidden=true;
  try{
   scene.style.width=mapImage.style.width=CONFIG.width+'px';scene.style.height=mapImage.style.height=CONFIG.height+'px';mapImage.style.imageRendering='auto';
   await new Promise((resolve,reject)=>{mapImage.onload=resolve;mapImage.onerror=reject;mapImage.src=CONFIG.map+(retry?"?retry="+Date.now():"");});
@@ -3588,7 +3611,7 @@ async function startGame(retry=false){
   }else{$("loading").hidden=true;resize();beginIntro();}
   $("loading").style.background='';
   return true;
- }catch(_){$("loadingTitle").textContent="Unable to load the map";$("loadingText").textContent="Controlla il nome della mappa e la sua posizione accanto a index.html.";$("retryLoad").hidden=false;return false;}finally{loadingMap=false;}
+ }catch(_){$("loading").classList.add("loading-error");$("loadingTitle").textContent="Unable to load the map";$("loadingText").textContent="Controlla il nome della mappa e la sua posizione accanto a index.html.";$("retryLoad").hidden=false;return false;}finally{loadingMap=false;}
 }
 $("retryLoad").onclick=()=>startGame(true);resize();requestAnimationFrame(tick);
 
@@ -13575,7 +13598,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
 })();
 
 
-/* Title screen: three original WebP assets, title-only fades, original save/intro systems. */
+/* Title screen: separate illustrated background, logo and labels; original save/intro systems. */
 (()=>{
  const screen=$('titleScreen'),newButton=$('titleNew'),loadButton=$('titleLoad'),message=$('titleMessage');
  let choosing=false;
@@ -13586,7 +13609,8 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   return new Promise(resolve=>{
    const finish=ok=>{
     if(!ok){
-     if(image.id==='titleLogoImage'){image.alt='Beyond the Shift';image.style.font='bold 36px Georgia,serif';}
+     if(image.id==='titleBackdropImage'){screen.classList.add('title-fallback');image.hidden=true;}
+     else if(image.id==='titleLogoImage'){screen.classList.add('title-fallback');image.alt='Beyond the Shift';image.style.font='bold 36px Georgia,serif';}
      else{image.hidden=true;image.parentElement.querySelector('span').hidden=false;}
     }
     resolve(ok);
@@ -13599,22 +13623,24 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   if(choosing||mode==='load'&&!readRpgSave())return;
   choosing=true;message.hidden=true;titleStartupMode=mode;
   newButton.disabled=loadButton.disabled=true;resetInput();
-  // Freeze the current title opacity so the first transition fades smoothly from the fully shown menu.
+  // Keep the artwork while the choices fade into the illustrated loading screen.
   screen.classList.remove('title-ready');screen.classList.add('title-visible');
-  void screen.offsetWidth;screen.classList.remove('title-visible');screen.classList.add('title-leaving');
-  await wait(fadeMs+40);
+  void screen.offsetWidth;screen.classList.remove('title-visible');screen.classList.add('title-loading');
   if(mode==='new')clearStationReturnCheckpoint();
   let ok=false;
-  try{ok=await startGame(assetsStarted);}catch(_){}
+  try{[ok]=await Promise.all([startGame(assetsStarted),wait(reduce?0:1000)]);}catch(_){}
   if(!ok){
    if(!$('loading').hidden){
     // Keep the existing map loading error and Retry button accessible.
     screen.hidden=true;game.inert=false;choosing=false;return;
    }
-   screen.classList.remove('title-leaving');screen.classList.add('title-visible');
+   screen.classList.remove('title-loading','title-leaving');screen.classList.add('title-visible');
    message.textContent='Unable to load the save.';message.hidden=false;
    choosing=false;refreshButtons();return;
   }
+  // Once ready, fade artwork to black, then reveal the fully loaded scene slowly.
+  screen.classList.remove('title-loading');screen.classList.add('title-leaving');
+  await wait(fadeMs+40);
   screen.classList.add('title-reveal');
   await wait(fadeMs+40);
   screen.hidden=true;game.inert=false;resetInput();lastTime=0;
@@ -13629,7 +13655,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  game.inert=true;
  Promise.all([...screen.querySelectorAll('img[data-src]')].map(loadTitleImage)).then(async()=>{
   screen.classList.add('title-ready');
-  await wait(reduce?0:2550);refreshButtons();
+  await wait(reduce?0:4000);refreshButtons();
  });
 })();
 
