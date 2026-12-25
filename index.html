@@ -11,6 +11,10 @@
 body{display:grid;place-items:center;touch-action:none;overscroll-behavior:none}
 #game{position:relative;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);overflow:hidden;background:#162b35;touch-action:none;user-select:none}
 @supports(height:100dvh){#game{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw)}}
+/* Native portrait viewport: fill the phone/tablet canvas without stretching the world. */
+@media (orientation:portrait){#game{width:100vw;height:100vh}}
+@supports(height:100dvh){@media (orientation:portrait){#game{height:100dvh}}}
+
 #scene{position:absolute;left:0;top:0;width:1024px;height:1536px;transform-origin:0 0;pointer-events:none}
 #map{position:absolute;inset:0;width:1024px;height:1536px;z-index:0;image-rendering:pixelated}
 .actor,.depth-piece{position:absolute;pointer-events:none;image-rendering:pixelated}
@@ -250,7 +254,7 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 <style>
 /* PRIMO COMBATTIMENTO · area di battaglia 2/3, comandi 1/3 */
 #battleScreen{position:absolute;inset:0;z-index:35;background:#03091e;color:#fff3d8;font-family:Georgia,serif;container-type:size;isolation:isolate}
-#battleBackground{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:0;transition:opacity .34s;image-rendering:pixelated;pointer-events:none}
+#battleBackground{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transition:opacity .34s;image-rendering:pixelated;pointer-events:none}
 #battleScreen.background-in #battleBackground{opacity:1}
 #battleStage{position:absolute;inset:0 0 auto;height:66.666667%;opacity:0;transition:opacity .25s}
 #battleScreen.fighters-in #battleStage{opacity:1}
@@ -449,11 +453,16 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #titleScreen[hidden]{display:none!important}
 #titleScreen .titleFrame{position:relative;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);overflow:hidden;isolation:isolate;container-type:inline-size}
 @supports(height:100dvh){#titleScreen .titleFrame{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw)}}
-#titleScreen .titleBackdrop{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill;opacity:0;pointer-events:none}
-#titleScreen .titleLogo{position:absolute;left:50%;top:10.9%;transform:translateX(-50%);width:96%;height:auto;display:block;opacity:0;pointer-events:none}
+@media (orientation:portrait){#titleScreen .titleFrame{width:100vw;height:100vh}}
+@supports(height:100dvh){@media (orientation:portrait){#titleScreen .titleFrame{height:100dvh}}}
+
+#titleScreen .titleBackdrop{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;pointer-events:none}
+#titleScreen .titleLogo{position:absolute;left:50%;top:10.9%;transform:translateX(-50%);width:min(96%,54vh);height:auto;display:block;opacity:0;pointer-events:none}
 #titleScreen .titleChoices{position:absolute;inset:0;opacity:0;pointer-events:none}
-#titleScreen .titleChoice{position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none;border-radius:0;padding:0;min-height:0;min-width:0;width:40%;height:5.1%;cursor:pointer;color:#170e0a;pointer-events:auto}
+#titleScreen .titleChoice{position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none;border-radius:0;padding:0;min-height:0;min-width:0;width:min(40%,22.5vh);height:5.1%;cursor:pointer;color:#170e0a;pointer-events:auto}
 #titleScreen #titleNew{top:79.8%}#titleScreen #titleLoad{top:85.0%}
+
+@supports(height:100dvh){#titleScreen .titleLogo{width:min(96%,54dvh)}#titleScreen .titleChoice{width:min(40%,22.5dvh)}}
 #titleScreen .titleChoice img{display:block;width:100%;height:auto;max-width:none;pointer-events:none}
 #titleScreen .titleChoice span{font:small-caps 600 clamp(16px,4.9cqw,40px) Georgia,serif;letter-spacing:.09em;white-space:nowrap}
 #titleScreen .titleChoice:focus-visible{outline:1px solid #6b2a21;outline-offset:2px}
@@ -473,7 +482,7 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #titleScreen .titleMessage{position:absolute;bottom:5%;left:5%;right:5%;font:16px Georgia,serif;text-align:center;color:#68291e}
 #titleScreen.title-fallback .titleFrame{background:#f8eddf}
 #titleScreen.title-fallback .titleLogo{font:bold 26px Georgia,serif;text-align:center;color:#22130f}
-#loading{background:#000 url('TileScreen/Title_Vertical.webp') center/100% 100% no-repeat;color:#18110d;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;text-align:center}
+#loading{background:#000 url('TileScreen/Title_Vertical.webp') center/cover no-repeat;color:#18110d;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0;text-align:center}
 #loadingTitle{position:absolute;top:79.8%;transform:translateY(-50%);width:88%;font:small-caps 600 clamp(16px,3.2vh,32px) Georgia,serif;letter-spacing:.08em}
 #loadingText{position:absolute;top:83%;margin:0;text-align:center}
 #loading.loading-error{background:#191614!important;color:white;justify-content:center;padding:25px}
@@ -483,6 +492,13 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 @media(prefers-reduced-motion:reduce){#titleScreen,#titleScreen *{transition:none!important;animation:none!important}#titleScreen.title-ready .titleBackdrop,#titleScreen.title-ready .titleLogo,#titleScreen.title-ready .titleChoices,#titleScreen.title-loading .titleLoading{opacity:1}}
 </style>
 
+<style id="btsFullPortraitStyles">
+@media (orientation:portrait) and (max-aspect-ratio: 9/16){
+ #partySlots .member-card{top:50%;bottom:auto;transform:translateY(-50%);height:min(94%,38vw)}
+ #rewardParticipants .reward-card{align-self:center;height:min(100%,43vw)}
+ #rewardParticipants[data-count='3'] .reward-card,#rewardParticipants[data-count='4'] .reward-card{height:min(100%,21vw)}
+}
+</style>
 </head>
 <body>
 
@@ -689,15 +705,22 @@ const defaultMapSize=id=>Object.hasOwn(seoulShopMapSizes,id)?seoulShopMapSizes[i
 const mapSizeStorageId=id=>id==='seoul-gimbap'?id+':seoul-size-v3':id==='mart-station'?id+':seoul-size-v3':Object.hasOwn(seoulShopMapSizes,id)?id+':seoul-size-v2':id==='office'?'office:80-v2':id==='company-test-0'?id+':reception-70':Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
 const effectiveMapSize=id=>mapSizeByLocation.get(mapSizeStorageId(id))??defaultMapSize(id);
 const mapSizeFactor=()=>effectiveMapSize(locationId)/100;
+function viewportMapZoom(value, factor, viewportW, viewportH, mapW, mapH){
+ const desired=value*factor;
+ if(!(mapW>0&&mapH>0&&viewportW>0&&viewportH>0))return desired;
+ // Never expose the outside of a finite map merely because the device is taller/wider.
+ return Math.max(desired,viewportW/mapW,viewportH/mapH);
+}
 function setBaseMapZoom(value){
  baseMapZoom=value;
- const nextZoom=value*mapSizeFactor();
+ const nextZoom=viewportMapZoom(value,mapSizeFactor(),viewWidth,viewHeight,CONFIG.width,CONFIG.height);
  if(nextZoom===zoom)return;
  zoom=nextZoom;
  // Stationary teammates in cutscenes may not redraw until the next cue.
  for(const node of scene.querySelectorAll('.actor:not([hidden])')){
   const actor=mapActorByNode.get(node);
-  if(actor?.active?.partyMap)setAsset(actor,actor.active,actor.paused);
+  // Keep all fixed-screen-height characters visually consistent even when coverage raises zoom.
+  if(actor?.active&&(actor.active.partyMap||actor.fixedScreenHeight||(actor.width==null&&!actor.child)))setAsset(actor,actor.active,actor.paused);
  }
 }
 const mapActorByNode=new WeakMap();
@@ -1094,7 +1117,7 @@ function updateCamera(){
  camera.y=CONFIG.height>h?clamp(anchor.y-h/2,0,CONFIG.height-h):(CONFIG.height-h)/2;
  scene.style.transform=`translate(${-camera.x*zoom}px,${-camera.y*zoom}px) scale(${zoom})`;
 }
-function resize(){const r=game.getBoundingClientRect();viewWidth=Math.max(1,r.width);viewHeight=Math.max(1,r.height);updateCamera();if(ready)updateInteractionUI();}
+function resize(){const r=game.getBoundingClientRect();const w=Math.max(1,r.width),h=Math.max(1,r.height);const changed=w!==viewWidth||h!==viewHeight;viewWidth=w;viewHeight=h;if(changed)setBaseMapZoom(baseMapZoom);updateCamera();if(ready)updateInteractionUI();}
 new ResizeObserver(resize).observe(game);
 $("zoomIn").onclick=()=>{if(intro||dialogue||locked())return;setBaseMapZoom(clamp(baseMapZoom+.2*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.minZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.maxZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1)));updateCamera();};
 $("zoomOut").onclick=()=>{if(intro||dialogue||locked())return;setBaseMapZoom(clamp(baseMapZoom-.2*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.minZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1),CONFIG.maxZoom*(locationId==='office'?CONFIG.spriteHeight/OFFICE_VIEW.playerHeight:locationId==='hongdeon'?CONFIG.spriteHeight/HONGDEON.playerHeight:1)));updateCamera();};
@@ -2647,9 +2670,13 @@ function drawBattlePose(f,pose,restart=false){
   img.onerror=()=>{if(restart)URL.revokeObjectURL(url);resolve(false);};img.src=url;
  });
 }
+function battleSpriteReferenceHeight(stage){
+ return Math.max(1,Math.min(stage.clientHeight,stage.clientWidth*32/27));
+}
 function makeBattleFighter(kind,home,height){
  const node=document.createElement('button');node.className='battle-fighter';node.type='button';node.disabled=true;$('battleStage').appendChild(node);
- const f={kind,node,home,height,heightRatio:height/Math.max(1,$('battleStage').clientHeight),x:home.x,y:home.y,pose:'idle',image:null,play:0,hp:()=>kind==='enemy'?firstBattleEnemy.hp:battleMember().hp};
+ const stage=$('battleStage'),heightRatio=height/Math.max(1,stage.clientHeight);
+ const f={kind,node,home,height:battleSpriteReferenceHeight(stage)*heightRatio,heightRatio,x:home.x,y:home.y,pose:'idle',image:null,play:0,hp:()=>kind==='enemy'?firstBattleEnemy.hp:battleMember().hp};
  node.onclick=()=>{if(firstBattlePhase==='target'&&f.hp()>0)void performFirstBattleAttack(f);};
  positionBattleFighter(f);return f;
 }
@@ -2805,7 +2832,7 @@ advanceSpeech=function(){
 const beginBeforeFirstBattle=beginIntro;beginIntro=function(){if(firstBattleActive)closeFirstBattle();beginBeforeFirstBattle();};
 new ResizeObserver(()=>{
  if(!firstBattleActive||!firstBattleAssets||battleScreen.hidden)return;
- const stage=$('battleStage'),h=stage.clientHeight;
+ const stage=$('battleStage'),h=battleSpriteReferenceHeight(stage);
  for(const f of firstBattleFighters){
   f.height=h*(f.heightRatio||((f.kind==='enemy'?FIRST_BATTLE.enemyHeight:FIRST_BATTLE.heroHeight)/100));
   drawBattlePose(f,f.pose);
