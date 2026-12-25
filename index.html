@@ -499,6 +499,28 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
  #rewardParticipants[data-count='3'] .reward-card,#rewardParticipants[data-count='4'] .reward-card{height:min(100%,21vw)}
 }
 </style>
+
+<style id="btsNewMenuIvory">
+#rpgMenu{container-type:size;background:#171615 url('NewMen%C3%B9/file_0000000040049209a00d0a17dd5c1a0e.png') center/100% 100% no-repeat}
+#rpgMenu #partySlots{left:2.8%;width:61%;top:3.7%;height:92.6%;gap:0}
+#rpgMenu #partySlots .member-card{position:absolute;inset:auto;left:50%;top:50%;width:min(100%,36.2cqh);height:auto;aspect-ratio:1609/977;transform:translate(-50%,-50%);container-type:inline-size;border:0;border-radius:2.8cqw;background:transparent;box-shadow:none;overflow:hidden}
+#rpgMenu #partySlots .member-card::before,#rpgMenu #partySlots .member-card::after{display:none!important;content:none!important}
+#rpgMenu #partySlots .member-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;object-position:center;filter:none;image-rendering:auto;pointer-events:none}
+#rpgMenu #partySlots .member-data{left:51%;right:6%;top:10%;bottom:10%;font-family:Arial,'Noto Sans KR',sans-serif;font-size:4.65cqw;font-weight:600;color:#302c28;line-height:1.1;display:grid;grid-template-rows:1.4fr 1fr 1fr .3fr 1fr .3fr;align-items:center;row-gap:2%;font-variant-numeric:tabular-nums}
+#rpgMenu #partySlots .member-data strong{font-family:BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;font-weight:400;font-size:7cqw;text-transform:uppercase;line-height:1.05}
+#rpgMenu #partySlots .bts-meter-label{display:flex;align-items:center;justify-content:space-between;gap:1%;white-space:nowrap}
+#rpgMenu #partySlots .meter{height:1.25cqw;background:#d4c8b5;border-radius:1cqw;overflow:hidden}
+#rpgMenu #partySlots .meter span{background:#5b8466}
+#rpgMenu #partySlots .meter.ep span{background:#46728a}
+#rpgMenu #menuNav{left:69%;right:3%;top:6%;bottom:20%;gap:0;justify-content:space-evenly}
+#rpgMenu #menuNav button,#rpgMenu #wallet,#rpgMenu #menuClose{font-family:BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;font-weight:400;color:#f3ede0;text-shadow:none}
+#rpgMenu #menuNav button{font-size:clamp(12px,4.5cqw,36px);line-height:1.1;padding:4px 0;min-height:0;flex:1;white-space:nowrap}
+#rpgMenu #menuNav #godToggle{font-size:clamp(10px,3.45cqw,26px)}
+#rpgMenu #menuNav button:disabled{color:#777!important;opacity:1;cursor:default;pointer-events:none}
+#rpgMenu #menuNav #godToggle[aria-pressed='true']:not(:disabled){color:#ffdf7c}
+#rpgMenu #wallet{left:69%;right:3%;bottom:8%;border-top:1px solid #c6b18c55;padding-top:2.5cqw;font-size:clamp(11px,3.5cqw,28px)}
+#rpgMenu #menuClose{left:69%;right:3%;bottom:3%;font-size:clamp(12px,3.3cqw,27px);padding:3px 0}
+</style>
 </head>
 <body>
 
@@ -1824,10 +1846,11 @@ function assignMember(slot,id){if(slot<0||slot>3||id!==null&&(!partyMembers[id]|
 function changeWon(amount){won=clamp(won+Math.trunc(amount||0),0,LIMITS.won);renderMenu();}
 window.TaraiParty={members:partyMembers,slots:partySlots,updateMember,assignMember,changeWon,getWon:()=>won};
 let godMode=false;
-const MENU_TEXT={ko:['아이템','스킬','장비','상태','대형','저장','설정','언어'],en:['Item','Skills','Equip','Status','Form','Save','Options','Language']};
+const MENU_TEXT={ko:['아이템','스킬','장비','상태','대형','저장','설정','언어'],en:['Items','Skills','Equip','Status','Form','Save','Options','Language']};
+const BTS_NEW_MENU_CARDS=Object.freeze({"riccardo":"NewMen%C3%B9/file_00000000c64892098e9773cbe55055c2.png","seoyoon":"NewMen%C3%B9/file_00000000418492098ba9da8a0d875c9a.png","seon_jong":"NewMen%C3%B9/file_0000000075989209aa3b286aadc1c60f.png","michael":"NewMen%C3%B9/file_0000000023a09209863ce1e1db3f1767.png"});
 function renderMenu(){
- $('partySlots').replaceChildren();for(const id of partySlots){const slot=document.createElement('div');slot.className='party-slot';$('partySlots').appendChild(slot);if(!id)continue;const m=partyMembers[id],card=document.createElement('div');card.className='member-card';card.dataset.member=id;const img=document.createElement('img');img.src=m.card;img.alt='';paintPartySilhouette(img,id);card.appendChild(img);const data=document.createElement('div');data.className='member-data';const name=document.createElement('strong');name.textContent=m.name[language];data.appendChild(name);for(const value of [(language==='ko'?'레벨 ':'Lv ')+m.level,'HP '+m.hp+'/'+m.maxHp,'EP '+m.ep+'/'+m.maxEp]){const row=document.createElement('div');row.className='stat-row';row.textContent=value;data.appendChild(row);if(value.startsWith('HP')||value.startsWith('EP')){const meter=document.createElement('div'),fill=document.createElement('span'),ep=value.startsWith('EP');meter.className='meter'+(ep?' ep':'');fill.style.width=(ep?(m.maxEp?m.ep/m.maxEp:0):m.hp/m.maxHp)*100+'%';meter.appendChild(fill);data.appendChild(meter);}}card.appendChild(data);slot.appendChild(card);}
- $('menuNav').replaceChildren();MENU_TEXT[language].forEach((text,index)=>{const b=document.createElement('button');b.textContent=text;b.dataset.menuIndex=index;b.onclick=()=>{if(autoMenu)return;if(index===0)openInventory();else if(index===7)openLanguage();};$('menuNav').appendChild(b);});
+ $('partySlots').replaceChildren();for(const id of partySlots){const slot=document.createElement('div');slot.className='party-slot';$('partySlots').appendChild(slot);if(!id||!partyMembers[id]||partyMembers[id].joined===false)continue;const m=partyMembers[id],card=document.createElement('div');card.className='member-card';card.dataset.member=id;const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.src=BTS_NEW_MENU_CARDS[id]||m.card;img.alt='';card.appendChild(img);const data=document.createElement('div');data.className='member-data';const name=document.createElement('strong');name.textContent=m.name[language];data.appendChild(name);for(const value of [(language==='ko'?'레벨 ':'Lv ')+m.level,'HP '+m.hp+'/'+m.maxHp,'EP '+m.ep+'/'+m.maxEp]){const row=document.createElement('div');row.className='stat-row';if(value.startsWith('HP')||value.startsWith('EP')){row.classList.add('bts-meter-label');const [label,amount]=value.split(' ');const l=document.createElement('span'),v=document.createElement('span');l.textContent=label;v.textContent=amount;row.append(l,v);}else row.textContent=value;data.appendChild(row);if(value.startsWith('HP')||value.startsWith('EP')){const meter=document.createElement('div'),fill=document.createElement('span'),ep=value.startsWith('EP');meter.className='meter'+(ep?' ep':'');fill.style.width=(ep?(m.maxEp?m.ep/m.maxEp:0):m.hp/m.maxHp)*100+'%';meter.appendChild(fill);data.appendChild(meter);}}card.appendChild(data);slot.appendChild(card);}
+ $('menuNav').replaceChildren();MENU_TEXT[language].forEach((text,index)=>{if(index===4)return;const b=document.createElement('button');b.textContent=text;b.dataset.menuIndex=index;b.onclick=()=>{if(autoMenu)return;if(index===0)openInventory();else if(index===7)openLanguage();};$('menuNav').appendChild(b);});
  const god=document.createElement('button');god.id='godToggle';god.type='button';
  god.disabled=autoMenu;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));
  god.onclick=()=>{if(autoMenu)return;godMode=!godMode;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));};
@@ -8984,7 +9007,7 @@ const renderMenuBeforeSeoul=renderMenu;
 renderMenu=function(){
  renderMenuBeforeSeoul();
  const nav=$('menuNav'),button=document.createElement('button');
- button.id='seoulMapButton';button.type='button';button.textContent='MAP';button.disabled=!canUseSeoulMap();
+ button.id='seoulMapButton';button.type='button';button.textContent=language==='ko'?'지도':'Map';button.disabled=!canUseSeoulMap();
  button.onclick=openSeoulMap;
  nav.querySelector('[data-menu-index="5"]').after(button);
 };
