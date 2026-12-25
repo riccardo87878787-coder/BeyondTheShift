@@ -1279,10 +1279,20 @@ $("editorExport").onclick=()=>{if(editor.draft.length){notice("Termina prima la 
 $("exportCopy").onclick=async function(){try{await navigator.clipboard.writeText($("exportData").value);this.textContent="Copiato!";}catch(_){$("exportData").focus();$("exportData").select();this.textContent="Seleziona e copia il testo";}};$("exportClose").onclick=()=>$("exportPanel").hidden=true;
 /* 23 · UFFICIO: MAPPA, OSTACOLI INIZIALI E SETTE PERSONAGGI */
 const OFFICE_VIEW={zoom:CONFIG.zoom*CONFIG.spriteHeight/140,playerHeight:140,npcHeight:150,staffHeight:145,seatedHeight:145};
-const OFFICE={map:'Map/file_00000000d7888209a5dfb38018660692.png',start:{x:510,y:1280},collisions:[rect(0,0,1024,310),rect(0,0,35,1536),rect(989,0,35,1536),rect(35,1410,280,126),rect(710,1410,280,126),rect(315,1350,395,186),rect(45,400,934,180),rect(45,625,75,210),rect(130,685,290,145),rect(160,850,185,90),rect(75,965,345,145),rect(655,925,330,80),rect(700,1015,80,100),rect(865,1015,80,100),rect(50,1180,100,210),rect(170,1250,75,140),rect(855,1200,130,200),[[986,654],[654,657],[660,860],[985,859]]],depth:[zone('Bancone',580,rect(45,400,934,180)),zone('Sedie attesa',1110,rect(75,965,345,145)),zone('Scrivanie',1005,rect(655,925,330,80)),zone('Pianta ingresso',1390,rect(850,1170,135,230)),zone('Schienale sedia computer destra',1116,[[874,1014],[929,1014],[938,1023],[938,1053],[930,1063],[872,1063],[866,1054],[867,1023]])]};
+const OFFICE={map:'NewMaps/SeoulstationMap/Jobs_Center.webp',start:{x:510,y:1280},collisions:[rect(0,0,1024,310),rect(0,0,35,1536),rect(989,0,35,1536),rect(35,1481,331,55),rect(658,1481,332,55),rect(366,1507,292,29),rect(45,400,934,180),rect(45,625,75,210),rect(130,685,290,145),rect(160,850,185,90),rect(75,965,345,145),rect(655,925,330,80),rect(700,1015,80,100),rect(865,1015,80,100),rect(50,1180,100,210),rect(170,1250,75,140),rect(855,1200,130,200),[[986,654],[654,657],[660,860],[985,859]]],depth:[zone('Bancone',580,rect(45,400,934,180)),zone('Sedie attesa',1110,rect(75,965,345,145)),zone('Scrivanie',1005,rect(655,925,330,80)),zone('Pianta ingresso',1390,rect(850,1170,135,230)),zone('Schienale sedia computer destra',1116,[[874,1014],[929,1014],[938,1023],[938,1053],[930,1063],[872,1063],[866,1054],[867,1023]])]};
 /* Jobs Center: protect its geometry from empty/foreign editor saves. */
 const OFFICE_WORLD_KEY='tarai-office-world-v3';
-const OFFICE_WORLD_VERSION='office-collisions-v3';
+const OFFICE_WORLD_VERSION='office-south-cutaway-v4';
+// Adopt only the new perimeter polygons; retain saved furniture and foreground masks.
+function replaceSeoulBoundary(world,oldBoundary,newBoundary){
+ const same=(a,b)=>a.length===b.length&&a.every(p=>b.some(q=>Math.abs(p[0]-q[0])<.001&&Math.abs(p[1]-q[1])<.001));
+ const result=copy(world);
+ result.collisions=result.collisions.filter(p=>!oldBoundary.some(q=>same(p,q)));
+ for(const p of newBoundary)if(!result.collisions.some(q=>same(p,q)))result.collisions.push(copy(p));
+ return result;
+}
+const oldOfficeSouth=[rect(35,1410,280,126),rect(710,1410,280,126),rect(315,1350,395,186)];
+const newOfficeSouth=[rect(35,1481,331,55),rect(658,1481,332,55),rect(366,1507,292,29)];
 const officePolygonValid=p=>validPolygon(p)&&shapeValid(p)&&p.every(([x,y])=>x>=0&&x<=1024&&y>=0&&y<=1536);
 function officeCollisionSetValid(collisions){
  if(!Array.isArray(collisions)||!collisions.length||!collisions.every(officePolygonValid))return false;
@@ -1701,7 +1711,7 @@ const originalHead=targetHead;targetHead=function(t){if(t.type==='door'){const p
 const originalNear=nearTarget;nearTarget=function(t){if(t.type==='door')return doorNearby();if(locationId==='office'&&t.owner?.fixedFacing){const n=t.owner;if(n.y<580)return Math.abs(player.x-n.x)<65&&player.y>=585&&player.y<660;return Math.hypot(player.x-n.x,player.y-n.y)<65;}return originalNear(t);};
 const originalInteract=interact;interact=function(t){if(locked()||intro||dialogue||!nearTarget(t))return;if(t.type==='door'){changeLocation(locationId==='city'?'office':'city');return;}if(t.owner?.id==='18_impiegata_principale'){startOfficeStory(t);return;}originalInteract(t);};
 // Porta dedicata: area di attivazione sul marciapiede, indipendente dagli NPC.
-function doorNearby(){if(locationId==='hongdeon')return false;return locationId==='city'?player.x>=1054&&player.x<=1191&&player.y>=970&&player.y<=1017:player.x>=400&&player.x<=620&&player.y>=1235&&player.y<=1348;}
+function doorNearby(){if(locationId==='hongdeon')return false;return locationId==='city'?player.x>=1054&&player.x<=1191&&player.y>=970&&player.y<=1017:player.x>=400&&player.x<=620&&player.y>=1410&&player.y<=1500;}
 const doorButton=document.createElement('button'),doorIcon=document.createElement('img');doorButton.id='doorInteraction';doorButton.className='marker object';doorButton.hidden=true;doorIcon.src=UI_ASSETS.exclamation;doorIcon.alt='!';doorButton.appendChild(doorIcon);$('interactions').appendChild(doorButton);
 doorIcon.onerror=()=>{doorIcon.hidden=true;doorButton.textContent='!';Object.assign(doorButton.style,{color:'#d92532',fontWeight:'900',fontSize:'30px',background:'#fff6df',border:'2px solid #68757f',borderRadius:'6px'});};
 doorButton.onclick=e=>{e.preventDefault();e.stopPropagation();if(ready&&!intro&&!dialogue&&!editor.open&&!locked()&&doorNearby())changeLocation(locationId==='city'?'office':'city');};
@@ -1801,7 +1811,9 @@ const originalSave=saveWorld;saveWorld=function(){
 try{
  const saved=JSON.parse(localStorage.getItem(OFFICE_WORLD_KEY));
  const legacy=JSON.parse(localStorage.getItem('tarai-office-world-v2'));
- const candidate=saved?.version===OFFICE_WORLD_VERSION&&saved.map===OFFICE.map?saved.world:legacy;
+ const candidate=saved?.version===OFFICE_WORLD_VERSION&&saved.map===OFFICE.map?saved.world:
+   saved?.version==='office-collisions-v3'&&saved.map==='Map/file_00000000d7888209a5dfb38018660692.png'&&Array.isArray(saved.world?.collisions)?
+     replaceSeoulBoundary(saved.world,oldOfficeSouth,newOfficeSouth):legacy;
  officeWorld=repairOfficeWorld(candidate||officeWorld);
 }catch(_){officeWorld=repairOfficeWorld(officeWorld);}
 const originalLoadCharacters=loadCharacters;loadCharacters=async function(){await originalLoadCharacters();cityNpcs.push(...npcs);cityWorld=world;};
@@ -4830,9 +4842,9 @@ const MART_SHOP={
 const MART_SHOPS={
  'mart-shop':MART_SHOP,
  'mart-station':{
-  map:'NewMaps/SeoulstationMap/Mart_station_clean.png',
+  map:'NewMaps/SeoulstationMap/MART.webp',
   width:MART_SHOP.width,height:MART_SHOP.height,
-  spawn:shopPoint(683,1140),exit:shopPoint(683,1155),exitMarker:shopPoint(683,1103),
+  spawn:shopPoint(683,1140),exit:shopPoint(683,1481),exitMarker:shopPoint(683,1440),
   exitRange:MART_SHOP.exitRange,talk:shopPoint(713,788),clerkHead:shopPoint(904,653),
   greeting:'Welcome! Let me know if you need anything.'
  },
@@ -4917,7 +4929,7 @@ registerEditableMap({
 });
 function registerStaffedMart(id,furniture){
  const shop=MART_SHOPS[id];
- const walls=[[0,0,60,1536],[966,0,58,1536],[0,0,1024,84],[0,1175,1024,361]];
+ const walls=[[0,0,60,1536],[966,0,58,1536],[0,0,1024,84],...(id==='mart-station'?[[0,1475,607,61],[758,1475,266,61],[607,1504,151,32]]:[[0,1175,1024,361]])];
  const collisions=[...walls,...furniture.map(({bounds})=>bounds)].map(args=>rect(...args));
  const depth=furniture.map(({name,bounds:[x,y,w,h]})=>({name,baseY:y+h,polygon:rect(x,y,w,h)}));
  registerEditableMap({id,map:shop.map,width:shop.width,height:shop.height,version:'mart-staffed-v2',
@@ -13083,10 +13095,10 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   const dir='NewMaps/SeoulstationMap/';
   const shops={
     'seoul-gimbap':{
-      map:dir+'Gimbap_2K_v3.png', name:'GIMBAP',
+      map:dir+'Gimbap.webp',oldMap:dir+'Gimbap_2K_v3.png', name:'GIMBAP',
       street:{left:943,right:970,threshold:724,returnX:956,returnY:729},
-      exit:{left:108,right:220,y:1181},spawn:{x:164,y:1090},floorEnd:1197,
-      walls:[rect(0,0,1024,470),rect(0,470,100,727),rect(932,470,92,727)],
+      exit:{left:103,right:199,y:1485},oldExit:{left:108,right:220,y:1181},spawn:{x:164,y:1090},floorEnd:1510,oldFloorEnd:1197,
+      walls:[rect(0,0,1024,470),rect(0,470,100,1040),rect(932,470,92,1040)],oldSides:[rect(0,470,100,727),rect(932,470,92,727)],
       furniture:[
         ['Counter',220,510,712,170],
         ['Table west',246,863,192,132],['Table center',482,863,192,132],
@@ -13094,20 +13106,20 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
       ]
     },
     'seoul-pharmacy':{
-      map:dir+'Farmacia_2K_v4.png',name:'PHARMACY',
+      map:dir+'Pharmacy.webp',oldMap:dir+'Farmacia_2K_v4.png',name:'PHARMACY',
       street:{left:1184,right:1213,threshold:724,returnX:1198,returnY:737},
-      exit:{left:108,right:220,y:1181},spawn:{x:164,y:1090},floorEnd:1197,
-      walls:[rect(0,0,1024,480),rect(0,480,100,717),rect(928,480,96,717)],
+      exit:{left:103,right:199,y:1485},oldExit:{left:108,right:220,y:1181},spawn:{x:164,y:1090},floorEnd:1510,oldFloorEnd:1197,
+      walls:[rect(0,0,1024,480),rect(0,480,100,1030),rect(928,480,96,1030)],oldSides:[rect(0,480,100,717),rect(928,480,96,717)],
       furniture:[
         ['Counter',215,510,676,162],['Shelf north',470,699,317,183],
         ['Shelf south',470,916,317,182],['Bench',862,971,96,192]
       ]
     },
     'seoul-real-estate':{
-      map:dir+'Real_Estate_2K_v5.png',name:'REAL ESTATE',
+      map:dir+'Real_Estate.webp',oldMap:dir+'Real_Estate_2K_v5.png',name:'REAL ESTATE',
       street:{left:439,right:461,threshold:966,returnX:450,returnY:977},
-      exit:{left:765,right:910,y:1218},spawn:{x:837,y:1120},floorEnd:1234,
-      walls:[rect(0,0,1024,435),rect(0,435,68,799),rect(950,435,74,799)],
+      exit:{left:756,right:929,y:1482},oldExit:{left:765,right:910,y:1218},spawn:{x:837,y:1120},floorEnd:1513,oldFloorEnd:1234,
+      walls:[rect(0,0,1024,435),rect(0,435,68,1078),rect(950,435,74,1078)],oldSides:[rect(0,435,68,799),rect(950,435,74,799)],
       furniture:[
         ['Desk',149,548,506,220],['Desk chair',410,445,114,104],
         ['Guest chair west',222,690,147,174],['Guest chair east',438,690,147,174],
@@ -13115,10 +13127,10 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
       ]
     },
     'seoul-warehouse':{
-      map:dir+'file_0000000015cc821193341a72f3e3d29d.png',name:'WAREHOUSE',
+      map:dir+'Warehouse.webp',oldMap:dir+'file_0000000015cc821193341a72f3e3d29d.png',name:'WAREHOUSE',
       street:{left:280,right:306,threshold:728,returnX:293,returnY:734},
-      exit:{left:758,right:920,y:1178},spawn:{x:839,y:1100},floorEnd:1193,
-      walls:[rect(0,0,1024,440),rect(0,440,48,753),rect(977,440,47,753)],
+      exit:{left:755,right:925,y:1490},oldExit:{left:758,right:920,y:1178},spawn:{x:839,y:1100},floorEnd:1515,oldFloorEnd:1193,
+      walls:[rect(0,0,1024,440),rect(0,440,48,1075),rect(977,440,47,1075)],oldSides:[rect(0,440,48,753),rect(977,440,47,753)],
       furniture:[
         ['North shelving',216,92,592,350],
         ['Northwest pallets',72,258,133,164],['Northeast pallets',820,220,151,204],
@@ -13136,7 +13148,15 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     const depth=s.furniture.map(([name,x,y,w,h])=>zone(name,y+h,rect(x,y,w,h)));
     const seed={collisions,depth};
     interiorWorlds[id]=copy(seed);
-    registerEditableMap({id,map:s.map,width:1024,height:1536,version:'seoul-shops-v1',world:seed});
+    registerEditableMap({id,map:s.map,width:1024,height:1536,key:'tarai-map-editor:'+id+':'+s.oldMap,version:'seoul-shops-south-v2',world:seed,
+      migrateWorld(saved){
+        if(saved.version!=='seoul-shops-v1')return null;
+        const o=s.oldExit;
+        const old=[...s.oldSides,rect(0,s.oldFloorEnd,1024,1536-s.oldFloorEnd),rect(0,o.y-12,o.left,30),rect(o.right,o.y-12,1024-o.right,30)];
+        const next=[...s.walls.slice(1),rect(0,s.floorEnd,1024,1536-s.floorEnd),rect(0,y-12,left,30),rect(right,y-12,1024-right,30)];
+        return replaceSeoulBoundary(saved.world,old,next);
+      }
+    });
   }
   // The old MART clerk was baked into the image. Keep the original interaction,
   // but draw the new left-facing vendor behind the foreground checkout.
@@ -13146,8 +13166,13 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   const leftShelf=zone('Checkout side',1078*MART_SHOP_SCALE,rect(778*MART_SHOP_SCALE,415*MART_SHOP_SCALE,77*MART_SHOP_SCALE,663*MART_SHOP_SCALE));
   const frontCounter=zone('Checkout front',1078*MART_SHOP_SCALE,rect(855*MART_SHOP_SCALE,768*MART_SHOP_SCALE,125*MART_SHOP_SCALE,310*MART_SHOP_SCALE));
   const correctedCheckout=w=>{w.depth=w.depth.filter(z=>z.name!=='Checkout');w.depth.push(copy(leftShelf),copy(frontCounter));return w;};
-  registerEditableMap({...martConfig,map:MART_SHOPS[martId].map,key:'tarai-map-editor:mart-station:Map/07072479-e89f-41ef-9c68-071fe35effdd.png',version:'mart-station-sprite-v3',world:correctedCheckout(martWorld),
-    migrateWorld:saved=>saved.version==='mart-staffed-v2'?correctedCheckout(copy(saved.world)):saved.version==='mart-staffed-v1'?correctedCheckout(scaleMartShopWorld(saved.world,.4)):null});
+  registerEditableMap({...martConfig,map:MART_SHOPS[martId].map,key:'tarai-map-editor:mart-station:Map/07072479-e89f-41ef-9c68-071fe35effdd.png',version:'mart-station-south-v4',world:correctedCheckout(martWorld),
+    migrateWorld:saved=>{
+      let w=saved.version==='mart-station-sprite-v3'?copy(saved.world):saved.version==='mart-staffed-v2'?correctedCheckout(copy(saved.world)):saved.version==='mart-staffed-v1'?correctedCheckout(scaleMartShopWorld(saved.world,.4)):null;
+      if(!w)return null;
+      const scaled=(...a)=>rect(...a).map(([x,y])=>[x*MART_SHOP_SCALE,y*MART_SHOP_SCALE]);
+      return replaceSeoulBoundary(w,[scaled(0,1175,1024,361)],[scaled(0,1475,607,61),scaled(758,1475,266,61),scaled(607,1504,151,32)]);
+    }});
   // Independent shop NPCs. Load only the two/one sheets for the active room.
   // Every sheet has four separate poses: down, up, right, left.
   const shopPeople={
@@ -13369,9 +13394,9 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
         }
       }
     }else if(locationId==='office'&&direction==='down'){
-      if(player.x>=380&&player.x<=640&&player.y>=1340)void changeLocation('city');
+      if(player.x>=380&&player.x<=640&&player.y>=1485)void changeLocation('city');
     }else if(locationId===martId&&direction==='down'){
-      if(player.x>=610*MART_SHOP_SCALE&&player.x<=750*MART_SHOP_SCALE&&player.y>=1157*MART_SHOP_SCALE){
+      if(player.x>=625*MART_SHOP_SCALE&&player.x<=740*MART_SHOP_SCALE&&player.y>=1481*MART_SHOP_SCALE){
         void changeLocation('city',MART_ENTRANCES.city.returnPoint);
       }
     }else if(shops[locationId]&&direction==='down'){
