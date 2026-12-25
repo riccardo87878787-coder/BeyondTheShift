@@ -705,21 +705,16 @@ const defaultMapSize=id=>Object.hasOwn(seoulShopMapSizes,id)?seoulShopMapSizes[i
 const mapSizeStorageId=id=>id==='seoul-gimbap'?id+':seoul-size-v3':id==='mart-station'?id+':seoul-size-v3':Object.hasOwn(seoulShopMapSizes,id)?id+':seoul-size-v2':id==='office'?'office:80-v2':id==='company-test-0'?id+':reception-70':Object.hasOwn(gangnamDefaultMapSizes,id)?id+':2026-12-size':b3InteriorSizeIds.has(id)?id+':b3-room-size':companyInteriorSizeIds.has(id)?id+':half-size':id;
 const effectiveMapSize=id=>mapSizeByLocation.get(mapSizeStorageId(id))??defaultMapSize(id);
 const mapSizeFactor=()=>effectiveMapSize(locationId)/100;
-function viewportMapZoom(value, factor, viewportW, viewportH, mapW, mapH){
- const desired=value*factor;
- if(!(mapW>0&&mapH>0&&viewportW>0&&viewportH>0))return desired;
- // Never expose the outside of a finite map merely because the device is taller/wider.
- return Math.max(desired,viewportW/mapW,viewportH/mapH);
-}
 function setBaseMapZoom(value){
  baseMapZoom=value;
- const nextZoom=viewportMapZoom(value,mapSizeFactor(),viewWidth,viewHeight,CONFIG.width,CONFIG.height);
+ // Honor authored and editor-saved map scales; viewport size changes only the visible area.
+ const nextZoom=value*mapSizeFactor();
  if(nextZoom===zoom)return;
  zoom=nextZoom;
  // Stationary teammates in cutscenes may not redraw until the next cue.
  for(const node of scene.querySelectorAll('.actor:not([hidden])')){
   const actor=mapActorByNode.get(node);
-  // Keep all fixed-screen-height characters visually consistent even when coverage raises zoom.
+  // Keep fixed-screen-height characters visually consistent when the map scale changes.
   if(actor?.active&&(actor.active.partyMap||actor.fixedScreenHeight||(actor.width==null&&!actor.child)))setAsset(actor,actor.active,actor.paused);
  }
 }
@@ -1322,7 +1317,7 @@ function paintEditor(){
 }
 function resizeEditor(fit=false){if(!editor.open)return;editorCanvas.width=Math.max(1,$("editorView").clientWidth);editorCanvas.height=Math.max(1,$("editorView").clientHeight);if(fit){editor.scale=Math.min(editorCanvas.width/CONFIG.width,editorCanvas.height/CONFIG.height)*.97;editor.x=(editorCanvas.width-CONFIG.width*editor.scale)/2;editor.y=(editorCanvas.height-CONFIG.height*editor.scale)/2;}paintEditor();}
 new ResizeObserver(()=>resizeEditor()).observe($("editorView"));
-function zoomEditor(factor){const x=editorCanvas.width/2,y=editorCanvas.height/2,wx=(x-editor.x)/editor.scale,wy=(y-editor.y)/editor.scale;editor.scale=clamp(editor.scale*factor,.12,6);editor.x=x-wx*editor.scale;editor.y=y-wy*editor.scale;paintEditor();}
+function zoomEditor(factor){const x=editorCanvas.width/2,y=editorCanvas.height/2,wx=(x-editor.x)/editor.scale,wy=(y-editor.y)/editor.scale;const minPreviewScale=Math.min(.12,Math.min(editorCanvas.width/CONFIG.width,editorCanvas.height/CONFIG.height)*.1);editor.scale=clamp(editor.scale*factor,minPreviewScale,6);editor.x=x-wx*editor.scale;editor.y=y-wy*editor.scale;paintEditor();}
 /* 19 · EDITOR: APERTURA, STRUMENTI E VALIDAZIONE */
 $("editorOpen").onclick=()=>{if(!ready||intro||dialogue)return;resetInput();editor.open=true;editor.drag=null;$("editor").hidden=false;game.inert=true;requestAnimationFrame(()=>resizeEditor(true));};
 function nearestFree(n){if(canOccupy(n,n.x,n.y))return true;const ox=n.x,oy=n.y;for(let r=5;r<=180;r+=5)for(let a=0;a<Math.PI*2;a+=Math.PI/16){const x=ox+Math.cos(a)*r,y=oy+Math.sin(a)*r;if(canOccupy(n,x,y)){n.x=x;n.y=y;return true;}}return false;}
