@@ -2319,28 +2319,65 @@ const travelBeforeHongTest=updateTravel;
 updateTravel=function(dt){travelBeforeHongTest(dt);testHongButton.hidden=!ENABLE_HONGDEON_TEST||locationId==='hongdeon'||editor.open;testHongButton.disabled=!ready||transitioning;};
 
 /* CUCCHIAIO · interni, scale, porte e editor indipendente per piano */
-const CUCCHIAIO_VERSION='cucchiaio-interiors-2026-11-09-v1';
+const CUCCHIAIO_VERSION='cucchiaio-interiors-2026-12-26-v2';
 const CUCCHIAIO={
- restaurant:{map:'Map/file_00000000742c8209a861d7436b79bd3a.png',name:'Cucchiaio',start:{x:510,y:1210},cameraHeight:100},
- quarters:{map:'Map/file_00000000204882098018615f2a89953c.png',name:'Staff quarters',start:{x:909,y:720},cameraHeight:80}
+ restaurant:{map:'NewMaps/YeonhuiMaps/Cucchiaio_Piano_Terra.png',name:'Cucchiaio',start:{x:510,y:1410},cameraHeight:100},
+ quarters:{map:'NewMaps/YeonhuiMaps/file_00000000c0f89209916e32d3f613c05f.png',name:'Staff quarters',start:{x:940,y:270},cameraHeight:80}
 };
 const DOOR_FILES={closed:'Map/file_000000001db88209b57ee35d62233eb3.png',up:'Map/file_00000000ece082119b4df77342488992.png',down:'Map/file_00000000ea908206947a3b02b24412db.png'};
 const interiorWorlds={},interiorImages={},doorSprites={};
 const isInterior=id=>Object.hasOwn(CUCCHIAIO,id);
 const wall=(x,y,w,h)=>rect(x,y,w,h);
 function initialInterior(id){
- const collisions=[wall(0,0,45,1536),wall(980,0,44,1536),wall(0,0,1024,45),wall(0,1260,1024,276)];
- const depth=[];
+ const collisions=[],depth=[];
+ const solid=(name,x,y,w,h,top=y,foot=y+h)=>{
+  collisions.push(wall(x,y,w,h));
+  if(name)depth.push({name,baseY:foot,polygon:wall(x,top,w,foot-top)});
+ };
+ const foreground=(name,x,y,w,h)=>depth.push({name,baseY:y+h,polygon:wall(x,y,w,h)});
+ solid(null,0,0,27,1536);solid(null,997,0,27,1536);
  if(id==='restaurant'){
-  collisions.push(wall(45,45,800,255),wall(290,310,345,75),wall(45,390,90,90),wall(225,390,620,90),wall(855,240,110,445),wall(65,1135,145,90));
-  depth.push({name:'Bancone cucina',baseY:480,polygon:wall(225,385,620,95)});
-  for(const y of [620,845,1075])for(const x of [325,677]){collisions.push(wall(x-84,y-38,168,95));depth.push({name:'Tavolo',baseY:y+57,polygon:wall(x-95,y-100,190,157)});}
- }else{
-  collisions.push(wall(375,45,25,515),wall(560,45,30,515),wall(375,835,25,425),wall(560,835,30,425),wall(855,240,110,445),wall(400,45,160,255));
-  for(const [x,y,w] of [[55,555,320],[590,555,265],[40,765,335],[565,765,415]]){
-   const center=x+w/2;collisions.push(wall(x,y,center-42-x,65),wall(center+42,y,x+w-center-42,65));
+  solid(null,27,0,840,140);solid(null,867,0,130,12);
+  solid('Forno e camino',33,155,162,216,0);
+  solid('Frigorifero',205,105,148,252,105);
+  solid('Scaffale',365,148,126,218,116);
+  solid('Fornelli',498,218,208,155,64);
+  solid('Lavello',713,250,139,123,180);
+  solid('Piano lavoro sinistro',98,378,210,128,378);
+  solid('Piano lavoro destro',422,379,238,122,379);
+  solid('Bancone',27,539,682,153,499);
+  solid('Corrimano scala',862,0,27,700,0);
+  for(const y of [714,956])for(const x of [103,414,725]){
+    // Seats and table are solid, with the entire visible silhouette drawn above actors behind them.
+    solid('Tavolo e sedie',x,y+18,196,203,y);
   }
-  collisions.push(wall(400,300,55,55),wall(510,300,50,55),wall(65,170,90,220),wall(305,165,65,105),wall(750,260,90,210),wall(605,190,100,95),wall(775,165,65,105));
+  solid(null,27,1494,426,42);solid(null,566,1494,431,42);
+  foreground('Parete sud sinistra',27,1493,426,43);
+  foreground('Parete sud destra',566,1493,431,43);
+ }else{
+  solid(null,27,0,970,151);
+  solid('Scala',868,350,129,482,335);
+  solid('Corrimano scala',855,315,22,516,315);
+  for(const x of [27,569]){
+   const w=x===27?399:298;
+   solid('Parete camera nord',x,325,w,187,325);
+  }
+  // Two independent openings on each side of the central corridor; no door sprites.
+  for(const x of [404,568]){
+   solid('Tramezzo nord',x,325,24,334,325);
+   solid('Tramezzo centrale',x,741,24,340,741);
+   solid('Tramezzo sud',x,1161,24,337,1161);
+  }
+  solid('Parete camera sud sinistra',27,832,377,193,832);
+  solid('Parete camera sud destra',592,832,405,193,832);
+  for(const [name,x,y,w,h] of [
+   ['Letto rosso',45,451,118,249],['Comodino rosso',167,478,64,96],['Armadio rosso',241,406,105,173],
+   ['Armadio verde',596,406,71,173],['Comodino verde',670,478,61,96],['Letto verde',733,451,115,249],
+   ['Letto blu',45,947,118,251],['Comodino blu',167,977,64,98],['Armadio blu',241,908,105,176],
+   ['Armadio giallo',596,908,71,176],['Comodino giallo',767,977,65,98],['Letto giallo',840,947,116,251]
+  ])solid(name,x,y,w,h,y);
+  solid(null,27,1498,970,38);
+  foreground('Parete sud e finestre',27,1497,970,39);
  }
  return {collisions,depth};
 }
@@ -2350,15 +2387,10 @@ for(const id of Object.keys(CUCCHIAIO)){
 }
 function loadInteriorImage(id){if(interiorImages[id])return interiorImages[id];return interiorImages[id]=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>{delete interiorImages[id];reject(Error('Unable to load '+CUCCHIAIO[id].map));};im.src=CUCCHIAIO[id].map;});}
 // Ritaglio trasparenza a runtime: stessa altezza visiva per le tre pose.
-function loadDoorSprites(){return Promise.all(Object.entries(DOOR_FILES).map(([state,src])=>new Promise(resolve=>{if(doorSprites[state])return resolve();const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const cx=c.getContext('2d');cx.drawImage(im,0,0);const data=cx.getImageData(0,0,c.width,c.height).data;let l=c.width,t=c.height,r=0,b=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(data[(y*c.width+x)*4+3]>80){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}const out=document.createElement('canvas');out.width=Math.max(1,r-l+1);out.height=Math.max(1,b-t+1);out.getContext('2d').drawImage(im,l,t,out.width,out.height,0,0,out.width,out.height);doorSprites[state]=out.toDataURL();}catch(_){doorSprites[state]=src;}resolve();};im.onerror=()=>{doorSprites[state]=src;resolve();};im.src=src;})));}
+function loadDoorSprites(){return Promise.resolve();}
 let roomDoors=[];
 function clearRoomDoors(){for(const d of roomDoors)d.node.remove();roomDoors=[];}
-function buildRoomDoors(){clearRoomDoors();if(locationId!=='quarters')return;
- for(const [x,y,w] of [[183,619,77],[684,619,70],[184,840,77],[717,840,72],[458,350,50]]){
-  const node=document.createElement('img');node.alt='';node.draggable=false;Object.assign(node.style,{position:'absolute',pointerEvents:'none',objectFit:'fill',transformOrigin:'left bottom'});scene.appendChild(node);roomDoors.push({x,y,w,node,amount:0,side:'up'});
- }
- updateRoomDoors(0);
-}
+function buildRoomDoors(){clearRoomDoors();}
 function updateRoomDoors(dt){if(locationId!=='quarters')return;for(const d of roomDoors){
  const near=(Math.abs(player.x-(d.x+d.w/2))<d.w/2+24&&Math.abs(player.y-d.y)<100)||([...morningMotions.values()].some(m=>Math.abs(m.subject.x-(d.x+d.w/2))<d.w/2+24&&Math.abs(m.subject.y-d.y)<100));
  if(near&&d.amount===0)d.side=player.y>d.y?'up':'down';
@@ -2387,10 +2419,10 @@ const saveBeforeCucchiaio=saveWorld;saveWorld=function(){if(!isInterior(location
 const targetsBeforeCucchiaio=allTargets;allTargets=function(){return isInterior(locationId)?[]:targetsBeforeCucchiaio();};
 const statusBeforeCucchiaio=updateStatus;updateStatus=function(){if(isInterior(locationId)){$('status').textContent=CUCCHIAIO[locationId].name;return;}statusBeforeCucchiaio();};
 const PORTALS=[
- {from:'hongdeon',to:'restaurant',x:1510,y:2012,r:110,label:'Enter Cucchiaio',spawn:{x:510,y:1210},direction:'up'},
- {from:'restaurant',to:'hongdeon',x:510,y:1240,r:65,label:'Exit Cucchiaio',spawn:{x:1510,y:2012},direction:'down'},
- {from:'restaurant',to:'quarters',x:909,y:705,r:64,label:'Go upstairs',spawn:{x:909,y:720},direction:'down'},
- {from:'quarters',to:'restaurant',x:909,y:705,r:64,label:'Go downstairs',spawn:{x:909,y:730},direction:'down'}
+ {from:'hongdeon',to:'restaurant',x:1510,y:2012,r:110,label:'Enter Cucchiaio',spawn:{x:510,y:1410},direction:'up'},
+ {from:'restaurant',to:'hongdeon',x:510,y:1490,r:65,label:'Exit Cucchiaio',spawn:{x:1510,y:2012},direction:'down'},
+ {from:'restaurant',to:'quarters',x:940,y:40,r:48,label:'Go upstairs',spawn:{x:940,y:270},direction:'up'},
+ {from:'quarters',to:'restaurant',x:940,y:330,r:42,label:'Go downstairs',spawn:{x:940,y:110},direction:'down'}
 ];
 function nearbyPortal(){return PORTALS.find(p=>p.from===locationId&&Math.hypot(player.x-p.x,player.y-p.y)<p.r);}
 async function useCucchiaioPortal(p){
@@ -2445,7 +2477,7 @@ for(const id of ['zoomIn','zoomOut']){$(id).hidden=true;$(id).style.display='non
 let seoyoonNpc=null,seoyoonLoading=null;
 function loadSeoyoon(){
  if(seoyoonLoading)return seoyoonLoading;
- const n={id:'seoyoon',name:'Nari',x:535,y:525,direction:'down',height:100,radius:10,moving:false,talking:false,idleAssets:{},walkAssets:{},actor:createActor(100)};
+ const n={id:'seoyoon',name:'Nari',x:350,y:705,direction:'down',height:100,radius:10,moving:false,talking:false,idleAssets:{},walkAssets:{},actor:createActor(100)};
  n.actor.node.hidden=true;seoyoonNpc=n;
  seoyoonLoading=Promise.all(Object.keys(IT).flatMap(d=>[
   loadAsset(PARTY_IDLE_SPRITES.nari[d]).then(a=>n.idleAssets[d]=a),
@@ -3264,7 +3296,7 @@ function openProgressionPage(view){if(autoMenu)return;progressionView=view;reset
 $('progressionBack').onclick=()=>{progressionPage.hidden=true;$('menuNav').querySelector('[data-menu-index="'+(progressionView==='skills'?1:3)+'"]')?.focus();};
 const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=!(nearMartSavePoint()||atSewerSavePoint());save.onclick=()=>{if(autoMenu||save.disabled||!(nearMartSavePoint()||atSewerSavePoint()))return;save.textContent=tr(saveRpgGame()?'Saved':'Save failed');};}if(!progressionPage.hidden)renderProgressionPage();};
 const closeBeforeProgression=closeMenu;closeMenu=function(){if(!autoMenu)progressionPage.hidden=true;closeBeforeProgression();};
-function saveRpgGame(){if(stationQuickTest||!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,seoulLayout:2,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
+function saveRpgGame(){if(stationQuickTest||!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,seoulLayout:2,cucchiaioLayout:2,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
 function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));if(data?.location==="city"&&data.seoulLayout!==2){data.player={...data.player,...{x:152,y:305}};data.seoulLayout=2;}return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
 const beginBeforeProgression=beginIntro;beginIntro=function(){progressionPage.hidden=true;for(const id of ['seon_jong','michael']){partyMembers[id].joined=false;const slot=partySlots.indexOf(id);if(slot>=0)partySlots[slot]=null;}beginBeforeProgression();resetProgression();equipSeoyoonStarter();renderMenu();};
 resetProgression();equipSeoyoonStarter();
@@ -3311,7 +3343,7 @@ const closeBattleBeforeSkills=closeFirstBattle;closeFirstBattle=function(){selec
 
 /* FIRST NIGHT · return, conversation, upstairs, bed choice and morning */
 const FIRST_NIGHT_TIMING={dialogueFade:650,sleepFade:1500,black:3000};
-const FIRST_NIGHT_ROOM={bed:{x:170,y:350,radius:85},wake:{x:190,y:350,direction:'left'},seoyoon:{x:700,y:420,direction:'down'}};
+const FIRST_NIGHT_ROOM={bed:{x:184,y:688,radius:85},wake:{x:190,y:700,direction:'left'},seoyoon:{x:690,y:705,direction:'down'}};
 const RETURN_NIGHT_LINES=[
  ['Nari','You’re supposed to throw that away.'],
  ['Rico','Someone attacked me outside.'],
@@ -3338,7 +3370,7 @@ const lockBeforeNight=locked;locked=function(){return nightTransition||!sleepPro
 function syncNightSeoyoon(){
  if(!seoyoonNpc)return;const upstairs=['go-to-bed','morning'].includes(nightState.phase);
  if(upstairs){const index=npcs.indexOf(seoyoonNpc);if(locationId==='quarters'){if(index<0)npcs.push(seoyoonNpc);Object.assign(seoyoonNpc,FIRST_NIGHT_ROOM.seoyoon,{height:80,moving:false,talking:false});seoyoonNpc.actor.height=80;seoyoonNpc.actor.active=null;drawNpc(seoyoonNpc);}else{if(index>=0)npcs.splice(index,1);seoyoonNpc.actor.node.hidden=true;}}
- else if(locationId==='restaurant'){Object.assign(seoyoonNpc,{x:535,y:525,height:100});seoyoonNpc.actor.height=100;if(!npcs.includes(seoyoonNpc))npcs.push(seoyoonNpc);drawNpc(seoyoonNpc);}
+ else if(locationId==='restaurant'){Object.assign(seoyoonNpc,{x:350,y:705,height:100});seoyoonNpc.actor.height=100;if(!npcs.includes(seoyoonNpc))npcs.push(seoyoonNpc);drawNpc(seoyoonNpc);}
 }
 function nightObjective(){if(nightState.phase==='return-inside')return locationId==='restaurant'?'Talk to Nari':'Return to Cucchiaio';if(nightState.phase==='go-to-bed')return locationId==='quarters'?'Find your bed · Room on the upper left':'Go upstairs and get some sleep';if(nightState.phase==='morning')return 'Morning · Staff quarters';return null;}
 function refreshNightObjective(){const text=nightObjective();if(text)setTextIfChanged('objective',tr(text));}
@@ -3358,7 +3390,7 @@ async function finishReturnNightConversation(){
  fade.style.transition=previous.transition;fade.style.zIndex=previous.zIndex;nightTransition=false;resetInput();updateInteractionUI();
 }
 const advanceBeforeNight=advanceSpeech;advanceSpeech=function(){if(nightTransition)return;const q=dialogue?.firstNight;if(!q)return advanceBeforeNight();if(speechPageIndex+1<speechPages.length){speechPageIndex++;paintBalloonPage();updateInteractionUI();return;}if(q.index+1<RETURN_NIGHT_LINES.length){q.index++;showReturnNightPage();return;}void finishReturnNightConversation();};
-function nearFirstBed(){return locationId==='quarters'&&Math.hypot(player.x-FIRST_NIGHT_ROOM.bed.x,player.y-FIRST_NIGHT_ROOM.bed.y)<=FIRST_NIGHT_ROOM.bed.radius&&player.x>=155&&player.x<=270;}
+function nearFirstBed(){return locationId==='quarters'&&Math.hypot(player.x-FIRST_NIGHT_ROOM.bed.x,player.y-FIRST_NIGHT_ROOM.bed.y)<=FIRST_NIGHT_ROOM.bed.radius&&player.x>=175&&player.x<=270;}
 function openSleepPrompt(){if(nightState.phase!=='go-to-bed'||!nearFirstBed()||dialogue||locked()||intro||editor.open)return;resetInput();clearMarkers();doorButton.hidden=true;portalButton.hidden=true;sleepPrompt.hidden=false;const panel=$('sleepPanel');if(dialogueSkin)panel.style.borderImageSource='url("'+dialogueSkin.body+'")';$('sleepNo').focus();}
 function closeSleepPrompt(){sleepPrompt.hidden=true;bedDismissed=true;resetInput();updateInteractionUI();}
 $('sleepNo').onclick=closeSleepPrompt;
@@ -3381,7 +3413,7 @@ const victoryBeforeNight=victoryFirstBattle;victoryFirstBattle=async function(ep
 const continueBeforeNight=$('battleContinue').onclick;$('battleContinue').onclick=()=>{const won=firstBattlePhase==='victory';continueBeforeNight();if(won&&nightState.phase==='before-victory'){nightState.phase='return-inside';storyPhase='complete';storyCamera=null;refreshNightObjective();}};
 const uiBeforeNight=updateInteractionUI;updateInteractionUI=function(){uiBeforeNight();if(nightTransition||!sleepPrompt.hidden){clearMarkers();portalButton.hidden=true;doorButton.hidden=true;}refreshNightObjective();};
 const travelBeforeNight=updateTravel;updateTravel=function(dt){travelBeforeNight(dt);resumeNightButton.hidden=!(ready&&intro&&pendingNightSave&&!nightTransition);if(nightState.phase==='go-to-bed'&&locationId==='quarters'){if(!nearFirstBed())bedDismissed=false;}};
-const beginBeforeNight=beginIntro;beginIntro=function(){nightEpoch++;nightState={phase:'before-victory',firstVictoryReward:false};nightTransition=false;bedDismissed=false;sleepPrompt.hidden=true;resumeNightButton.hidden=true;const fade=$('fade');fade.style.transition='';fade.style.zIndex='';fade.classList.remove('black');if(seoyoonNpc){seoyoonNpc.talking=false;Object.assign(seoyoonNpc,{x:535,y:525,height:100});seoyoonNpc.actor.height=100;}beginBeforeNight();};
+const beginBeforeNight=beginIntro;beginIntro=function(){nightEpoch++;nightState={phase:'before-victory',firstVictoryReward:false};nightTransition=false;bedDismissed=false;sleepPrompt.hidden=true;resumeNightButton.hidden=true;const fade=$('fade');fade.style.transition='';fade.style.zIndex='';fade.classList.remove('black');if(seoyoonNpc){seoyoonNpc.talking=false;Object.assign(seoyoonNpc,{x:350,y:705,height:100});seoyoonNpc.actor.height=100;}beginBeforeNight();};
 async function resumeNightGame(beforeRestore=null){
  const data=readRpgSave();if(!data||nightTransition)return false;if(data.location==='mart-dungeon'){data.location='mart-a';data.player={...MART_FIRST_SPAWN};}const epoch=++nightEpoch;nightTransition=true;resumeNightButton.hidden=true;resetInput();const fade=$('fade');fade.style.zIndex='40';fade.style.transition='none';fade.classList.add('black');
  try{
@@ -3407,6 +3439,7 @@ async function resumeNightGame(beforeRestore=null){
    x:Number(data.player?.x)||CUCCHIAIO[data.location]?.start.x||1510,
    y:Number(data.player?.y)||CUCCHIAIO[data.location]?.start.y||2012
   };
+  if(!data.cucchiaioLayout&&['restaurant','quarters'].includes(data.location)){Object.assign(savedPosition,data.location==='quarters'&&nightState.phase==='morning'?FIRST_NIGHT_ROOM.wake:CUCCHIAIO[data.location].start);}
   if(!data.districtLayout){
    if(data.location==='hongdeon')Object.assign(savedPosition,HONGDEON.start);
    if(data.location==='yeonnam')Object.assign(savedPosition,YEONNAM.spawn);
@@ -3417,7 +3450,7 @@ async function resumeNightGame(beforeRestore=null){
    savedPosition.x*=ratio;savedPosition.y*=ratio;
   }
   if(isMangwonArea(data.location)){const a=MANGWON_AREAS[data.location],[w,h]=data.mangwonMapSize||MANGWON_PREVIOUS_SIZE[data.location]||[a.width,a.height];savedPosition.x*=a.width/w;savedPosition.y*=a.height/h;}
-  Object.assign(player,savedPosition,{direction:Object.hasOwn(VECTORS,data.player?.direction)?data.player.direction:'down',moving:false});if(!nearestFree(player)&&isMartRoom(data.location))Object.assign(player,martRoomEntry(data.location));if(isSewerRoom(data.location)||isMangwonArea(data.location))resetSewerEncounters();updateCamera();drawPlayer();syncNightSeoyoon();renderMenu();refreshNightObjective();bedDismissed=nearFirstBed();if(nightState.phase==='morning')void startMorningScene();
+  Object.assign(player,savedPosition,{direction:Object.hasOwn(VECTORS,data.player?.direction)?data.player.direction:'down',moving:false});if(!nearestFree(player)){if(isMartRoom(data.location))Object.assign(player,martRoomEntry(data.location));else if(['restaurant','quarters'].includes(data.location)){Object.assign(player,CUCCHIAIO[data.location].start);nearestFree(player);}}if(isSewerRoom(data.location)||isMangwonArea(data.location))resetSewerEncounters();updateCamera();drawPlayer();syncNightSeoyoon();renderMenu();refreshNightObjective();bedDismissed=nearFirstBed();if(nightState.phase==='morning')void startMorningScene();
   if(!await nightWait(50,epoch))return false;fade.style.transition='opacity 650ms linear';fade.classList.remove('black');if(!await nightWait(700,epoch))return false;fade.style.transition='';fade.style.zIndex='';nightTransition=false;updateInteractionUI();return true;
  }catch(e){if(epoch===nightEpoch){nightTransition=false;fade.classList.remove('black');fade.style.transition='';fade.style.zIndex='';notice('Unable to resume: '+e.message);}return false;}
 }
@@ -3563,7 +3596,7 @@ const bedMarker=document.createElement('button');bedMarker.id='bedMarker';bedMar
 const partyNotice=document.createElement('section');partyNotice.id='partyNotice';partyNotice.className='confirmation-overlay';partyNotice.hidden=true;partyNotice.setAttribute('role','dialog');partyNotice.setAttribute('aria-modal','true');partyNotice.setAttribute('aria-labelledby','partyNoticeText');partyNotice.innerHTML='<div class="confirmation-panel"><p id="partyNoticeText">Nari joined the party!</p><div class="confirmation-choices"><button id="partyNoticeOk">OK</button></div></div>';game.appendChild(partyNotice);
 let morningEpoch=0,morningBusy=false,morningMotion=null,morningRunner=null,morningMotions=new Map();
 const MORNING_TIMING={walk:175,look:1000};
-const MORNING_WINDOW={riccardo:{x:450,y:1240},seoyoon:{x:530,y:1240},backRiccardo:{x:450,y:1190},backSeoyoon:{x:530,y:1190}};
+const MORNING_WINDOW={riccardo:{x:465,y:1475},seoyoon:{x:530,y:1475},backRiccardo:{x:465,y:1400},backSeoyoon:{x:530,y:1400}};
 const MORNING_LINES=[
  ['Nari','Rico, are you awake?'],['Rico','Yeah… What’s going on?'],['Nari','Come and look.','window'],
  ['Rico','What the… Why is everyone running?'],['Nari','Look over by the intersection.'],['Rico','Is that man biting him?!'],['Nari','Step away from the window!','step-back'],
@@ -6683,10 +6716,10 @@ function stageCucchiaioReturn(){
  const a=cucchiaioReturnAssets;
  const companionHeight=player.actor.height;
  const intruderHeight=Math.round(companionHeight*1.10);
- const blue=returnActor(480,532,intruderHeight,a.blueSearch);
- const glasses=returnActor(315,379,intruderHeight,a.glassesSearch);
+ const blue=returnActor(755,640,intruderHeight,a.blueSearch);
+ const glasses=returnActor(758,442,intruderHeight,a.glassesSearch);
  for(const [n,asset] of [[blue,a.blueSearch],[glasses,a.glassesSearch]]){n.actor.matchPlayer=true;setAsset(n.actor,asset);}
- const formation=returnPartyFormation(510,1214);
+ const formation=returnPartyFormation(510,1405);
  Object.assign(player,formation.lead,{direction:'up',moving:false});
  Object.assign(seoyoonNpc,formation.left,{height:companionHeight,direction:'up',moving:false});
  Object.assign(seonHouseNpc,formation.right,{height:companionHeight,direction:'up',moving:false});
@@ -6698,9 +6731,9 @@ function stageCucchiaioReturn(){
  }
  const papers=document.createElement('div');
  papers.setAttribute('aria-hidden','true');
- papers.style='position:absolute;left:454px;top:330px;width:27px;height:15px;background:#e7d4ae;border:1px solid #6c5640;box-shadow:3px 2px #bca784;z-index:38530;transform:rotate(-9deg);pointer-events:none';
+ papers.style='position:absolute;left:454px;top:565px;width:27px;height:15px;background:#e7d4ae;border:1px solid #6c5640;box-shadow:3px 2px #bca784;z-index:69235;transform:rotate(-9deg);pointer-events:none';
  scene.append(papers);
- cucchiaioReturn={blue,glasses,papers,focus:{x:413,y:405},phase:'opening',index:0,movingPlayer:false,epoch:sceneEpoch};
+ cucchiaioReturn={blue,glasses,papers,focus:{x:728,y:540},phase:'opening',index:0,movingPlayer:false,epoch:sceneEpoch};
  scene.classList.add('cucchiaio-return');
  for(const {actor} of [player,seoyoonNpc,seonHouseNpc])actor.node.hidden=true;
 }
@@ -6750,12 +6783,17 @@ function panCucchiaioReturn(state,to,duration){
 async function returnWalk(state,n,path,speed,redraw,face=true){
  if(n===player)state.movingPlayer=true;else n.moving=true;
  try{
-  for(const [x,y] of path){
+  for(const target of path){
+   const route=cinematicPath(n,{x:target[0],y:target[1]});
+   const points=route.filter((p,i)=>i===route.length-1||i===0||
+    (route[i+1].x-p.x)!==(p.x-route[i-1].x)||(route[i+1].y-p.y)!==(p.y-route[i-1].y));
+   for(const {x,y} of points){
    const from={x:n.x,y:n.y},dx=x-from.x,dy=y-from.y;
    if(face)n.direction=facing(dx,dy);
    if(!await returnTween(state,Math.max(1,Math.hypot(dx,dy)*1000/speed),t=>{
     n.x=from.x+dx*t;n.y=from.y+dy*t;redraw();
    }))return false;
+   }
   }
   return true;
  }finally{
@@ -6788,7 +6826,7 @@ function paintReturnLine(state,phase,index=0){
  if(!returnSceneCurrent(state))return;
  state.phase=phase;state.index=index;
  const [speaker,words]=returnPhases[phase][index];
- const hiddenVoice={x:785,y:379,height:24,actor:{visibleHeight:24},mapPainted:true};
+ const hiddenVoice={x:752,y:442,height:24,actor:{visibleHeight:24},mapPainted:true};
  const owner=phase==='muffled'&&!speaker?hiddenVoice:
   {'Nari':seoyoonNpc,'Yuna':seonHouseNpc,'Taeho':state.michael}[speaker];
  if(!dialogue)openSpeech([''],{type:'story'});
@@ -6808,10 +6846,10 @@ async function startCucchiaioReturn(){
   await wait(3000);
   if(!returnSceneCurrent(state))return;
   state.phase='party-entry';
-  state.focus={x:510,y:1160};
+  state.focus={x:510,y:1360};
   updateCamera();
   drawPlayer();drawReturnCompanions();
-  const {lead,left,right}=returnPartyFormation(510,1193);
+  const {lead,left,right}=returnPartyFormation(510,1370);
   const speed=140;
   await Promise.all([
    returnWalk(state,player,[returnPoint(lead)],speed,drawPlayer),
@@ -6822,10 +6860,10 @@ async function startCucchiaioReturn(){
  });
 }
 async function approachCucchiaioIntruders(state){
- const {lead,left,right}=returnPartyFormation(510,604);
+ const {lead,left,right}=returnPartyFormation(350,705);
  const speed=240;
  await Promise.all([
-  panCucchiaioReturn(state,{x:472,y:515},3100),
+  panCucchiaioReturn(state,{x:590,y:680},3100),
   returnWalk(state,player,[returnPoint(lead)],speed,drawPlayer),
   returnWalk(state,seoyoonNpc,[returnPoint(left)],speed,drawReturnCompanions),
   returnWalk(state,seonHouseNpc,[returnPoint(right)],speed,drawReturnCompanions)
@@ -6838,13 +6876,13 @@ async function approachCucchiaioIntruders(state){
 async function fleeCucchiaio(state){
  const a=cucchiaioReturnAssets;
  await Promise.all([
-  panCucchiaioReturn(state,{x:505,y:1128},1600),
-  returnWalk(state,state.blue,[[495,560],[485,830],[495,1215],[510,1320]],540,()=>drawReturnActor(state.blue,a.blueWalk),false)
+  panCucchiaioReturn(state,{x:505,y:1350},1600),
+  returnWalk(state,state.blue,[[665,705],[665,1240],[510,1430],[510,1520]],540,()=>drawReturnActor(state.blue,a.blueWalk),false)
    .then(()=>{state.blue.actor.node.hidden=true;}),
-  returnWalk(state,state.glasses,[[183,379],[183,503],[545,512],[547,827],[541,1190],[518,1320]],565,()=>drawReturnActor(state.glasses,a.glassesWalk),false)
+  returnWalk(state,state.glasses,[[770,650],[950,705],[950,1240],[520,1440],[520,1520]],565,()=>drawReturnActor(state.glasses,a.glassesWalk),false)
    .then(()=>{state.glasses.actor.node.hidden=true;})
  ]);
- if(returnSceneCurrent(state))await panCucchiaioReturn(state,{x:515,y:467},1050);
+ if(returnSceneCurrent(state))await panCucchiaioReturn(state,{x:515,y:1230},1050);
 }
 async function revealMichaelInDiningRoom(state){
  const fade=$('fade');
@@ -6853,12 +6891,12 @@ async function revealMichaelInDiningRoom(state){
  fade.classList.add('black');
  await wait(750);
  if(!returnSceneCurrent(state))return;
- Object.assign(player,{x:486,y:550,direction:'right',moving:false});
- Object.assign(seoyoonNpc,{x:449,y:601,direction:'right',moving:false});
- Object.assign(seonHouseNpc,{x:507,y:633,direction:'up',moving:false});
- state.michael=returnActor(571,561,player.actor.height,cucchiaioReturnAssets.michaelIdle.left);
+ Object.assign(player,{x:350,y:1250,direction:'right',moving:false});
+ Object.assign(seoyoonNpc,{x:315,y:1300,direction:'right',moving:false});
+ Object.assign(seonHouseNpc,{x:405,y:1320,direction:'up',moving:false});
+ state.michael=returnActor(455,1250,player.actor.height,cucchiaioReturnAssets.michaelIdle.left);
  state.michael.direction='left';
- state.focus={x:510,y:568};
+ state.focus={x:405,y:1265};
  drawPlayer();drawReturnCompanions();drawReturnMichael(state.michael);updateCamera();
  await wait(2000);
  if(!returnSceneCurrent(state))return;
@@ -6877,19 +6915,19 @@ async function inspectCucchiaioPaperwork(state){
  state.fading=true;fade.style.transition='opacity 420ms ease-in-out';
  try{
   await Promise.all([
-   returnWalk(state,player,[[510,515]],180,drawPlayer),
-   returnWalk(state,seoyoonNpc,[[475,580]],180,drawReturnCompanions),
-   returnWalk(state,seonHouseNpc,[[531,614]],180,drawReturnCompanions),
-   returnWalk(state,state.michael,[[605,561]],180,()=>drawReturnMichael(state.michael))
+   returnWalk(state,player,[[350,705]],180,drawPlayer),
+   returnWalk(state,seoyoonNpc,[[325,770]],180,drawReturnCompanions),
+   returnWalk(state,seonHouseNpc,[[380,805]],180,drawReturnCompanions),
+   returnWalk(state,state.michael,[[665,705]],180,()=>drawReturnMichael(state.michael))
   ]);
   if(!returnSceneCurrent(state))return;
   fade.classList.add('black');await wait(520);
   if(!returnSceneCurrent(state))return;
-  Object.assign(player,{x:510,y:520,direction:'up'});
-  Object.assign(seoyoonNpc,{x:585,y:515,direction:'up'});
-  Object.assign(seonHouseNpc,{x:650,y:532,direction:'up'});
-  Object.assign(state.michael,{x:651,y:478,direction:'down'});
-  state.focus={x:540,y:450};drawPlayer();drawReturnCompanions();drawReturnMichael(state.michael);updateCamera();
+  Object.assign(player,{x:350,y:705,direction:'up'});
+  Object.assign(seoyoonNpc,{x:380,y:705,direction:'up'});
+  Object.assign(seonHouseNpc,{x:665,y:705,direction:'up'});
+  Object.assign(state.michael,{x:740,y:653,direction:'down'});
+  state.focus={x:540,y:660};drawPlayer();drawReturnCompanions();drawReturnMichael(state.michael);updateCamera();
   fade.classList.remove('black');await wait(430);
   if(returnSceneCurrent(state))paintReturnLine(state,'documents',1);
  }finally{fade.classList.remove('black');fade.style.transition=old;state.fading=false;}
@@ -8936,7 +8974,7 @@ async function finishCucchiaioEvening(){
   fade.classList.add('black');
   await Promise.all([loadInteriorImage('quarters'),loadDoorSprites(),wait(duration+16)]);
   if(epoch!==sceneEpoch)return;
-  showLocation('quarters');Object.assign(player,CUCCHIAIO.quarters.start,{direction:'left',moving:false});
+  showLocation('quarters');Object.assign(player,{x:510,y:237,direction:'down',moving:false});
   nearestFree(player);updateCamera();drawPlayer();
   fade.classList.remove('black');await wait(duration+16);
   if(epoch!==sceneEpoch||!await runGroupScene(CUCCHIAIO_EVENING,{},'placed'))return;
