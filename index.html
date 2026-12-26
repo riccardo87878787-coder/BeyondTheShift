@@ -521,6 +521,24 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #rpgMenu #wallet{left:69%;right:3%;bottom:8%;border-top:1px solid #c6b18c55;padding-top:2.5cqw;font-size:clamp(11px,3.5cqw,28px)}
 #rpgMenu #menuClose{left:69%;right:3%;bottom:3%;font-size:clamp(12px,3.3cqw,27px);padding:3px 0}
 </style>
+
+<style id="btsDevWorkspaceStyle">
+#shopNpcEditorOpen{display:none!important}
+#btsDevWorkspace[hidden],#btsDevChoices[hidden],#btsDevCreatorHost[hidden],#btsDevNpc[hidden]{display:none!important}
+#btsDevWorkspace{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;background:#101820;color:#f4efe5;font:15px system-ui,sans-serif;touch-action:auto;padding-top:env(safe-area-inset-top)}
+#btsDevWorkspace *{box-sizing:border-box}
+#btsDevBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#1c2934;border-bottom:1px solid #52626e;flex:none}
+#btsDevBar strong{color:#f0cf81;font-size:15px}
+#btsDevWorkspace button{font:inherit;min-height:44px;cursor:pointer;touch-action:manipulation;border:1px solid #52626e;color:#f4efe5;background:#293b49;border-radius:8px;padding:10px 14px}
+#btsDevChoices{margin:auto;width:min(92%,420px);display:grid;gap:12px;padding:20px;max-height:100%;overflow:auto}
+#btsDevChoices button{text-align:left;min-height:64px}
+#btsDevChoices button:first-of-type{background:#f0cf81;color:#17212b;font-weight:700}
+#btsDevChoices small{display:block;font-weight:400;margin-top:4px;opacity:.85}
+#btsDevCreatorHost{position:relative;flex:1;min-height:0;display:flex}
+#btsDevCreatorHost iframe{border:0;width:100%;height:100%;display:block;flex:1;min-height:0;background:#101820}
+#btsDevStatus{margin:0;padding:6px 12px;color:#f0cf81;font-size:12px}
+#btsDevStatus:empty{display:none}
+</style>
 </head>
 <body>
 
@@ -568,7 +586,7 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
     <div class="panel"><div class="eyebrow">PROLOGUE · SEOUL</div><div id="objective">Find the Job Center</div><div id="status" aria-live="polite">Map test · no battles</div></div>
     <button id="resetButton" aria-label="Ricomincia introduzione">↺</button>
   </div>
-  <div id="sideControls"><button id="editorOpen">EDIT MAP</button><button id="zoomIn" aria-label="Ingrandisci">+</button><button id="zoomOut" aria-label="Riduci">−</button></div>
+  <div id="sideControls"><button id="editorOpen">DEV EDITOR</button><button id="zoomIn" aria-label="Ingrandisci">+</button><button id="zoomOut" aria-label="Riduci">−</button></div>
   <div id="interactions" aria-label="Interazioni vicine"></div>
   <button id="speech" hidden aria-label="Continua conversazione"><span id="speechText"></span></button>
   <div id="reaction" hidden><img id="reactionImage" src="icons/Balloon_interrogativo-1.png" alt="?"></div>
@@ -707,6 +725,7 @@ const player={x:CONFIG.entrance.x,y:CONFIG.entrance.y,direction:"down",moving:fa
 const npcs=[],vehicles=[],missing=new Set(),cache=new Map(),held=new Map();
 const playerAssets={idle:{},walk:{}},vehicleAssets={bus:[],car:[]};
 let currentPlayerAssets=()=>playerAssets;
+let btsDevPaused=false;
 let ready=false,lastTime=0,zoom=CONFIG.zoom,viewWidth=1,viewHeight=1,intro=true,depthNodes=[];
 const MAP_SIZE_KEY='beyond-the-shift-map-sizes-v1';
 const MAP_SIZE_MIN=25,MAP_SIZE_MAX=200;
@@ -1307,7 +1326,7 @@ function updateStatus(){
 }
 function tick(now){
  const dt=lastTime?Math.min((now-lastTime)/1000,.04):0;lastTime=now;
- if(ready&&!editor.open&&!document.hidden){
+ if(ready&&!editor.open&&!btsDevPaused&&!document.hidden){
   reactionTime=Math.max(0,reactionTime-dt);
   if(intro)updateIntro(dt);
   else{
@@ -1417,7 +1436,7 @@ Object.assign(NPC_LINES,{'19_impiegato_occhiali':'번호표 뽑고 잠시만 기
 let locationId='city',transitioning=false,menuOpen=false,autoMenu=false,ending=false,officeLoaded=false,sceneEpoch=0,officeSequence=null;
 const cityNpcs=[],officeNpcs=[];let cityWorld=null,officeWorld={collisions:copy(OFFICE.collisions),depth:copy(OFFICE.depth)};
 const cityMap=new Image(),officeMap=new Image();let officeMapPromise=null;
-function locked(){return transitioning||menuOpen||autoMenu||ending||destinationOpen||!!travelScene||!!officeSequence;}
+function locked(){return btsDevPaused||transitioning||menuOpen||autoMenu||ending||destinationOpen||!!travelScene||!!officeSequence;}
 function loadOfficeMap(){return officeMapPromise||(officeMapPromise=new Promise((resolve,reject)=>{officeMap.onload=resolve;officeMap.onerror=()=>{officeMapPromise=null;reject(Error('Unable to load '+OFFICE.map));};officeMap.src=OFFICE.map;}));}
 async function loadOfficeNpcs(){
  if(officeLoaded)return;
@@ -13702,6 +13721,51 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   screen.classList.add('title-ready');
   await wait(reduce?0:4000);refreshButtons();
  });
+})();
+
+
+/* Unified developer workspace. The Map Creator is lazy-loaded and retained only in this browser session. */
+(()=>{
+ const opener=$('editorOpen'),openExisting=opener.onclick;
+ const root=document.createElement('section');root.id='btsDevWorkspace';root.hidden=true;root.setAttribute('aria-label','Editor di sviluppo');
+ root.innerHTML='<div id="btsDevBar"><strong id="btsDevTitle">BTS · DEV EDITOR</strong><button type="button" id="btsDevBack">Torna al gioco</button></div><div id="btsDevChoices"><button type="button" id="btsDevCreate">Map Creator<small>Crea una mappa da zero, con immagini e livelli</small></button><button type="button" id="btsDevEdit">Modifica mappa attuale<small>Collisioni, profondità, dimensioni e altri strumenti esistenti</small></button><button type="button" id="btsDevNpc" hidden>Modifica NPC<small>Posizioni dei personaggi nella mappa attuale</small></button></div><div id="btsDevCreatorHost" hidden></div><p id="btsDevStatus" role="status"></p>';
+ document.body.appendChild(root);
+ const choices=$('btsDevChoices'),host=$('btsDevCreatorHost'),status=$('btsDevStatus'),title=$('btsDevTitle'),back=$('btsDevBack'),npcChoice=$('btsDevNpc');
+ let frame=null,creatorVisible=false,previousInert=false;
+ function creatorAPI(){try{return frame?.contentWindow?.BTSMapCreator||null}catch(_){return null}}
+ // Share the current game's actual Rico sprites (including the updated north idle).
+ window.btsMapCreatorRicoAssets=()=>({idle:PARTY_IDLE_SPRITES.rico,walk:PARTY_WALK_SPRITES.rico});
+ function setCreatorActive(active){creatorAPI()?.setActive(active)}
+ function showChooser(){
+  creatorVisible=false;setCreatorActive(false);host.hidden=true;choices.hidden=false;
+  title.textContent='BTS · DEV EDITOR';back.textContent='Torna al gioco';status.textContent='';
+  const shortcut=$('shopNpcEditorOpen');npcChoice.hidden=!shortcut||shortcut.hidden;
+ }
+ function openWorkspace(){
+  if(!ready||intro||dialogue||locked()||editor.open||firstBattleActive)return;
+  previousInert=game.inert;resetInput();btsDevPaused=true;game.inert=true;root.hidden=false;showChooser();
+ }
+ function closeWorkspace(){
+  if(creatorAPI()?.isBusy()){status.textContent='Attendi la fine del salvataggio o del caricamento.';return false}
+  showChooser();root.hidden=true;btsDevPaused=false;game.inert=previousInert;lastTime=0;resetInput();return true
+ }
+ function showCreator(){
+  creatorVisible=true;choices.hidden=true;host.hidden=false;title.textContent='BTS · MAP CREATOR';back.textContent='Indietro';status.textContent='';
+  if(!frame){
+   frame=document.createElement('iframe');frame.title='Map Creator BTS';frame.setAttribute('allow','web-share; fullscreen');
+   frame.addEventListener('load',()=>{const api=creatorAPI();if(creatorVisible&&!api){status.textContent='Map Creator non caricato. Controlla che il file HTML sia nella cartella del gioco.';}else if(creatorVisible){status.textContent='';}api?.setActive(creatorVisible&&!root.hidden)});
+   frame.src='Map_Creator_BTS_Integrated.html';host.appendChild(frame);status.textContent='Apertura Map Creator…';
+  }else setCreatorActive(true);
+ }
+ function editExisting(npc){
+  if(!closeWorkspace())return;
+  openExisting.call(opener);
+  if(npc&&editor.open){const mode=$('npcEditorMode');if(mode&&mode.getAttribute('aria-pressed')!=='true')mode.click()}
+ }
+ opener.onclick=openWorkspace;
+ $('btsDevCreate').onclick=showCreator;$('btsDevEdit').onclick=()=>editExisting(false);npcChoice.onclick=()=>editExisting(true);
+ back.onclick=()=>{if(creatorVisible){if(creatorAPI()?.isBusy()){status.textContent='Attendi la fine del salvataggio o del caricamento.';return}showChooser()}else closeWorkspace()};
+ window.addEventListener('keydown',e=>{if(!root.hidden&&e.key==='Escape'){e.preventDefault();back.click()}});
 })();
 
 </script>
