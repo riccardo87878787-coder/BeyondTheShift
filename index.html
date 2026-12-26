@@ -2577,9 +2577,9 @@ const SEOYOON_SCENES={
  ['Rico','Special how?'],['Nari','No idea. I carry the plates. You’re the one who gets to find out what’s in them.'],['Rico','Anything else I should know?'],
  ['Nari','Some of the customers can be a little strange.'],['Rico','Strange?'],['Nari','Yesterday, a man asked for another portion before I’d even put his first one down.'],['Rico','Efficient.'],
  ['Nari','And one woman tried to order from a coat rack. But she apologised to it afterwards, so… probably just tired.'],['Rico','Nothing to worry about, then?'],['Nari','Nothing we can’t handle. Just keep the food coming.'],
- ['Nari','Oh, one more thing. Have you found a place to stay?'],['Rico','Not yet. Finding a job was the first problem on my list.'],
- ['Nari','Well, the restaurant has rooms upstairs for the staff. Two are empty. You can take one.'],['Rico','A job and a room? That’s a surprisingly generous starter pack.'],
- ['Nari','Wait until you see the room. There’s a bed, a wardrobe… and plenty of room for your imagination.'],['Rico','Luxury. Do you live upstairs too?'],
+ ['Nari','Oh, one more thing. Do you live nearby?'],['Rico','I live in the city with my girlfriend.'],
+ ['Nari','We have staff rooms upstairs. Two are empty, in case you ever need one.'],['Rico','That’s good to know. Thanks.'],
+ ['Nari','Nothing fancy. A bed, a wardrobe… and plenty of room for your imagination.'],['Rico','Luxury. Do you live upstairs too?'],
  ['Nari','Yes. I’ll show you around after the shift. For now, those pans aren’t going to wash themselves.'],['Rico','Fine. But I’m expecting EXP for this.'],['Nari','You can have a clean kitchen.'],['Rico','Tough game.']
  ]
 };
@@ -2606,6 +2606,7 @@ function splitBalloonText(text,limit=120){
 function currentSpeaker(){
  if(!dialogue)return '';
  if(dialogue.cucchiaioReturn)return dialogue.cucchiaioReturn.speaker;
+ if(dialogue.firstNight){const who=RETURN_NIGHT_LINES[dialogue.firstNight.index]?.[0];return who==='narration'?'':who||'';}
  const q=dialogue.seoyoonScene;
  if(q){const who=SEOYOON_SCENES[q.part][q.index][0];return who==='narration'?'':who==='thought'?'Rico':who;}
  if(dialogue.officeStory&&officeSequence){const who=OFFICE_STORY[officeSequence.index]?.speaker;if(who==='narration')return '';if(who!=='npc')return 'Rico';}
@@ -2615,11 +2616,11 @@ function currentSpeaker(){
 }
 function paintBalloonPage(){
  const node=$('speechText');node.replaceChildren();
- const candidate=speechSpeaker||currentSpeaker(),shownSpeaker=dialogue?.newGroup?candidate:['Rico','Nari','Stranger','Yuna','TV','Taeho','?'].includes(candidate)?candidate:'';if(shownSpeaker){const name=document.createElement('strong');name.className='speech-speaker';name.textContent=shownSpeaker;node.appendChild(name);}
+ const candidate=speechSpeaker||currentSpeaker(),shownSpeaker=dialogue?.newGroup?candidate:['Rico','Nari','Stranger','Yuna','TV','Taeho','Soojin','?'].includes(candidate)?candidate:'';if(shownSpeaker){const name=document.createElement('strong');name.className='speech-speaker';name.textContent=shownSpeaker;node.appendChild(name);}
  const text=document.createElement('span');text.className='speech-body';text.textContent=speechPages[speechPageIndex]||'';node.appendChild(text);
 }
 function setSpeechText(value){
- let text=String(value??''),name='';const explicit=text.match(/^(Rico|Nari|Stranger|Yuna|TV|Taeho):\s*/);
+ let text=String(value??''),name='';const explicit=text.match(/^(Rico|Nari|Stranger|Yuna|TV|Taeho|Soojin):\s*/);
  if(explicit){name=explicit[1];text=text.slice(explicit[0].length);}else name=currentSpeaker();
  speechSpeaker=name;speechPages=splitBalloonText(text);speechPageIndex=0;paintBalloonPage();
 }
@@ -2923,8 +2924,8 @@ const POST_SERVICE_LINES=[
  ['Nari','Take that old frying pan out to the bins, will you? The rim’s chipped.'],
  ['Rico','We’ve been through a lot together.'],['Nari','You’ve known it for four hours.'],
  ['Rico','It was an intense relationship.'],
- ['Nari','The bins are outside. Then I’ll show you your room.'],
- ['Rico','A bed. Finally, a quest reward I can use.']
+ ['Nari','The bins are outside. When you get back, I’ll show you the spare room.'],
+ ['Rico','Sure. Then I’ll head home.']
 ];
 const HUNGRY_LINES=[
  ['Stranger','Hungry…',300],
@@ -3038,7 +3039,7 @@ const interactBeforeDinner=interact;
 interact=function(t){
  if(t?.owner?.id==='seoyoon'&&!intro&&!locked()&&!dialogue&&nearTarget(t)){
   if(storyPhase==='before-service'&&equipState.stage==='done'){if(hasWorkClothes())enableWorkUniform();startSeoyoonPages('after');return;}
-  if(storyPhase==='outside-ready'){openSpeech(['Nari: The bins are outside. Then I’ll show you your room.'],{type:'npc',target:t});return;}
+  if(storyPhase==='outside-ready'){openSpeech(['Nari: The bins are outside. When you get back, I’ll show you the spare room.'],{type:'npc',target:t});return;}
  }return interactBeforeDinner(t);
 };
 function hungrySpriteHalfWidth(asset=hungryWalkAsset){return asset?HONGDEON.playerHeight*1.5625*asset.b.w/asset.b.h/2:HONGDEON.playerHeight*1.5625*.4;}
@@ -3359,8 +3360,19 @@ const RETURN_NIGHT_LINES=[
  ['Rico','I had to hit him with a frying pan.'],
  ['Nari','Then I’m glad you hadn’t thrown it away yet.'],
  ['Rico','That’s not really the point.'],
- ['Nari','Come on. Let’s get some sleep. If you’re still worried, we’ll talk about it tomorrow.'],
- ['Rico','Right. Tomorrow.']
+ ["Nari", "You shouldn’t walk home alone after that. Stay here tonight."],
+ ["Rico", "You’re right. I’ll call my girlfriend first."],
+ ["narration", "Rico calls Soojin.", "phone"],
+ ["Soojin", "Hey, are you on your way home?", "phone"],
+ ["Rico", "Not tonight. Someone attacked me outside the restaurant.", "phone"],
+ ["Soojin", "What?! Are you hurt?", "phone"],
+ ["Rico", "Just a few scratches. I’m fine. I can stay in a staff room upstairs.", "phone"],
+ ["Soojin", "Okay. Stay there. Don’t go outside again tonight.", "phone"],
+ ["Rico", "Don’t worry. I love you. Good night.", "phone"],
+ ["Soojin", "Love you too. Good night.", "phone"],
+ ["Nari", "Everything okay?"],
+ ["Rico", "Yeah. Thanks for letting me stay."],
+ ["Nari", "Come on. I’ll show you the room."]
 ];
 let nightState={phase:'before-victory',firstVictoryReward:false},nightEpoch=0,nightTransition=false,bedDismissed=false;
 const sleepPrompt=document.createElement('section');sleepPrompt.id='sleepPrompt';sleepPrompt.hidden=true;sleepPrompt.setAttribute('role','dialog');sleepPrompt.setAttribute('aria-modal','true');sleepPrompt.setAttribute('aria-labelledby','sleepQuestion');sleepPrompt.innerHTML='<div id="sleepPanel"><p id="sleepQuestion">Would you like to sleep?</p><div class="sleep-choices"><button id="sleepYes">YES</button><button id="sleepNo">NO</button></div></div>';game.appendChild(sleepPrompt);
@@ -3376,9 +3388,18 @@ function nightObjective(){if(nightState.phase==='return-inside')return locationI
 function refreshNightObjective(){const text=nightObjective();if(text)setTextIfChanged('objective',tr(text));}
 const showBeforeNight=showLocation;showLocation=function(id){showBeforeNight(id);syncNightSeoyoon();refreshNightObjective();};
 const targetsBeforeNight=allTargets;allTargets=function(){const list=targetsBeforeNight();if(locationId==='quarters'&&['go-to-bed','morning'].includes(nightState.phase)&&seoyoonNpc&&!list.some(t=>t.owner===seoyoonNpc))list.push({type:'npc',key:'seoyoon',owner:seoyoonNpc,dog:false});return list;};
-function showReturnNightPage(){const q=dialogue?.firstNight;if(!q)return;const [speaker,text]=RETURN_NIGHT_LINES[q.index];faceConversation(seoyoonNpc);dialogue.type=speaker==='Nari'?'npc':'story';dialogue.target=speaker==='Nari'?{type:'npc',key:'seoyoon',owner:seoyoonNpc,dog:false}:null;setSpeechText(speaker+': '+text);updateInteractionUI();}
+function showReturnNightPage(){
+ const q=dialogue?.firstNight;if(!q)return;
+ const [speaker,text,mode]=RETURN_NIGHT_LINES[q.index];
+ // This is an off-screen phone conversation: do not turn towards Nari or spawn Soojin.
+ if(mode==='phone'){if(speaker==='narration'){player.direction='down';drawPlayer();}}
+ else faceConversation(seoyoonNpc);
+ dialogue.type=speaker==='narration'?'narration':speaker==='Nari'?'npc':'story';
+ dialogue.target=speaker==='Nari'?{type:'npc',key:'seoyoon',owner:seoyoonNpc,dog:false}:null;
+ setSpeechText(speaker==='narration'?text:speaker+': '+text);updateInteractionUI();
+}
 function startReturnNightConversation(){if(!seoyoonNpc||nightTransition||dialogue||locationId!=='restaurant'||nightState.phase!=='return-inside')return;nightState.phase='after-battle-dialogue';resetInput();seoyoonNpc.previousDirection=seoyoonNpc.direction;seoyoonNpc.direction=facing(player.x-seoyoonNpc.x,player.y-seoyoonNpc.y);seoyoonNpc.talking=true;player.direction=facing(seoyoonNpc.x-player.x,seoyoonNpc.y-player.y);drawPlayer();drawNpc(seoyoonNpc);openSpeech([''],{type:'story'});dialogue.firstNight={index:0};showReturnNightPage();}
-const interactBeforeNight=interact;interact=function(t){if(t?.owner?.id==='seoyoon'&&!intro&&!dialogue&&!locked()&&nearTarget(t)){if(nightState.phase==='return-inside'&&locationId==='restaurant'){startReturnNightConversation();return;}if(locationId==='quarters'&&nightState.phase==='go-to-bed'){openSpeech(['Nari: Your room is on the upper left. Get some sleep.'],{type:'npc',target:t});return;}if(nightState.phase==='morning'){openSpeech(['Nari: Good morning.'],{type:'npc',target:t});return;}}return interactBeforeNight(t);};
+const interactBeforeNight=interact;interact=function(t){if(t?.owner?.id==='seoyoon'&&!intro&&!dialogue&&!locked()&&nearTarget(t)){if(nightState.phase==='return-inside'&&locationId==='restaurant'){startReturnNightConversation();return;}if(locationId==='quarters'&&nightState.phase==='go-to-bed'){openSpeech(['Nari: You can use the room on the upper left tonight. Get some sleep.'],{type:'npc',target:t});return;}if(nightState.phase==='morning'){openSpeech(['Nari: Good morning.'],{type:'npc',target:t});return;}}return interactBeforeNight(t);};
 async function nightWait(ms,epoch){await wait(ms);return epoch===nightEpoch;}
 async function finishReturnNightConversation(){
  const epoch=++nightEpoch,fade=$('fade'),previous={transition:fade.style.transition,zIndex:fade.style.zIndex};nightTransition=true;resetInput();closeDialogue(false);if(seoyoonNpc)seoyoonNpc.talking=false;
@@ -3488,12 +3509,12 @@ bilingual('At the save point, open the menu and select MAP.','세이브 포인�
 translateLines(SEOYOON_SCENES.before,[
  '안녕하세요! Rico 씨죠? 고용센터에서 연락받았어요.','네, 맞아요. 일자리 때문에 왔어요.','저는 Nari이에요. 여기서 홀 서빙을 해요. 주방 일은 해 보셨어요?','네. 주방은 제가 뭘 해야 하는지 아는 몇 안 되는 곳이죠.','그럼 괜찮겠네요. 오늘부터 일하실 거예요. 저녁 영업까지 시간이 좀 있으니 안내해 드릴게요.','바로 시작이군요. 좋아요.','여기 작업복이에요.','Nari이 두건, 흰 티셔츠, 검은 바지와 주방화를 건넨다. 이가 나간 프라이팬도 있다.','고마워요. 어디서 갈아입으면 되죠?','메뉴를 열고 장비로 들어가서 작업복을 선택하세요.','…장비요?','네. 거기서 입으면 돼요.','맞다. 여긴 게임이지. 탈의실을 기대한 내가 바보네.']);
 translateLines(SEOYOON_SCENES.after,[
- '끝이에요? 벌써 갈아입은 거예요?','네. 두건 잘 어울리네요.','고마워요. 저보다 먼저 세 명은 쓴 것 같지만요.','그럼 우리 둘보다 경력이 많겠네요.','좋네요. 제 대신 일도 해 주면 좋겠는데.','자, 곧 저녁 영업 시작이에요.','여기 원래 바빠요?','요즘은 매일요. 거래처를 바꾸고 특별한 식재료를 쓰기 시작했대요. 손님들이 계속 다시 와요.','어떻게 특별한데요?','몰라요. 저는 접시를 나르잖아요. 뭐가 들었는지는 Rico 씨가 알아보겠죠.','또 알아 둘 게 있어요?','조금 이상한 손님도 있어요.','이상하다고요?','어제는 첫 접시를 내려놓기도 전에 한 그릇 더 달라는 분이 있었어요.','효율적이네요.','어떤 분은 옷걸이에 주문하려고 했어요. 나중에 옷걸이에 사과하긴 했으니… 그냥 피곤했겠죠.','그럼 걱정할 건 없겠네요?','우리가 감당 못 할 정도는 아니에요. 음식만 계속 내주시면 돼요.','아, 하나 더. 지낼 곳은 구했어요?','아직요. 일자리부터 구해야 했거든요.','위층에 직원용 방이 있어요. 두 개 비어 있으니 하나 쓰세요.','일자리에 방까지? 시작 보상이 꽤 후한데요.','방을 보고 말해요. 침대랑 옷장이 있고… 나머지는 상상으로 채우면 돼요.','호화롭네요. Nari 씨도 위층에 살아요?','네. 일 끝나고 보여 드릴게요. 일단 저 프라이팬들은 저절로 닦이지 않으니까요.','알겠어요. 대신 경험치는 주세요.','깨끗한 주방을 드릴게요.','게임 참 빡세네.']);
+ '끝이에요? 벌써 갈아입은 거예요?','네. 두건 잘 어울리네요.','고마워요. 저보다 먼저 세 명은 쓴 것 같지만요.','그럼 우리 둘보다 경력이 많겠네요.','좋네요. 제 대신 일도 해 주면 좋겠는데.','자, 곧 저녁 영업 시작이에요.','여기 원래 바빠요?','요즘은 매일요. 거래처를 바꾸고 특별한 식재료를 쓰기 시작했대요. 손님들이 계속 다시 와요.','어떻게 특별한데요?','몰라요. 저는 접시를 나르잖아요. 뭐가 들었는지는 Rico 씨가 알아보겠죠.','또 알아 둘 게 있어요?','조금 이상한 손님도 있어요.','이상하다고요?','어제는 첫 접시를 내려놓기도 전에 한 그릇 더 달라는 분이 있었어요.','효율적이네요.','어떤 분은 옷걸이에 주문하려고 했어요. 나중에 옷걸이에 사과하긴 했으니… 그냥 피곤했겠죠.','그럼 걱정할 건 없겠네요?','우리가 감당 못 할 정도는 아니에요. 음식만 계속 내주시면 돼요.','아, 하나 더. 근처에 사세요?','시내에서 여자 친구랑 같이 살아요.','위층에 직원용 방이 두 개 비어 있어요. 필요할 때 쓰셔도 돼요.','알아 두면 좋겠네요. 고마워요.','별건 없어요. 침대랑 옷장… 나머지는 상상으로 채우면 돼요.','호화롭네요. Nari 씨도 위층에 살아요?','네. 일 끝나고 보여 드릴게요. 일단 저 프라이팬들은 저절로 닦이지 않으니까요.','알겠어요. 대신 경험치는 주세요.','깨끗한 주방을 드릴게요.','게임 참 빡세네.']);
 translateLines(POST_SERVICE_LINES,[
- '첫 근무를 무사히 버텼네요.','간신히요. 여기 사람들은 원래 이렇게 많이 먹어요?','계속 다시 온다고 했잖아요.','어떤 테이블은 저녁을 세 번 주문했어요. 두 명이었는데.','점심을 걸렀나 보죠.','일주일 동안요?','아무튼 끝났어요. 마지막으로 하나만 더요.','그 말은 늘 불길하던데.','저 낡은 프라이팬 좀 밖에 버려 줄래요? 가장자리가 깨졌어요.','벌써 정이 많이 들었는데요.','만난 지 네 시간밖에 안 됐잖아요.','짧고 강렬한 사이였죠.','쓰레기통은 밖에 있어요. 다녀오면 방 보여 드릴게요.','침대라. 드디어 쓸모 있는 퀘스트 보상이네.']);
+ '첫 근무를 무사히 버텼네요.','간신히요. 여기 사람들은 원래 이렇게 많이 먹어요?','계속 다시 온다고 했잖아요.','어떤 테이블은 저녁을 세 번 주문했어요. 두 명이었는데.','점심을 걸렀나 보죠.','일주일 동안요?','아무튼 끝났어요. 마지막으로 하나만 더요.','그 말은 늘 불길하던데.','저 낡은 프라이팬 좀 밖에 버려 줄래요? 가장자리가 깨졌어요.','벌써 정이 많이 들었는데요.','만난 지 네 시간밖에 안 됐잖아요.','짧고 강렬한 사이였죠.','쓰레기통은 밖에 있어요. 다녀오면 빈방을 보여 드릴게요.','좋아요. 그다음에 집에 갈게요.']);
 translateLines(HUNGRY_LINES,['배고파…','아, 죄송해요. 영업 끝났어요. 내일 다시 오세요.','아직… 배고파…','저쪽 길 아래에 편의점이 있어요.','저기… 안색이 안 좋은데, 도와드릴까요?','더…','알겠으니까 거기서 멈춰요.','오지 말라고요!']);
 translateLines(RETURN_NIGHT_LINES,[
- '그거 버리러 간 거 아니었어요?','밖에서 누가 절 공격했어요.','뭐라고요? 다쳤어요?','조금 긁혔어요. 계속 배고프다고 하더니, 문 닫았다고 해도 덤벼들더라고요.','술에 취했겠죠. 아니면 약을 했거나.','직접 봤으면 그런 말 못 해요. 얼굴부터 뭔가 이상했어요.','여기까지 따라왔어요?','그런 것 같진 않아요.','알겠어요. 문 잠글게요. 다시 오면 경찰에 신고하죠.','생각보다 침착하네요.','여기서 삼 년째 마감해요. 별별 사람을 다 만나죠.','프라이팬으로 때려야 했다고요.','그럼 아직 안 버리길 잘했네요.','제 말은 그게 아니라…','일단 자요. 내일도 걱정되면 그때 다시 얘기해요.','네. 내일요.']);
+ '그거 버리러 간 거 아니었어요?','밖에서 누가 절 공격했어요.','뭐라고요? 다쳤어요?','조금 긁혔어요. 계속 배고프다고 하더니, 문 닫았다고 해도 덤벼들더라고요.','술에 취했겠죠. 아니면 약을 했거나.','직접 봤으면 그런 말 못 해요. 얼굴부터 뭔가 이상했어요.','여기까지 따라왔어요?','그런 것 같진 않아요.','알겠어요. 문 잠글게요. 다시 오면 경찰에 신고하죠.','생각보다 침착하네요.','여기서 삼 년째 마감해요. 별별 사람을 다 만나죠.','프라이팬으로 때려야 했다고요.','그럼 아직 안 버리길 잘했네요.','제 말은 그게 아니라…',"그런 일을 겪고 혼자 집에 가면 안 되죠. 오늘은 여기서 자고 가요.","그게 좋겠네요. 먼저 여자 친구한테 전화할게요.","Rico가 수진에게 전화를 건다.","자기야, 집에 오는 중이야?","오늘은 못 갈 것 같아. 식당 밖에서 누가 나한테 덤벼들었어.","뭐라고?! 다쳤어?","조금 긁힌 정도야. 괜찮아. 위층 직원용 방에서 자고 갈 수 있어.","알았어. 거기 있어. 오늘 밤은 다시 밖에 나가지 마.","걱정하지 마. 사랑해. 잘 자.","나도 사랑해. 잘 자.","통화 잘 했어요?","네. 재워 주셔서 고마워요.","자, 가요. 방을 보여 드릴게요."]);
 const OFFICE_EN=[
  'You must be Rico. I have already reviewed your résumé and work experience.',
  'There is a vacancy that matches your experience and the conditions you are looking for.',
@@ -3511,7 +3532,7 @@ bilingual('Rico hands his phone to the woman behind the counter.','Guy가 창구
  ['Cucchiaio is in Yeonhui-dong. Find the save point outside Seoul Station, open the menu and select MAP. Good luck with your interview!','쿠키아이오는 연희동에 있어요. 서울역 밖의 세이브 포인트를 찾아 메뉴를 열고 지도를 선택하세요. 면접 잘 보세요!'],
  ['Yeonhui-dong… Now, let’s find Cucchiaio.','홍대온… 이제 쿠키아이오를 찾아보자.'],
  ['Ready for your first shift? We’ll talk again once the kitchen is ready.','첫 근무 준비됐어요? 주방 준비가 끝나면 다시 얘기해요.'],
- ['Your room is on the upper left. Get some sleep.','왼쪽 위 방이 Rico 씨 방이에요. 푹 자요.'],['Good morning.','좋은 아침이에요.'],
+ ['You can use the room on the upper left tonight. Get some sleep.','오늘 밤은 왼쪽 위 방을 쓰세요. 푹 자요.'],['Good morning.','좋은 아침이에요.'],
  ['Would you like to sleep?','잠을 자겠습니까?'],['Nari joined the party!','Nari이 파티에 합류했습니다!'],
  ['YES','예'],['NO','아니요'],['OK','확인'],['RESUME','이어하기'],['RETRY','다시 시도'],['Retry','다시 시도'],['CONTINUE','계속'],['CANCEL','취소'],['BACK','뒤로'],['Back','뒤로'],['Close','닫기'],
  ['ATK','공격'],['SKILLS','스킬'],['ITEM','아이템'],['DEFENSE','방어'],['RUN','도주'],['VICTORY','승리'],['DEFEAT','패배'],
@@ -3544,7 +3565,7 @@ function tr(value){const text=String(value??''),source=EN_TEXT.get(text)||text;i
 const LANGUAGE_PREF_KEY='cucchiaio-language-v1';
 function savedLanguage(){try{const l=localStorage.getItem(LANGUAGE_PREF_KEY);return ['en','ko'].includes(l)?l:null;}catch(_){return null;}}
 function rememberLanguage(){try{localStorage.setItem(LANGUAGE_PREF_KEY,language);}catch(_){}}
-const localizeSpeech=setSpeechText;let rawSpeech='';setSpeechText=function(value){rawSpeech=String(value??'');if(!languageUnlocked){localizeSpeech(rawSpeech);return;}const m=rawSpeech.match(/^(Rico|Nari|Stranger|Yuna|TV|Taeho):\s*/);localizeSpeech(m?m[1]+': '+tr(rawSpeech.slice(m[0].length)):tr(rawSpeech));};
+const localizeSpeech=setSpeechText;let rawSpeech='';setSpeechText=function(value){rawSpeech=String(value??'');if(!languageUnlocked){localizeSpeech(rawSpeech);return;}const m=rawSpeech.match(/^(Rico|Nari|Stranger|Yuna|TV|Taeho|Soojin):\s*/);localizeSpeech(m?m[1]+': '+tr(rawSpeech.slice(m[0].length)):tr(rawSpeech));};
 const paintNames=paintBalloonPage;paintBalloonPage=function(){paintNames();const name=$('speechText').querySelector('.speech-speaker');if(name)name.textContent=languageUnlocked&&language==='ko'?({"Rico":'Rico',"Nari":'Nari',Stranger:'낯선 사람','Yuna':'Yuna'}[name.textContent]||name.textContent):name.textContent;};
 // Translate only changed UI text. Walk the full interface once on an explicit language change.
 const localizedNodes=new WeakMap();
