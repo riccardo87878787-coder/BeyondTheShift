@@ -2132,7 +2132,7 @@ async function startBusDeparture(){
  try{
   await Promise.all([wait(3100),loadHongdeonMap()]);if(epoch!==sceneEpoch)return;
   showLocation('hongdeon');Object.assign(player,HONGDEON.start,{direction:'up',moving:false});setBaseMapZoom(HONGDEON.zoom);drawPlayer();updateCamera();arrived=true;
-  await wait(150);if(epoch!==sceneEpoch)return;$('fade').classList.remove('black');await wait(3100);if(epoch!==sceneEpoch)return;
+  await decodeSeoulReturnImage(mapImage);await wait(350);if(epoch!==sceneEpoch)return;$('fade').classList.remove('black');await wait(3100);if(epoch!==sceneEpoch)return;
  }catch(error){
   if(epoch!==sceneEpoch)return;$('fade').classList.remove('black');hongTravelError=error.message;$('status').textContent=hongTravelError;await wait(3100);
  }finally{
@@ -2210,35 +2210,58 @@ const hongRect=(x,y,w,h)=>hongPoly(rect(x,y,w,h));
 let hongWorld=districtWorld('hongdeon');
 try{const saved=JSON.parse(localStorage.getItem(HONG_WORLD_KEY));if(saved?.version===HONG_WORLD_VERSION&&validWorld(saved.world))hongWorld=saved.world;}catch(_){}
 let hongMapPromise=null,hongMapImage=null,hongTravelError='';
-const YEONHUI_HD_TILES=Array.from({length:6},(_,i)=>({src:'NewMaps/YeonhuiMaps/Yeonhui_'+String(i).padStart(2,'0')+'.webp',x:(i%3)*1024,y:Math.floor(i/3)*1024,image:null}));
-let yeonhuiTilePromise=null,yeonhuiTileLayer=null,yeonhuiGeneration=0;
+const YEONHUI_HD_TILES=Array.from({length:6},(_,i)=>({src:'NewMaps/YeonhuiMaps/Yeonhui_'+String(i).padStart(2,'0')+'.webp',x:(i%3)*1024,y:Math.floor(i/3)*1024}));
+const YEONHUI_RENDER_WIDTH=4092,YEONHUI_RENDER_HEIGHT=2728;
+let yeonhuiTilePromise=null,yeonhuiComposite=null,yeonhuiCompositeUrl=null,yeonhuiGeneration=0,yeonhuiSavedWillChange=null,yeonhuiLoadedCount=0;
 async function preloadYeonhuiTiles(){
- if(YEONHUI_HD_TILES.every(t=>t.image?.complete&&t.image.naturalWidth===2048))return YEONHUI_HD_TILES[0].image;
+ if(yeonhuiComposite?.complete&&yeonhuiComposite.naturalWidth===YEONHUI_RENDER_WIDTH)return yeonhuiComposite;
  if(yeonhuiTilePromise)return yeonhuiTilePromise;
  const epoch=yeonhuiGeneration;
- const task=Promise.allSettled(YEONHUI_HD_TILES.map(async t=>{
-  const im=new Image();im.decoding='async';im.draggable=false;im.alt='';im.src=t.src;
-  try{await im.decode();if(im.naturalWidth!==2048||im.naturalHeight!==2048)throw Error('Dimensioni errate: '+t.src);if(epoch!==yeonhuiGeneration)throw Error('Caricamento annullato');t.image=im;return im;}catch(e){im.removeAttribute('src');throw e;}
- })).then(results=>{
-  if(epoch!==yeonhuiGeneration)throw Error('Caricamento Yeonhui annullato');
-  const failed=results.find(x=>x.status==='rejected');if(failed){clearYeonhuiTiles();throw failed.reason;}return YEONHUI_HD_TILES[0].image;
- });
- yeonhuiTilePromise=task;try{return await task;}finally{if(yeonhuiTilePromise===task)yeonhuiTilePromise=null;}
+ const task=(async()=>{
+  const canvas=document.createElement('canvas');canvas.width=YEONHUI_RENDER_WIDTH;canvas.height=YEONHUI_RENDER_HEIGHT;
+  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas Yeonhui non disponibile');
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';yeonhuiLoadedCount=0;
+  let url=null,merged=null;
+  try{
+   for(const t of YEONHUI_HD_TILES){
+    if(epoch!==yeonhuiGeneration)throw Error('Caricamento Yeonhui annullato');
+    const im=new Image();im.decoding='async';im.src=t.src;
+    try{
+     await im.decode();
+     if(im.naturalWidth!==2048||im.naturalHeight!==2048)throw Error('Dimensioni errate: '+t.src);
+     if(epoch!==yeonhuiGeneration)throw Error('Caricamento Yeonhui annullato');
+     // Coordinates are exact integers: 1364 x 1364 physical pixels per tile.
+     ctx.drawImage(im,(t.x/1024)*1364,(t.y/1024)*1364,1364,1364);yeonhuiLoadedCount++;
+    }finally{im.removeAttribute('src');}
+   }
+   const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+   if(!blob)throw Error('Composizione Yeonhui non riuscita');
+   if(epoch!==yeonhuiGeneration)throw Error('Caricamento Yeonhui annullato');
+   canvas.width=1;canvas.height=1;
+   url=URL.createObjectURL(blob);merged=new Image();merged.decoding='async';merged.src=url;await merged.decode();
+   if(epoch!==yeonhuiGeneration||merged.naturalWidth!==YEONHUI_RENDER_WIDTH||merged.naturalHeight!==YEONHUI_RENDER_HEIGHT)throw Error('Composizione Yeonhui incompleta');
+   yeonhuiComposite=merged;yeonhuiCompositeUrl=url;return merged;
+  }catch(error){if(merged)merged.removeAttribute('src');if(url)URL.revokeObjectURL(url);throw error;}
+  finally{canvas.width=1;canvas.height=1;}
+ })();
+ yeonhuiTilePromise=task;
+ try{return await task;}finally{if(yeonhuiTilePromise===task)yeonhuiTilePromise=null;}
 }
 function mountYeonhuiTiles(){
- if(!YEONHUI_HD_TILES.every(t=>t.image?.complete&&t.image.naturalWidth===2048))throw Error('Yeonhui: sei sezioni non ancora pronte');
- if(!yeonhuiTileLayer){yeonhuiTileLayer=document.createElement('div');yeonhuiTileLayer.id='yeonhui-hd-tiles';yeonhuiTileLayer.setAttribute('aria-hidden','true');Object.assign(yeonhuiTileLayer.style,{position:'absolute',inset:'0',width:'3072px',height:'2048px',zIndex:'0',pointerEvents:'none',overflow:'hidden'});}
- for(const t of YEONHUI_HD_TILES){Object.assign(t.image.style,{position:'absolute',display:'block',left:t.x+'px',top:t.y+'px',width:'1024px',height:'1024px',maxWidth:'none',imageRendering:'auto'});if(t.image.parentNode!==yeonhuiTileLayer)yeonhuiTileLayer.append(t.image);}
- if(!yeonhuiTileLayer.isConnected)scene.insertBefore(yeonhuiTileLayer,mapImage.nextSibling);
- mapImage.style.opacity='0';
+ if(!yeonhuiComposite?.complete||yeonhuiComposite.naturalWidth!==YEONHUI_RENDER_WIDTH)throw Error('Yeonhui non ancora pronta');
+ // One static image, no texture swaps or background redraws while walking.
+ if(yeonhuiSavedWillChange===null){yeonhuiSavedWillChange=scene.style.willChange;scene.style.willChange='transform';}
+ mapImage.style.opacity='';mapImage.style.imageRendering='auto';mapImage.src=yeonhuiCompositeUrl;
 }
 function clearYeonhuiTiles(){
- yeonhuiGeneration++;yeonhuiTilePromise=null;yeonhuiTileLayer?.remove();yeonhuiTileLayer=null;
- for(const t of YEONHUI_HD_TILES){if(t.image){t.image.remove();t.image.removeAttribute('src');t.image=null;}}
- mapImage.style.opacity='';
- hongMapImage=null;hongMapPromise=null;
+ yeonhuiGeneration++;yeonhuiTilePromise=null;yeonhuiLoadedCount=0;
+ if(yeonhuiCompositeUrl&&mapImage.getAttribute('src')===yeonhuiCompositeUrl)mapImage.removeAttribute('src');
+ if(yeonhuiComposite){yeonhuiComposite.removeAttribute('src');yeonhuiComposite=null;}
+ if(yeonhuiCompositeUrl){URL.revokeObjectURL(yeonhuiCompositeUrl);yeonhuiCompositeUrl=null;}
+ if(yeonhuiSavedWillChange!==null){scene.style.willChange=yeonhuiSavedWillChange;yeonhuiSavedWillChange=null;}
+ mapImage.style.opacity='';hongMapImage=null;hongMapPromise=null;
 }
-function drawBtsMap(c){if(locationId==='hongdeon'&&YEONHUI_HD_TILES.every(t=>t.image?.complete&&t.image.naturalWidth===2048)){for(const t of YEONHUI_HD_TILES)c.drawImage(t.image,t.x,t.y,1024,1024);}else if(mapImage.complete&&mapImage.naturalWidth)c.drawImage(mapImage,0,0,CONFIG.width,CONFIG.height);}
+function drawBtsMap(c){if(locationId==='hongdeon'&&yeonhuiComposite?.complete&&yeonhuiComposite.naturalWidth)c.drawImage(yeonhuiComposite,0,0,CONFIG.width,CONFIG.height);else if(mapImage.complete&&mapImage.naturalWidth)c.drawImage(mapImage,0,0,CONFIG.width,CONFIG.height);}
 async function loadHongdeonMap(){const im=await preloadYeonhuiTiles();hongMapImage=im;return im;}
 const showBeforeHongdeon=showLocation;
 showLocation=function(id){
@@ -2251,7 +2274,7 @@ showLocation=function(id){
  locationId='hongdeon';world=hongWorld;npcs.splice(0);player.actor.height=HONGDEON.playerHeight;player.actor.active=null;
  clearMarkers();for(const b of markerNodes.values())b.remove();markerNodes.clear();doorButton.hidden=true;
  for(const v of vehicles)v.actor.node.hidden=true;$('trainWindow').hidden=true;depthNodes.forEach(n=>n.remove());depthNodes=[];
- mountYeonhuiTiles();mapImage.onload=null;mapImage.src=hongMapImage?.src||HONGDEON.map;rebuildDepth();$('objective').textContent='Find Cucchiaio';
+ mountYeonhuiTiles();mapImage.onload=null;rebuildDepth();$('objective').textContent='Find Cucchiaio';
 };
 const targetsBeforeHongdeon=allTargets;allTargets=function(){return locationId==='hongdeon'?[]:targetsBeforeHongdeon();};
 function clearHongDepth(){
@@ -2277,8 +2300,8 @@ const depthBeforeHongdeon=rebuildDepth;
 rebuildDepth=function(){
  if(locationId!=='hongdeon')return depthBeforeHongdeon();
  clearHongDepth();
- const backgroundImage='';
- depthNodes=world.depth.map(zone=>{const node=makeHongDepth(zone,backgroundImage);if(!node)return null;const x=parseFloat(node.style.left),y=parseFloat(node.style.top),w=parseFloat(node.style.width),h=parseFloat(node.style.height);const parts=YEONHUI_HD_TILES.filter(t=>t.x<x+w&&t.x+1024>x&&t.y<y+h&&t.y+1024>y);Object.assign(node.style,{backgroundImage:parts.map(t=>'url('+JSON.stringify(t.src)+')').join(','),backgroundSize:parts.map(()=> '1024px 1024px').join(','),backgroundPosition:parts.map(t=>(t.x-x)+'px '+(t.y-y)+'px').join(','),backgroundRepeat:parts.map(()=> 'no-repeat').join(',')});return node;}).filter(Boolean);
+ const backgroundImage=yeonhuiCompositeUrl?'url('+JSON.stringify(yeonhuiCompositeUrl)+')':'';
+ depthNodes=world.depth.map(zone=>makeHongDepth(zone,backgroundImage)).filter(Boolean);
  scene.append(...depthNodes);
 };
 let hongCollisionSource=null,hongCollisionBounds=[];
@@ -2305,8 +2328,8 @@ DESTINATIONS[0].map=HONGDEON.map;
 const openPolygonEditor=$('editorOpen').onclick;
 $('editorOpen').onclick=()=>{editor.selected=-1;editor.history=[];editor.draft=[];editor.base=false;editor.tool='pan';openPolygonEditor();};
 // Ogni export riporta coordinate e versione della mappa effettivamente modificata.
-$('editorExport').onclick=()=>{if(editor.draft.length){notice('Termina prima la forma.');return;}saveWorld();$('exportData').value=JSON.stringify({map:locationId==='hongdeon'?HONGDEON.map:locationId==='office'?OFFICE.map:CONFIG.map,version:locationId==='hongdeon'?HONG_WORLD_VERSION:WORLD_VERSION,width:CONFIG.width,height:CONFIG.height,...(locationId==='hongdeon'?{tiles:YEONHUI_HD_TILES.map(({src,x,y})=>({src,x,y,width:1024,height:1024})),textureWidth:6144,textureHeight:4096}:{}),collisions:world.collisions,depth:world.depth},null,2);$('exportPanel').hidden=false;$('exportCopy').textContent='Copia';};
-window.HongdeonMap={stats:()=>({collisions:hongWorld.collisions.length,depth:hongWorld.depth.length,visibleDepth:depthNodes.length,tiles:YEONHUI_HD_TILES.map(t=>({src:t.src,x:t.x,y:t.y,loaded:!!t.image?.naturalWidth})),textureWidth:6144,textureHeight:4096}),version:HONG_WORLD_VERSION};
+$('editorExport').onclick=()=>{if(editor.draft.length){notice('Termina prima la forma.');return;}saveWorld();$('exportData').value=JSON.stringify({map:locationId==='hongdeon'?HONGDEON.map:locationId==='office'?OFFICE.map:CONFIG.map,version:locationId==='hongdeon'?HONG_WORLD_VERSION:WORLD_VERSION,width:CONFIG.width,height:CONFIG.height,...(locationId==='hongdeon'?{tiles:YEONHUI_HD_TILES.map(({src,x,y})=>({src,x,y,width:1024,height:1024})),textureWidth:6144,textureHeight:4096,renderWidth:YEONHUI_RENDER_WIDTH,renderHeight:YEONHUI_RENDER_HEIGHT}:{}),collisions:world.collisions,depth:world.depth},null,2);$('exportPanel').hidden=false;$('exportCopy').textContent='Copia';};
+window.HongdeonMap={stats:()=>({collisions:hongWorld.collisions.length,depth:hongWorld.depth.length,visibleDepth:depthNodes.length,tilesLoaded:yeonhuiLoadedCount,renderer:'single-composite-image',renderWidth:YEONHUI_RENDER_WIDTH,renderHeight:YEONHUI_RENDER_HEIGHT,ready:!!yeonhuiComposite?.naturalWidth}),version:HONG_WORLD_VERSION};
 
 /* 32 · ACCESSO TEMPORANEO PER COLLAUDO */
 const testHongButton=document.createElement('button');
