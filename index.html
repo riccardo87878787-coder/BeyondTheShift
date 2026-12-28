@@ -8961,30 +8961,35 @@ refreshNightObjective=function(){
   setTextIfChanged('objective','Use MAP to reach Mangwon-dong.');
 };
 const SEOUL_DESTINATIONS=[
- ['Seoul Station',289,240,86,'city',()=>true],
- ['Yeonhui-dong',185,171,82,'hongdeon',()=>jobAssigned],
- ['Yeonnam-dong',162,101,86,YEONNAM.id,()=>partyMembers.seon_jong.joined],
- ['Mangwon-dong',60,135,86,MANGWON_BLOCK,()=>nightState.mangwonDepartureReady],
- ['Insadong',304,114,72],['Jongno',429,115,69],['Dongdaemun',533,150,84],
- ['Myeongdong',382,166,86],['Seongsu',514,217,70],['Yeouido',98,322,67],
- ['Itaewon',306,322,69],['Gangnam',509,322,78]
+ ['Seoul Station',589,1826,406,'city',()=>true],
+ ['Yeonhui-dong',323,1447,373,'hongdeon',()=>jobAssigned],
+ ['Yeonnam-dong',349,677,406,YEONNAM.id,()=>partyMembers.seon_jong.joined],
+ ['Mangwon-dong',262,977,402,MANGWON_BLOCK,()=>nightState.mangwonDepartureReady],
+ ['Insadong',725,877,319],['Jongno',1160,803,319],['Dongdaemun',1191,1144,374],
+ ['Myeongdong',885,1447,371],['Seongsu',1176,1832,313],['Yeouido',300,2786,305],
+ ['Itaewon',706,2190,348],['Gangnam',1099,2790,336]
 ];
 const seoulMapDialog=document.createElement('dialog');
+seoulMapDialog.className='seoul-map-dialog';
+seoulMapDialog.addEventListener('pointerdown',event=>event.stopPropagation());
 seoulMapDialog.setAttribute('aria-label','Seoul Map');
 seoulMapDialog.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#162b35;color:#f9e6af;border:0;font-family:inherit;font-weight:inherit';
 const seoulMapArt=document.createElement('div');
-seoulMapArt.style.cssText='position:relative;grid-area:map;aspect-ratio:3/2;width:min(100cqw, calc((100cqh - 56px) * 1.5));place-self:center';
+seoulMapArt.style.cssText='position:relative;aspect-ratio:9/20;width:min(100%,max(320px,calc((100cqh - 56px) * .45)));margin:0 auto;flex-shrink:0';
+const seoulMapViewport=document.createElement('div');
+seoulMapViewport.className='seoul-map-viewport';
+seoulMapViewport.style.cssText='grid-area:map;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y';
 const seoulMapImage=document.createElement('img');
-seoulMapImage.alt='Seoul Map';seoulMapImage.style.cssText='display:block;width:100%;height:100%';
+seoulMapImage.alt='Seoul Map';seoulMapImage.style.cssText='display:block;width:100%;height:100%;object-fit:contain;pointer-events:none';seoulMapImage.draggable=false;
 seoulMapArt.append(seoulMapImage);
 const seoulMapBack=document.createElement('button');
 seoulMapBack.style.cssText='grid-area:back;justify-self:start;align-self:center;margin-inline-start:12px;background:#f5e8cf;color:#242725;border:1px solid #977747;font:inherit;padding:5px 16px;min-height:44px';
 seoulMapBack.type='button';seoulMapBack.onclick=()=>seoulMapDialog.close();
 const seoulMapLayout=document.createElement('div');
 seoulMapLayout.style.cssText='height:100%;container-type:size;display:grid;grid-template-areas:"map" "back";grid-template-rows:minmax(0,1fr) 56px';
-seoulMapLayout.append(seoulMapArt,seoulMapBack);seoulMapDialog.append(seoulMapLayout);$('rpgMenu').append(seoulMapDialog);
+seoulMapViewport.append(seoulMapArt);seoulMapLayout.append(seoulMapViewport,seoulMapBack);seoulMapDialog.append(seoulMapLayout);$('rpgMenu').append(seoulMapDialog);
 const seoulMapStyles=document.createElement('style');
-seoulMapStyles.textContent='#rpgMenu dialog::backdrop{background:#162b35}.seoul-map-stop{position:absolute;transform:translate(-50%,-50%);height:7%;min-height:24px;border:1px solid transparent;background:transparent;color:#ffe1a0;border-radius:5px;padding:0}.seoul-map-stop:disabled{background:transparent;opacity:1}.seoul-map-stop:hover:not(:disabled),.seoul-map-stop:focus-visible{border-color:#ffe1a0}.seoul-lock{display:block;position:absolute;left:50%;top:calc(82% + 5px);transform:translateX(-50%);width:9px;height:7px;border-radius:1px;background:#000}.seoul-lock::before{content:"";position:absolute;border:2px solid #000;border-bottom:0;left:1px;bottom:6px;width:3px;height:4px;border-radius:4px 4px 0 0}';
+seoulMapStyles.textContent='#rpgMenu dialog::backdrop{background:#162b35}body:has(.seoul-map-dialog[open]),#game:has(.seoul-map-dialog[open]),.seoul-map-dialog,.seoul-map-viewport{touch-action:pan-y}.seoul-map-stop{position:absolute;transform:translate(-50%,-50%);height:2.7%;min-height:36px;min-width:44px;touch-action:pan-y;border:1px solid transparent;background:transparent;color:#ffe1a0;border-radius:5px;padding:0}.seoul-map-stop:disabled{background:transparent;opacity:1}.seoul-map-stop:hover:not(:disabled),.seoul-map-stop:focus-visible{border-color:#ffe1a0}.seoul-lock{display:block;position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);pointer-events:none;width:9px;height:7px;border-radius:1px;background:#000}.seoul-lock::before{content:"";position:absolute;border:2px solid #000;border-bottom:0;left:1px;bottom:6px;width:3px;height:4px;border-radius:4px 4px 0 0}';
 document.head.append(seoulMapStyles);
 function canUseSeoulMap(){
  return !autoMenu&&!editor.open&&!intro&&!dialogue&&!transitioning&&!destinationOpen&&!cucchiaioEveningBusy&&!warehouseBusy&&!sewerBusy&&!blockBusy&&!mangwonAnimating&&!firstBattleActive&&!partyBattle&&nearSeoulSavePoint();
@@ -9006,11 +9011,11 @@ async function travelFromSeoulMap(id){
 }
 function openSeoulMap(){
  if(!canUseSeoulMap()||seoulMapDialog.open)return;
- if(!seoulMapImage.getAttribute('src'))seoulMapImage.src='Menu/file_00000000db488209a32825e7094aad3d.png';
+ if(!seoulMapImage.getAttribute('src'))seoulMapImage.src='NewMaps/Seoulmap.webp';
  seoulMapArt.replaceChildren(seoulMapImage);
  for(const [name,x,y,width,id,unlock] of SEOUL_DESTINATIONS){
   const stop=document.createElement('button');stop.type='button';stop.className='seoul-map-stop';
-  Object.assign(stop.style,{left:(x/6)+'%',top:(y/4)+'%',width:(width/6)+'%'});
+  Object.assign(stop.style,{left:(x/1440*100)+'%',top:(y/3200*100)+'%',width:(width/1440*100)+'%'});
   const lockedStop=!unlock?.(),here=id===seoulDistrict();
   stop.disabled=lockedStop||here;stop.title=name+(lockedStop?' · Locked':here?' · Current location':'');
   stop.setAttribute('aria-label',stop.title);
@@ -9020,7 +9025,7 @@ function openSeoulMap(){
   stop.onclick=()=>void travelFromSeoulMap(id);
   seoulMapArt.append(stop);
  }
- seoulMapBack.textContent=tr('Back');seoulMapDialog.showModal();
+ seoulMapBack.textContent=tr('Back');seoulMapDialog.showModal();seoulMapViewport.scrollTop=0;
 }
 const renderMenuBeforeSeoul=renderMenu;
 renderMenu=function(){
