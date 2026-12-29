@@ -1990,7 +1990,7 @@ let menuUnlocked=false,jobAssigned=false,destinationOpen=false,travelScene=null;
 let stationFreshReturnPending=false,stationFreshReturnRestored=false;
 const stationQuickTest=new URLSearchParams(window.location.search).get('stationtest')==='1';
 let stationRenderOverride=null,stationShopReturnRender=false;
-function stationRendererName(){return stationRenderOverride||((jobAssigned||stationShopReturnRender)?'image':'canvas');}
+function stationRendererName(){return stationRenderOverride||'image';}
 function createStationQuickTestState(){
  return {version:1,jobAssigned:true,menuUnlocked:true,language:'en',languageUnlocked:true,
   members:partyMembers,slots:[...partySlots],won,inventory,equip:equipState,godMode,
@@ -13904,7 +13904,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
 /* Title screen: separate illustrated background, logo and labels; original save/intro systems. */
 (()=>{
  const screen=$('titleScreen'),newButton=$('titleNew'),loadButton=$('titleLoad'),message=$('titleMessage'),testButton=$('titleTest');
- let choosing=false,lastTitleTest=null;
+ let choosing=false,lastTitleTest=null,newPrologueDone=false;
  testButton.hidden=!ENABLE_HONGDEON_TEST;
  const testPanel=document.createElement('section');testPanel.id='titleTestPanel';testPanel.hidden=true;testPanel.setAttribute('aria-label','Test checkpoints');
  testPanel.innerHTML='<div class="titleTestBox"><h2>Test</h2><div class="titleTestList"></div><button class="titleTestBack" type="button">Back</button></div>';
@@ -14078,9 +14078,57 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
    if(image.complete)finish(image.naturalWidth>0);
   });
  }
+ async function revealTitleGame(){
+  screen.classList.add('title-reveal');
+  await wait(fadeMs+40);
+  screen.hidden=true;prologue.hidden=true;game.inert=false;resetInput();lastTime=0;
+ }
+ async function prepareStationAfterPrologue(){
+  // The fifth illustration has fully faded to black. Release title and
+  // prologue graphics BEFORE building station textures and NPCs.
+  prologue.hidden=true;prologueText.replaceChildren();prologueFrame.style.opacity='0';
+  for(const im of screen.querySelectorAll('img[data-src]')){im.onload=im.onerror=null;im.removeAttribute('src');}
+  titlePrologueActive=true;
+  await wait(150);
+  let loaded=false;
+  try{loaded=await startGame(assetsStarted);}catch(error){console.error('Seoul startup:',error);}
+  if(!loaded){titlePrologueActive=false;screen.hidden=true;game.inert=false;choosing=false;return false;}
+  const epoch=sceneEpoch,fade=$('fade'),blackStarted=performance.now();
+  try{
+   if(!await waitForSeoulReturnReady(async()=>{
+    await decodeSeoulReturnImage(mapImage);rebuildDepth();
+    // Prepare every depth mask under black; scrolling shouldn't allocate a
+    // new depth canvas as the player crosses the edge of the viewport.
+    for(let i=0;i<depthNodes.length;i++){
+     paintStationDepth(depthNodes[i]);
+     const spec=stationDepthSpecs.get(depthNodes[i]);
+     if(spec&&!spec.ready)throw Error('Incomplete Seoul depth');
+     if(i%4===3)await new Promise(requestAnimationFrame);
+    }
+    for(const mode of ['idle','walk'])for(const d of Object.keys(IT)){
+     const a=currentPlayerAssets()[mode]?.[d];if(a)setAsset(player.actor,a);
+    }
+    drawPlayer();for(const n of npcs)drawNpc(n);
+    const owned=[...player.actor.images.values(),...npcs.flatMap(n=>[...n.actor.images.values()])].filter(im=>im.getAttribute('src'));
+    for(let i=0;i<owned.length;i+=8)await Promise.all(owned.slice(i,i+8).map(decodeSeoulReturnImage));
+   },screen,epoch))return false;
+   stationFullReady=true;staticFree(player.x,player.y);
+   // Use the established black-cover warm-up, with live sprites and traffic.
+   // The original stationHold phase still waits for the title reveal.
+   titlePrologueActive=false;lastTime=0;
+   if(!await warmSeoulReturn(screen,fade,epoch,blackStarted,'startup'))return false;
+   return true;
+  }catch(error){
+   console.error('Seoul startup warm-up:',error);
+   // Preserve the existing retry screen rather than revealing a partially prepared map.
+   ready=false;$('loading').hidden=false;$('loading').classList.add('loading-error');
+   $('loadingTitle').textContent='Unable to load the map';$('loadingText').textContent='Seoul Station';$('retryLoad').hidden=false;
+   screen.hidden=true;game.inert=false;choosing=false;return false;
+  }finally{titlePrologueActive=false;}
+ }
  async function choose(mode,testKey=null){
   if(choosing||mode==='load'&&!readRpgSave()||mode==='test'&&(!testKey||!ENABLE_HONGDEON_TEST))return;
-  choosing=true;message.hidden=true;titleStartupMode=mode;lastTitleTest=testKey;closeTitleTest();
+  choosing=true;message.hidden=true;titleStartupMode=mode;lastTitleTest=testKey;newPrologueDone=false;closeTitleTest();
   newButton.disabled=loadButton.disabled=testButton.disabled=true;resetInput();
   // Keep the artwork while the choices fade into the illustrated loading screen.
   screen.classList.remove('title-ready');screen.classList.add('title-visible');
@@ -14088,7 +14136,9 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   if(mode==='new'||mode==='test')clearStationReturnCheckpoint();
   let ok=false,blobs=null,first=null,prologueError=null;
   const preload=mode==='new'?loadPrologueBlobs().then(async loaded=>{blobs=loaded;first=await decodePrologueArt(blobs[0]);}).catch(error=>{prologueError=error;}):Promise.resolve();
-  try{[ok]=await Promise.all([startGame(assetsStarted),wait(reduce?0:1000),preload]);}catch(_){}
+  // New Game: don't decode the station and five large illustrations together.
+  // Only prologue assets are loaded on the first loading screen.
+  try{[ok]=await Promise.all([mode==='new'?Promise.resolve(true):startGame(assetsStarted),wait(reduce?0:1000),preload]);}catch(_){}
   if(!ok||prologueError){
    disposePrologueArt(first);first=null;if(blobs)blobs.length=0;
    if(prologueError&&ok){console.error('Prologue preload:',prologueError);screen.classList.remove('title-loading','title-leaving');screen.classList.add('title-visible');message.textContent='Unable to load the introduction. Please try again.';message.hidden=false;choosing=false;refreshButtons();return;}
@@ -14113,14 +14163,14 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   screen.classList.remove('title-loading');screen.classList.add('title-leaving');
   await wait(fadeMs+40);
   if(mode==='new'){
-   try{await playPrologue(blobs,first);first=null;}
+   try{await playPrologue(blobs,first);first=null;newPrologueDone=true;}
    catch(error){
     console.error('Prologue:',error);prologue.hidden=true;screen.classList.remove('title-loading','title-leaving','title-reveal');screen.classList.add('title-visible');message.textContent='Unable to load the introduction. Please try again.';message.hidden=false;choosing=false;refreshButtons();return;
    }
   }
-  screen.classList.add('title-reveal');
-  await wait(fadeMs+40);
-  screen.hidden=true;prologue.hidden=true;game.inert=false;resetInput();lastTime=0;
+  if(mode==='new'&&!await prepareStationAfterPrologue())return;
+  await revealTitleGame();
+
   // updateIntro sees the newly revealed station, waits briefly, and starts the original train.
  }
  newButton.onclick=()=>void choose('new');loadButton.onclick=()=>void choose('load');
@@ -14128,8 +14178,14 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  $('retryLoad').onclick=()=>{
   if(!['new','test'].includes(titleStartupMode)||!screen.hidden)return originalLoaderRetry();
   screen.hidden=false;prologue.hidden=true;game.inert=true;choosing=false;
+  if(titleStartupMode==='new'&&newPrologueDone){
+   // Retry only the gameplay loading, not the whole five-scene introduction.
+   choosing=true;screen.classList.remove('title-loading','title-visible','title-reveal');screen.classList.add('title-leaving');
+   void (async()=>{if(await prepareStationAfterPrologue())await revealTitleGame();})();return;
+  }
   screen.classList.remove('title-loading','title-leaving','title-reveal');screen.classList.add('title-visible');
   void choose(titleStartupMode,lastTitleTest);
+
  };
  // Internal document reload for the Jobs Center return is a gameplay transition,
  // never a new launch. Preserve its existing restoration and test shortcuts.
