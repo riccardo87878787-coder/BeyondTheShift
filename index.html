@@ -449,6 +449,20 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 
 <style id="btsTitleStyles">
 /* Portrait menu: background, illustrated logo, and the two transparent labels. */
+
+#btsPrologue{position:absolute;inset:0;background:#000;z-index:5;display:grid;place-items:center;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:none}
+#btsPrologue[hidden]{display:none!important}
+#btsPrologue .prologueFrame{position:relative;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);container-type:inline-size;overflow:hidden;isolation:isolate;opacity:0}
+@supports(height:100dvh){#btsPrologue .prologueFrame{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw)}}
+#btsPrologue .prologueArt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#btsPrologue .prologueCaption{position:absolute;left:0;right:0;bottom:0;padding:7% 6% 8%;min-height:29%;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.54) 23%,rgba(0,0,0,.72));box-sizing:border-box}
+#btsPrologue .prologueText{white-space:pre-wrap;overflow-wrap:break-word;margin:0;font:400 clamp(13px,4.5cqw,28px)/1.38 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;text-align:left;color:#fff;text-shadow:0 1px 3px #000}
+#btsPrologue .prologueWord{white-space:nowrap}
+#btsPrologue .prologueNext{height:1.1em;line-height:1;text-align:right;font-size:clamp(12px,4cqw,24px);margin-top:2%;color:#fff;visibility:hidden}
+#btsPrologue .prologueNext.is-ready{visibility:visible;animation:prologueBlink 1.2s ease-in-out infinite}
+@keyframes prologueBlink{0%,100%{opacity:1}50%{opacity:.3}}
+@media(prefers-reduced-motion:reduce){#btsPrologue .prologueNext.is-ready{animation:none}}
+
 #titleScreen{position:fixed;inset:0;z-index:2147483000;background:#000;color:#160e0b;display:grid;place-items:center;opacity:1;transition:opacity 1600ms ease-in-out;touch-action:manipulation}
 #titleScreen[hidden]{display:none!important}
 #titleScreen .titleFrame{position:relative;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);overflow:hidden;isolation:isolate;container-type:inline-size}
@@ -461,12 +475,22 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #titleScreen .titleChoices{position:absolute;inset:0;opacity:0;pointer-events:none}
 #titleScreen .titleChoice{position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none;border-radius:0;padding:0;min-height:0;min-width:0;width:min(40%,22.5vh);height:5.1%;cursor:pointer;color:#170e0a;pointer-events:auto}
 #titleScreen #titleNew{top:79.8%}#titleScreen #titleLoad{top:85.0%}
+#titleScreen #titleTest{top:90.2%}
+#titleScreen #titleTest span{font-size:clamp(12px,3.9cqw,30px)}
+#titleTestPanel{position:absolute;inset:0;z-index:4;display:grid;place-items:center;box-sizing:border-box;padding:5%;background:rgba(12,19,24,.86);color:#f5ead5}
+#titleTestPanel[hidden]{display:none!important}
+#titleTestPanel .titleTestBox{width:100%;max-width:420px;max-height:90%;display:flex;flex-direction:column;gap:9px;padding:12px;box-sizing:border-box;border:1px solid #b8a67b;border-radius:8px;background:#132632f5;overflow:hidden}
+#titleTestPanel h2{margin:0 0 4px;text-align:center;font:400 clamp(20px,5cqw,28px) BTSChalk,Georgia,serif;color:#fff}
+#titleTestPanel .titleTestList{display:grid;gap:5px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#titleTestPanel button{min-height:38px;flex-shrink:0;padding:8px 10px;font:400 14px BTSChalk,BTSHangulTrial,Arial,sans-serif;line-height:1.3;background:#142b38ed;color:#f5ead5;border:1px solid #b8a67b;box-shadow:none;cursor:pointer;text-align:left}
+#titleTestPanel .titleTestBack{font-size:14px;text-align:center}
 
 @supports(height:100dvh){#titleScreen .titleLogo{width:min(96%,54dvh)}#titleScreen .titleChoice{width:min(40%,22.5dvh)}}
 #titleScreen .titleChoice img{display:block;width:100%;height:auto;max-width:none;pointer-events:none}
 #titleScreen .titleChoice span{font:small-caps 600 clamp(16px,4.9cqw,40px) Georgia,serif;letter-spacing:.09em;white-space:nowrap}
 #titleScreen .titleChoice:focus-visible{outline:1px solid #6b2a21;outline-offset:2px}
 #titleScreen .titleChoice:disabled{opacity:.38;cursor:default}
+#titleScreen .titleChoice[hidden]{display:none!important}
 #titleScreen.title-ready #titleNew:disabled{opacity:1}
 #titleScreen.title-ready .titleBackdrop{animation:btsTitleAppear 1500ms ease-in-out both}
 #titleScreen.title-ready .titleLogo{animation:btsTitleAppear 1500ms 1500ms ease-in-out both}
@@ -549,6 +573,7 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
   <nav class="titleChoices" aria-label="Main menu">
    <button id="titleNew" class="titleChoice" aria-label="New Game" disabled><img data-src="TileScreen/New_Game_Black.webp" alt="New Game" draggable="false"><span hidden>New Game</span></button>
    <button id="titleLoad" class="titleChoice" aria-label="Load Game" disabled><img data-src="TileScreen/Load_Game_Black.webp" alt="Load Game" draggable="false"><span hidden>Load Game</span></button>
+   <button id="titleTest" class="titleChoice" aria-label="Test" hidden disabled><span>Test</span></button>
   </nav>
   <p class="titleLoading" aria-hidden="true">Loading…</p>
   <p id="titleMessage" class="titleMessage" hidden role="status"></p>
@@ -1326,7 +1351,7 @@ function updateStatus(){
 }
 function tick(now){
  const dt=lastTime?Math.min((now-lastTime)/1000,.04):0;lastTime=now;
- if(ready&&!editor.open&&!btsDevPaused&&!document.hidden){
+ if(ready&&!editor.open&&!btsDevPaused&&!document.hidden&&!titlePrologueActive){
   reactionTime=Math.max(0,reactionTime-dt);
   if(intro)updateIntro(dt);
   else{
@@ -3719,7 +3744,7 @@ const chalkAssetsReady=Promise.all([
  })
 ]).then(([latin,hangul])=>{chalkAssetsOK=latin.length>0&&hangul.length>0;},()=>{chalkAssetsOK=false;});
 
-let loadingMap=false,assetsStarted=false,titleStartupMode=null;
+let loadingMap=false,assetsStarted=false,titleStartupMode=null,titlePrologueActive=false;
 async function startGame(retry=false){
  if(loadingMap)return;loadingMap=true;ready=false;resetInput();
  const returned=readStationReturnCheckpoint();
@@ -13878,11 +13903,167 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
 
 /* Title screen: separate illustrated background, logo and labels; original save/intro systems. */
 (()=>{
- const screen=$('titleScreen'),newButton=$('titleNew'),loadButton=$('titleLoad'),message=$('titleMessage');
- let choosing=false;
+ const screen=$('titleScreen'),newButton=$('titleNew'),loadButton=$('titleLoad'),message=$('titleMessage'),testButton=$('titleTest');
+ let choosing=false,lastTitleTest=null;
+ testButton.hidden=!ENABLE_HONGDEON_TEST;
+ const testPanel=document.createElement('section');testPanel.id='titleTestPanel';testPanel.hidden=true;testPanel.setAttribute('aria-label','Test checkpoints');
+ testPanel.innerHTML='<div class="titleTestBox"><h2>Test</h2><div class="titleTestList"></div><button class="titleTestBack" type="button">Back</button></div>';
+ screen.querySelector('.titleFrame').append(testPanel);
+ const testList=testPanel.querySelector('.titleTestList');
+ function closeTitleTest(){testPanel.hidden=true;testButton.setAttribute('aria-expanded','false');}
+ function showTitleTest(){
+  if(choosing||testButton.disabled||!ENABLE_HONGDEON_TEST)return;
+  testList.replaceChildren();
+  // Read the real checkpoint list on every open, including checkpoints added by later chapters.
+  for(const source of checkpointOptions.querySelectorAll('button[data-checkpoint]')){
+   if(source.hidden||source.disabled)continue;
+   const b=document.createElement('button');b.type='button';b.textContent=source.textContent;b.dataset.checkpoint=source.dataset.checkpoint;
+   b.onclick=()=>{closeTitleTest();void choose('test',b.dataset.checkpoint);};
+   testList.append(b);
+  }
+  testPanel.hidden=false;testButton.setAttribute('aria-expanded','true');testList.querySelector('button')?.focus();
+ }
+ testButton.setAttribute('aria-controls','titleTestPanel');testButton.setAttribute('aria-expanded','false');
+ testButton.onclick=showTitleTest;
+ testPanel.querySelector('.titleTestBack').onclick=()=>{closeTitleTest();testButton.focus();};
+ testPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeTitleTest();testButton.focus();}});
+ async function launchTitleCheckpoint(key){
+  const source=[...checkpointOptions.querySelectorAll('button[data-checkpoint]')].find(b=>b.dataset.checkpoint===key);
+  if(!source)throw Error('Unknown test checkpoint: '+key);
+  // Use the original handler, including individual overrides such as reception 1F.
+  const origin=locationId;
+  let failure=null;
+  const e={target:source,stopPropagation(){},preventDefault(){}};
+  const task=source.onclick?source.onclick.call(source,e):checkpointOptions.onclick.call(checkpointOptions,e);
+  Promise.resolve(task).then(result=>{if(result===false)failure=Error('Checkpoint not available');},error=>{failure=error;});
+  // Some original handlers intentionally return immediately, while the finale
+  // waits for interactive dialogue. Reveal after the actual area is mounted,
+  // not after the chapter or dialogue ends. Existing transition covers remain active.
+  const end=performance.now()+120000;
+  while(locationId===origin){
+   if(failure)throw failure;
+   if(performance.now()>end)throw Error('Checkpoint loading timed out');
+   await wait(100);
+  }
+  await new Promise(requestAnimationFrame);
+ }
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const fadeMs=reduce?0:1600;
- function refreshButtons(){newButton.disabled=false;loadButton.disabled=!readRpgSave();}
+
+ const prologueScenes=[
+  {src:'TileScreen/file_00000000d2149209b4750bffba9f6e7e.png',
+   en:'Over the past few decades, humanity had reached milestones once thought impossible. Science and technology had transformed the world, improving the quality of life and constantly pushing the boundaries of what was possible.',
+   ko:'지난 수십 년 동안 인류는 한때 불가능하다고 여겼던 일들을 이루어 냈다. 과학과 기술은 세상을 바꾸고 삶의 질을 높이며, 가능성의 한계를 끊임없이 넓혀 왔다.'},
+  {src:'TileScreen/file_000000007d3092119ada1ead0411f9de.png',
+   en:'Seoul had become one of the symbols of this transformation. A modern metropolis in constant evolution, where tradition and innovation coexisted in a society increasingly dependent on technology.',
+   ko:'서울은 이러한 변화의 상징 중 하나가 되었다. 전통과 혁신이 공존하는 끊임없이 발전하는 현대 도시. 그 사회는 점점 더 기술에 의존하고 있었다.'},
+  {src:'TileScreen/file_00000000be4092119504c18dbf60ef41.png',
+   en:'But not everyone shared the same vision of the future. While some saw progress as humanity’s greatest achievement, others began to wonder whether human beings were slowly losing something of their own nature.',
+   ko:'하지만 모두가 같은 미래를 꿈꾸는 것은 아니었다. 누군가는 발전을 인류의 가장 위대한 성취로 여겼지만, 다른 이들은 인간이 서서히 본연의 모습을 잃어 가는 것은 아닌지 의문을 품기 시작했다.'},
+  {src:'TileScreen/file_000000000be492119897721994b459ea.png',
+   en:'Far from these reflections, millions of people went about their daily lives. Every morning the streets filled, shops opened, and the city followed its familiar rhythm, unaware of what lay ahead.',
+   ko:'그런 생각과는 무관하게 수많은 사람들은 평소처럼 일상을 이어 갔다. 매일 아침 거리는 사람들로 붐비고 가게들은 문을 열었다. 도시는 앞으로 무슨 일이 닥칠지 모른 채 익숙한 리듬을 따라 움직였다.'},
+  {src:'TileScreen/file_00000000aaac9209b2d19001d30885d0.png',
+   en:'This story begins in Seoul, on a day seemingly like any other. A day of encounters, small setbacks and ordinary decisions, destined to mark the beginning of something that would change the meaning of normality forever.',
+   ko:'이 이야기는 서울에서, 여느 때와 다름없어 보이는 어느 날 시작된다. 만남과 작은 돌발 상황, 평범한 선택으로 가득한 하루. 그날은 평범함의 의미를 영원히 바꾸어 놓을 어떤 일의 시작이 될 운명이었다.'}
+ ];
+ const prologue=document.createElement('section');
+ prologue.id='btsPrologue';prologue.hidden=true;prologue.tabIndex=0;prologue.setAttribute('aria-label','Story introduction');
+ prologue.innerHTML='<div class="prologueFrame"><div class="prologueCaption"><p class="prologueText"></p><div class="prologueNext" aria-hidden="true">▼</div></div></div>';
+ screen.appendChild(prologue);
+ const prologueFrame=prologue.querySelector('.prologueFrame'),prologueText=prologue.querySelector('.prologueText'),prologueNext=prologue.querySelector('.prologueNext');
+ let advancePrologue=null;
+ function prologueInput(e){
+  if(prologue.hidden)return;
+  if(e.type==='keydown'&&(!['Enter',' ','ArrowRight'].includes(e.key)||e.repeat))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(advancePrologue){const next=advancePrologue;advancePrologue=null;next();}
+ }
+ prologue.addEventListener('click',prologueInput);
+ document.addEventListener('keydown',prologueInput,true);
+ async function loadPrologueBlobs(){
+  // Network work happens during the existing loading screen. Keep compressed assets,
+  // not five large decoded bitmaps; only current and next frame are decoded.
+  return Promise.all(prologueScenes.map(async({src})=>{
+   let error;
+   for(let retry=0;retry<2;retry++){
+    try{const response=await fetch(src,{cache:retry?'reload':'default'});if(!response.ok)throw Error(src+' '+response.status);const blob=await response.blob();if(!blob.size)throw Error('Empty image '+src);return blob;}
+    catch(e){error=e;}
+   }
+   throw error;
+  }));
+ }
+ async function decodePrologueArt(blob){
+  const im=new Image();im.className='prologueArt';im.alt='';im.draggable=false;im.decoding='async';
+  const url=URL.createObjectURL(blob);im.src=url;
+  try{await im.decode();if(!im.naturalWidth||!im.naturalHeight)throw Error('Incomplete prologue frame');return {im,url};}
+  catch(e){im.removeAttribute('src');URL.revokeObjectURL(url);throw e;}
+ }
+ function disposePrologueArt(asset){
+  if(!asset)return;asset.im.remove();asset.im.removeAttribute('src');URL.revokeObjectURL(asset.url);
+ }
+ function setPrologueText(text){
+  // Pre-layout the complete paragraph; each character's visibility changes without
+  // shifting a word or a line while it is being typed.
+  prologueText.replaceChildren();
+  const letters=[];
+  for(const word of text.split(/(\s+)/)){
+   if(!word)continue;
+   const group=document.createElement('span');
+   if(!/^\s+$/.test(word))group.className='prologueWord';
+   for(const letter of Array.from(word)){const ch=document.createElement('span');ch.textContent=letter;ch.style.visibility='hidden';letters.push(ch);group.append(ch);}
+   prologueText.append(group);
+  }
+  return letters;
+ }
+ async function typePrologue(text){
+  const letters=setPrologueText(text);
+  await new Promise(resolve=>{
+   let shown=0,start=null;
+   function step(now){
+    if(start===null)start=now;
+    const end=Math.min(letters.length,Math.floor((now-start)/28)+1);
+    while(shown<end)letters[shown++].style.visibility='visible';
+    if(shown<letters.length)requestAnimationFrame(step);else resolve();
+   }
+   requestAnimationFrame(step);
+  });
+ }
+ function prologueFade(opacity,ms){
+  const time=reduce?0:ms;
+  prologueFrame.style.transition='opacity '+time+'ms ease-in-out';
+  void prologueFrame.offsetWidth;prologueFrame.style.opacity=String(opacity);
+  return wait(time+35);
+ }
+ async function playPrologue(blobs,first){
+  let current=first,pending=null;
+  const lang=savedLanguage()||(language==='ko'?'ko':'en');
+  titlePrologueActive=true;prologue.hidden=false;prologue.focus({preventScroll:true});prologueFrame.style.opacity='0';
+  try{
+   for(let i=0;i<prologueScenes.length;i++){
+    if(i){const result=await pending;pending=null;if(!result.ok)throw result.error;current=result.asset;}
+    prologueFrame.prepend(current.im);blobs[i]=null;
+    prologueText.replaceChildren();prologueNext.classList.remove('is-ready');
+    if(i<prologueScenes.length-1)pending=decodePrologueArt(blobs[i+1]).then(asset=>({ok:true,asset}),error=>({ok:false,error}));
+    await prologueFade(1,2000);
+    await typePrologue(prologueScenes[i][lang]);
+    prologueNext.classList.add('is-ready');
+    await new Promise(resolve=>{advancePrologue=resolve;});
+    prologueNext.classList.remove('is-ready');
+    await prologueFade(0,i===prologueScenes.length-1?3000:2000);
+    disposePrologueArt(current);current=null;prologueText.replaceChildren();
+    if(i<prologueScenes.length-1)await wait(reduce?0:500);
+   }
+  }finally{
+   advancePrologue=null;disposePrologueArt(current);
+   if(pending){const result=await pending;if(result.ok)disposePrologueArt(result.asset);}
+   blobs.length=0;prologueText.replaceChildren();prologueNext.classList.remove('is-ready');
+   titlePrologueActive=false;
+   // The last black overlay remains until the original title reveal is finished.
+  }
+ }
+
+ function refreshButtons(){newButton.disabled=false;loadButton.disabled=!readRpgSave();testButton.disabled=!ENABLE_HONGDEON_TEST;}
  function loadTitleImage(image){
   return new Promise(resolve=>{
    const finish=ok=>{
@@ -13897,16 +14078,21 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
    if(image.complete)finish(image.naturalWidth>0);
   });
  }
- async function choose(mode){
-  if(choosing||mode==='load'&&!readRpgSave())return;
-  choosing=true;message.hidden=true;titleStartupMode=mode;
-  newButton.disabled=loadButton.disabled=true;resetInput();
+ async function choose(mode,testKey=null){
+  if(choosing||mode==='load'&&!readRpgSave()||mode==='test'&&(!testKey||!ENABLE_HONGDEON_TEST))return;
+  choosing=true;message.hidden=true;titleStartupMode=mode;lastTitleTest=testKey;closeTitleTest();
+  newButton.disabled=loadButton.disabled=testButton.disabled=true;resetInput();
   // Keep the artwork while the choices fade into the illustrated loading screen.
   screen.classList.remove('title-ready');screen.classList.add('title-visible');
   void screen.offsetWidth;screen.classList.remove('title-visible');screen.classList.add('title-loading');
-  if(mode==='new')clearStationReturnCheckpoint();
-  let ok=false;
-  try{[ok]=await Promise.all([startGame(assetsStarted),wait(reduce?0:1000)]);}catch(_){}
+  if(mode==='new'||mode==='test')clearStationReturnCheckpoint();
+  let ok=false,blobs=null,first=null,prologueError=null;
+  const preload=mode==='new'?loadPrologueBlobs().then(async loaded=>{blobs=loaded;first=await decodePrologueArt(blobs[0]);}).catch(error=>{prologueError=error;}):Promise.resolve();
+  try{[ok]=await Promise.all([startGame(assetsStarted),wait(reduce?0:1000),preload]);}catch(_){}
+  if(!ok||prologueError){
+   disposePrologueArt(first);first=null;if(blobs)blobs.length=0;
+   if(prologueError&&ok){console.error('Prologue preload:',prologueError);screen.classList.remove('title-loading','title-leaving');screen.classList.add('title-visible');message.textContent='Unable to load the introduction. Please try again.';message.hidden=false;choosing=false;refreshButtons();return;}
+  }
   if(!ok){
    if(!$('loading').hidden){
     // Keep the existing map loading error and Retry button accessible.
@@ -13916,15 +14102,35 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
    message.textContent='Unable to load the save.';message.hidden=false;
    choosing=false;refreshButtons();return;
   }
+  if(mode==='test'){
+   try{await launchTitleCheckpoint(testKey);}
+   catch(error){
+    console.error('Title checkpoint:',error);screen.classList.remove('title-loading','title-leaving','title-reveal');screen.classList.add('title-visible');
+    message.textContent='Unable to load this checkpoint. Please try again.';message.hidden=false;choosing=false;refreshButtons();return;
+   }
+  }
   // Once ready, fade artwork to black, then reveal the fully loaded scene slowly.
   screen.classList.remove('title-loading');screen.classList.add('title-leaving');
   await wait(fadeMs+40);
+  if(mode==='new'){
+   try{await playPrologue(blobs,first);first=null;}
+   catch(error){
+    console.error('Prologue:',error);prologue.hidden=true;screen.classList.remove('title-loading','title-leaving','title-reveal');screen.classList.add('title-visible');message.textContent='Unable to load the introduction. Please try again.';message.hidden=false;choosing=false;refreshButtons();return;
+   }
+  }
   screen.classList.add('title-reveal');
   await wait(fadeMs+40);
-  screen.hidden=true;game.inert=false;resetInput();lastTime=0;
+  screen.hidden=true;prologue.hidden=true;game.inert=false;resetInput();lastTime=0;
   // updateIntro sees the newly revealed station, waits briefly, and starts the original train.
  }
  newButton.onclick=()=>void choose('new');loadButton.onclick=()=>void choose('load');
+ const originalLoaderRetry=$('retryLoad').onclick;
+ $('retryLoad').onclick=()=>{
+  if(!['new','test'].includes(titleStartupMode)||!screen.hidden)return originalLoaderRetry();
+  screen.hidden=false;prologue.hidden=true;game.inert=true;choosing=false;
+  screen.classList.remove('title-loading','title-leaving','title-reveal');screen.classList.add('title-visible');
+  void choose(titleStartupMode,lastTitleTest);
+ };
  // Internal document reload for the Jobs Center return is a gameplay transition,
  // never a new launch. Preserve its existing restoration and test shortcuts.
  if(readStationReturnCheckpoint()||stationQuickTest){
