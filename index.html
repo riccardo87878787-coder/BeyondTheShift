@@ -2212,12 +2212,19 @@ try{const raw=localStorage.getItem(HONG_WORLD_KEY),saved=JSON.parse(raw);if(save
 let hongMapPromise=null,hongMapImage=null,hongTravelError='';
 const YEONHUI_HD_TILES=Array.from({length:6},(_,i)=>({src:'NewMaps/YeonhuiMaps/Yeonhui_'+String(i).padStart(2,'0')+'.webp',x:(i%3)*1024,y:Math.floor(i/3)*1024}));
 const YEONHUI_RENDER_WIDTH=4092,YEONHUI_RENDER_HEIGHT=2728;
-let yeonhuiTilePromise=null,yeonhuiComposite=null,yeonhuiCompositeUrl=null,yeonhuiGeneration=0,yeonhuiSavedWillChange=null,yeonhuiLoadedCount=0;
+let yeonhuiTilePromise=null,yeonhuiComposite=null,yeonhuiCompositeUrl=null,yeonhuiCompositeBlob=null,yeonhuiGeneration=0,yeonhuiSavedWillChange=null,yeonhuiLoadedCount=0;
 async function preloadYeonhuiTiles(){
  if(yeonhuiComposite?.complete&&yeonhuiComposite.naturalWidth===YEONHUI_RENDER_WIDTH)return yeonhuiComposite;
  if(yeonhuiTilePromise)return yeonhuiTilePromise;
  const epoch=yeonhuiGeneration;
  const task=(async()=>{
+  if(yeonhuiCompositeBlob){
+   let reuseUrl=null,reuseImage=null;
+   try{reuseUrl=URL.createObjectURL(yeonhuiCompositeBlob);reuseImage=new Image();reuseImage.decoding='async';reuseImage.src=reuseUrl;await reuseImage.decode();
+    if(epoch!==yeonhuiGeneration||reuseImage.naturalWidth!==YEONHUI_RENDER_WIDTH||reuseImage.naturalHeight!==YEONHUI_RENDER_HEIGHT)throw Error('Composizione Yeonhui incompleta');
+    yeonhuiComposite=reuseImage;yeonhuiCompositeUrl=reuseUrl;yeonhuiLoadedCount=6;return reuseImage;
+   }catch(error){reuseImage?.removeAttribute('src');if(reuseUrl)URL.revokeObjectURL(reuseUrl);if(epoch!==yeonhuiGeneration)throw error;yeonhuiCompositeBlob=null;}
+  }
   const canvas=document.createElement('canvas');canvas.width=YEONHUI_RENDER_WIDTH;canvas.height=YEONHUI_RENDER_HEIGHT;
   const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas Yeonhui non disponibile');
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';yeonhuiLoadedCount=0;
@@ -2240,7 +2247,7 @@ async function preloadYeonhuiTiles(){
    canvas.width=1;canvas.height=1;
    url=URL.createObjectURL(blob);merged=new Image();merged.decoding='async';merged.src=url;await merged.decode();
    if(epoch!==yeonhuiGeneration||merged.naturalWidth!==YEONHUI_RENDER_WIDTH||merged.naturalHeight!==YEONHUI_RENDER_HEIGHT)throw Error('Composizione Yeonhui incompleta');
-   yeonhuiComposite=merged;yeonhuiCompositeUrl=url;return merged;
+   yeonhuiComposite=merged;yeonhuiCompositeUrl=url;yeonhuiCompositeBlob=blob;return merged;
   }catch(error){if(merged)merged.removeAttribute('src');if(url)URL.revokeObjectURL(url);throw error;}
   finally{canvas.width=1;canvas.height=1;}
  })();
@@ -3668,9 +3675,9 @@ function updateMorningMotion(dt){for(const motion of [...morningMotions.values()
  const finished=motion.index>=motion.route.length;n.moving=!finished;if(finished)morningMotions.delete(n);if(n===player)drawPlayer();else drawNpc(n);if(finished)motion.resolve(true);
  }morningMotion=morningMotions.values().next().value||null;
 }
-function showMorningPage(){const q=dialogue?.morning;if(!q)return;const [who,text]=MORNING_LINES[q.index];if(who==='Rico'||who==='Nari'&&!(q.index>=13&&q.index<=25))faceConversation(seoyoonNpc);dialogue.type=who==='Rico'?'story':'npc';dialogue.target=who==='Rico'?null:{type:'npc',key:'seoyoon',owner:seoyoonNpc,dog:false};setSpeechText(who+': '+text);updateInteractionUI();}
+function showMorningPage(){const q=dialogue?.morning;if(!q)return;const [who,text]=MORNING_LINES[q.index];if(q.index>=3&&q.index<=6){player.direction=seoyoonNpc.direction='down';player.moving=seoyoonNpc.moving=false;drawPlayer();drawNpc(seoyoonNpc);}else if((who==='Rico'||who==='Nari')&&!(q.index>=13&&q.index<=25))faceConversation(seoyoonNpc);dialogue.type=who==='Rico'?'story':'npc';dialogue.target=who==='Rico'?null:{type:'npc',key:'seoyoon',owner:seoyoonNpc,dog:false};setSpeechText(who+': '+text);updateInteractionUI();}
 async function morningAction(action,epoch){if(!action)return true;morningBusy=true;resetInput();closeDialogue(false);if(action==='window'){
- await Promise.all([moveMorning(player,MORNING_WINDOW.riccardo,epoch),moveMorning(seoyoonNpc,MORNING_WINDOW.seoyoon,epoch)]);if(epoch!==morningEpoch)return false;faceConversation(seoyoonNpc);
+ await Promise.all([moveMorning(player,MORNING_WINDOW.riccardo,epoch),moveMorning(seoyoonNpc,MORNING_WINDOW.seoyoon,epoch)]);if(epoch!==morningEpoch)return false;player.direction=seoyoonNpc.direction='down';player.moving=seoyoonNpc.moving=false;
  }else if(action==='step-back'){await Promise.all([moveMorning(player,MORNING_WINDOW.backRiccardo,epoch),moveMorning(seoyoonNpc,MORNING_WINDOW.backSeoyoon,epoch)]);if(epoch!==morningEpoch)return false;faceConversation(seoyoonNpc);}
  else if(action==='phone-pause'){await wait(700);}
  else if(action==='approach'){await moveMorning(seoyoonNpc,{x:player.x+40,y:player.y},epoch);player.direction=facing(seoyoonNpc.x-player.x,seoyoonNpc.y-player.y);seoyoonNpc.direction=facing(player.x-seoyoonNpc.x,player.y-seoyoonNpc.y);}
@@ -3855,19 +3862,21 @@ function chaosProgress(){return nightState.chaos||(nightState.chaos={stage:'new'
 function chaosEnabled(){return nightState.phase==='morning-complete'&&partyMembers.seoyoon.joined;}
 const CHAOS_EXIT=[['Nari','We have to get out of here. Let’s head to the bus stop.']];
 const CHAOS_CRY=[['Stranger','Leave me alone! Help!']];
+const CHAOS_HELP=[['Nari','Rico, we can’t just leave him there!']];
+translateLines(CHAOS_HELP,['Rico 씨, 저 사람을 그냥 두고 갈 수는 없어요!']);
 const CHAOS_APPROACH=[['Rico','Hey, you! Leave him alone!']];
 const CHAOS_THANKS=[['Stranger','Thank you… I thought I was done for.'],['Nari','Can you get up?'],['Stranger','Yes… I think so. Where are you going?'],['Rico','The bus stop. We need to get out of this neighbourhood.'],['Stranger','Forget it. The buses have stopped, and the roads are blocked.'],['Nari','Then how can we get out?'],['Stranger','I used to deliver to the MART. There’s an access to the old service corridors in the stockroom. They might lead you past the blockade.'],['Rico','Might?'],['Stranger','I’ve never followed them all the way through. But I wouldn’t stay out here.']];
 translateLines(CHAOS_EXIT,['여기서 나가야 해요. 버스 정류장으로 가요.']);translateLines(CHAOS_CRY,['저리 가! 살려 주세요!']);translateLines(CHAOS_APPROACH,['이봐! 그 사람한테서 떨어져!']);translateLines(CHAOS_THANKS,['고마워요… 이제 끝인 줄 알았어요.','일어날 수 있겠어요?','네… 그럴 것 같아요. 어디로 가시려고요?','버스 정류장이요. 이 동네를 벗어나야 해요.','소용없어요. 버스도 멈췄고 도로도 막혔어요.','그럼 어디로 나가죠?','전에 마트에 물건을 배달했어요. 창고에 옛 관리 통로로 들어가는 입구가 있어요. 봉쇄된 곳 너머로 이어질지도 몰라요.','모른다고요?','끝까지 가 본 적은 없어요. 하지만 저라면 여기 밖에 있진 않겠어요.']);
 [['Run!','도망쳐요!'],['Stay away from them!','저 사람들한테서 떨어져요!'],['He bit someone!','저 사람이 누군가를 물었어요!'],['What is happening?!','대체 무슨 일이야?!'],['Leave me alone! Help!','저리 가! 살려 주세요!'],['Find the passage inside the MART.','마트 창고 안의 통로를 찾으세요.'],['The passage should be inside the stockroom.','통로는 창고 안에 있을 거예요.'],['The MART stockroom is our next destination.','다음 목적지는 마트 창고예요.']].forEach(p=>bilingual(...p));
 const chaosLockBefore=locked;locked=function(){return chaosBusy||chaosLockBefore();};
-async function loadChaosImage(){const im=await preloadYeonhuiTiles();await loadChaosFurniture();chaosImage=im;if(locationId==='hongdeon'&&chaosEnabled())syncChaosFurniture();return im;}
+async function loadChaosImage(){const im=await preloadYeonhuiTiles();await Promise.all([loadChaosFurniture(),loadChaosActors()]);chaosImage=im;if(locationId==='hongdeon'&&chaosEnabled())syncChaosFurniture();return im;}
 const normalHongMap=loadHongdeonMap;loadHongdeonMap=async function(){if(chaosEnabled()||resumingChaos){const im=await loadChaosImage();hongMapImage=im;await loadChaosActors();return im;}const im=await normalHongMap();hongMapImage=im;return im;};
 async function loadChaosActors(){if(chaosActors.length)return chaosActors;if(chaosLoading)return chaosLoading;chaosLoading=(async()=>{const defs=[...CHAOS.civilians.map((d,i)=>({...d,id:'flee-'+i,civilian:true})),{...CHAOS.victim,id:'rescued-man',name:'Stranger'},{...CHAOS.enemy,id:'rescue-enemy',name:'Stranger'}];const assets=await Promise.all(defs.map(async d=>{const source=d.source||d.file;let asset=await loadAsset(source);if(!asset){cache.delete(source+'|false|false');asset=await loadAsset(source);}if(!asset)throw Error('Missing Yeonhui story actor: '+d.file);return asset;}));chaosActors=defs.map((d,i)=>{const a=assets[i],node=document.createElement('div'),im=document.createElement('img'),b=a.b,scale=d.height/b.h;node.className='chaos-actor';node.hidden=true;im.src=d.source||d.file;im.alt='';im.draggable=false;Object.assign(im.style,{position:'absolute',width:a.image.naturalWidth*scale+'px',height:a.image.naturalHeight*scale+'px',left:-(b.x+b.w/2)*scale+'px',top:-(b.y+b.h)*scale+'px'});node.append(im);scene.append(node);return{...d,actor:{node,height:d.height,visibleHeight:d.height,active:a},height:d.height,radius:8,im,scale,asset:a,started:performance.now()};});return chaosActors;})();try{return await chaosLoading;}catch(e){chaosLoading=null;throw e;}}
 const CIVILIAN_MOTION={"Npc/file_000000000c4c81fda7d862734d1541d2.gif":{"duration":5120,"bounds":[[71,533,250,912],[67,499,247,893],[72,481,249,881],[74,481,250,860],[71,468,248,850],[71,450,252,831],[68,423,249,819],[70,426,249,798],[71,409,250,788],[67,375,247,769],[72,357,249,757],[74,357,250,736],[71,344,248,726],[71,326,252,707],[68,299,249,695],[70,302,249,674],[71,285,250,664],[67,251,247,645],[72,233,249,633],[74,233,250,612],[71,220,248,602],[71,202,252,583],[68,175,249,571],[70,178,249,550],[71,161,250,540],[67,127,247,521],[72,109,249,509],[74,109,250,488],[71,96,248,478],[71,78,252,459],[68,51,249,447],[70,54,249,426],[60,37,261,432],[60,46,261,443],[60,63,260,463],[60,80,261,472],[60,108,262,494],[60,112,261,505],[60,135,260,525],[60,152,261,534],[60,161,261,556],[60,170,261,567],[60,187,260,587],[60,204,261,596],[60,232,262,618],[60,236,261,629],[60,259,260,649],[60,276,261,658],[60,285,261,680],[60,294,261,691],[60,311,260,711],[60,328,261,720],[60,356,262,742],[60,360,261,753],[60,383,260,773],[60,400,261,782],[60,409,261,804],[60,418,261,815],[60,435,260,835],[60,452,261,844],[60,480,262,866],[60,484,261,877],[60,507,260,897],[60,524,261,906]]},"Npc/file_00000000f9608212a185e7ce98e4f087.gif":{"duration":5120,"bounds":[[68,521,257,912],[68,501,257,893],[69,481,257,881],[68,474,257,860],[68,460,257,850],[68,440,257,831],[69,421,257,819],[68,407,258,798],[68,397,257,788],[68,377,257,769],[69,357,257,757],[68,350,257,736],[68,336,257,726],[68,316,257,707],[69,297,257,695],[68,283,258,674],[68,273,257,664],[68,253,257,645],[69,233,257,633],[68,226,257,612],[68,212,257,602],[68,192,257,583],[69,173,257,571],[68,159,258,550],[68,149,257,540],[68,129,257,521],[69,109,257,509],[68,102,257,488],[68,88,257,478],[68,68,257,459],[69,49,257,447],[68,35,258,426],[51,59,256,432],[52,65,257,443],[49,73,253,463],[51,87,254,472],[51,94,254,494],[51,112,256,505],[52,131,256,525],[52,141,256,534],[51,183,256,556],[52,189,257,567],[49,197,253,587],[51,211,254,596],[51,218,254,618],[51,236,256,629],[52,255,256,649],[52,265,256,658],[51,307,256,680],[52,313,257,691],[49,321,253,711],[51,335,254,720],[51,342,254,742],[51,360,256,753],[52,379,256,773],[52,389,256,782],[51,431,256,804],[52,437,257,815],[49,445,253,835],[51,459,254,844],[51,466,254,866],[51,484,256,877],[52,503,256,897],[52,513,256,906]]},"Npc/file_000000001d0481f5aa8f124182dde37b.gif":{"duration":5120,"bounds":[[61,25,291,412],[80,16,311,408],[101,37,330,412],[122,8,349,406],[140,12,369,412],[158,15,387,408],[177,43,408,412],[197,19,428,406],[216,25,446,412],[235,16,466,408],[256,37,485,412],[277,8,504,406],[295,12,524,412],[313,15,542,408],[332,43,563,412],[352,19,583,406],[371,25,601,412],[390,16,621,408],[410,37,639,412],[432,8,659,406],[450,12,679,412],[467,15,696,408],[487,43,718,412],[507,19,738,406],[526,25,756,412],[545,16,776,408],[565,37,794,412],[587,8,814,406],[605,12,834,412],[622,15,851,408],[642,43,873,412],[662,19,893,406],[669,25,899,412],[649,16,880,408],[630,37,859,412],[611,8,838,406],[591,12,820,412],[573,15,802,408],[552,43,783,412],[532,19,763,406],[514,25,744,412],[494,16,725,408],[475,37,704,412],[456,8,683,406],[436,12,665,412],[418,15,647,408],[397,43,628,412],[377,19,608,406],[359,25,589,412],[339,16,570,408],[321,37,550,412],[301,8,528,406],[281,12,510,412],[264,15,493,408],[242,43,473,412],[222,19,453,406],[204,25,434,412],[184,16,415,408],[166,37,395,412],[146,8,373,406],[126,12,355,412],[109,15,338,408],[87,43,318,412],[67,19,298,406]]},"Npc/file_00000000ab1c81f590bbf056d011526d.gif":{"duration":6400,"bounds":[[70,12,289,412],[89,21,307,408],[102,15,328,412],[127,31,345,406],[146,22,365,412],[165,18,386,408],[186,22,405,412],[203,37,423,406],[225,12,444,412],[244,21,462,408],[257,15,483,412],[282,31,500,406],[301,22,520,412],[320,18,541,408],[341,22,560,412],[358,37,578,406],[380,12,599,412],[399,21,617,408],[411,15,637,412],[437,31,655,406],[456,22,675,412],[474,18,695,408],[496,22,715,412],[513,37,733,406],[535,12,754,412],[554,21,772,408],[566,15,792,412],[592,31,810,406],[611,22,830,412],[629,18,850,408],[651,22,870,412],[668,37,888,406],[671,12,890,412],[653,21,871,408],[632,15,858,412],[615,31,833,406],[595,22,814,412],[574,18,795,408],[555,22,774,412],[537,37,757,406],[516,12,735,412],[498,21,716,408],[477,15,703,412],[460,31,678,406],[440,22,659,412],[419,18,640,408],[400,22,619,412],[382,37,602,406],[361,12,580,412],[343,21,561,408],[323,15,549,412],[305,31,523,406],[285,22,504,412],[265,18,486,408],[245,22,464,412],[227,37,447,406],[206,12,425,412],[188,21,406,408],[168,15,394,412],[150,31,368,406],[130,22,349,412],[110,18,331,408],[90,22,309,412],[72,37,292,406]]}};
 function chaosFoot(a){const m=CIVILIAN_MOTION[a.file];if(!m)return{x:a.x,y:a.y,headY:a.y-a.height};const i=Math.floor(((performance.now()-(a.started||0))%m.duration)/m.duration*m.bounds.length),b=m.bounds[i],first=m.bounds[0];return{x:a.x+((b[0]+b[2]-first[0]-first[2])/2)*a.scale,y:a.y+(b[3]-first[3])*a.scale,headY:a.y+(b[1]-first[3])*a.scale};}
 function chaosActor(id){return chaosActors.find(a=>a.id===id);}
 function normalizeChaosAppearance(a){
- const height=56*1.05/zoom*(a.id==='rescue-enemy'?2:1),b=a.asset.b,scale=height/b.h;
+ const height=PARTY_SCREEN_HEIGHT/zoom*(a.id==='rescue-enemy'?.9*1.4:a.id==='rescued-man'?.76:1),b=a.asset.b,scale=height/b.h;
  if(a.scale===scale)return;
  Object.assign(a.im.style,{width:a.asset.image.naturalWidth*scale+'px',height:a.asset.image.naturalHeight*scale+'px',left:-(b.x+b.w/2)*scale+'px',top:-(b.y+b.h)*scale+'px'});
  a.scale=scale;a.height=a.actor.visibleHeight=height;
@@ -3897,8 +3906,9 @@ async function loadChaosFurniture(){
  if(chaosFurniturePromise)return chaosFurniturePromise;
  const epoch=chaosFurnitureEpoch,created=[],failed=[];
  const task=(async()=>{
-  for(const spec of CHAOS_FURNITURE){
-   if(epoch!==chaosFurnitureEpoch){for(const {im} of created){im.remove();im.removeAttribute('src');}return [];}
+  let next=0;
+  async function worker(){while(next<CHAOS_FURNITURE.length&&epoch===chaosFurnitureEpoch){
+   const spec=CHAOS_FURNITURE[next++];
    let ready=false;
    for(let attempt=0;attempt<2&&!ready;attempt++){
     const im=new Image();im.alt='';im.draggable=false;im.decoding='async';im.dataset.chaosFurniture=spec.id;
@@ -3918,8 +3928,10 @@ async function loadChaosFurniture(){
      const entry={spec,im};positionChaosFurniture(entry);created.push(entry);ready=true;
     }catch(e){im.removeAttribute('src');if(attempt===1){failed.push(spec.id);console.warn('Yeonhui decorative asset skipped:',spec.file,e);}}
    }
-  }
+  }}
+  await Promise.all(Array.from({length:3},worker));
   if(epoch!==chaosFurnitureEpoch){for(const {im} of created){im.remove();im.removeAttribute('src');}return [];}
+  created.sort((a,b)=>CHAOS_FURNITURE.indexOf(a.spec)-CHAOS_FURNITURE.indexOf(b.spec));
   chaosFurnitureNodes=created;chaosFurnitureFailures=failed;chaosFurnitureReady=true;
   // Never leave an invisible obstacle when the corresponding decoration failed.
   CHAOS_BLOCKS.splice(0,CHAOS_BLOCKS.length,...created.filter(({spec:p})=>p.foot).map(({spec:p})=>rect(p.x-p.width*.45,p.y-p.foot,p.width*.9,p.foot+3)));
@@ -3950,16 +3962,17 @@ async function chaosMove(n,to,epoch,speed=200,direction=null){const from={x:n.x,
 async function showChaosCompanion(epoch,direction=null){await loadSeoyoon();if(epoch!==chaosEpoch)return false;chaosCompanionVisible=true;Object.assign(seoyoonNpc,{x:player.x,y:player.y,direction:'down',moving:true});let to={x:player.x+90,y:player.y+10};if(!staticFree(to.x,to.y,10))to={x:player.x-90,y:player.y+10};await chaosMove(seoyoonNpc,to,epoch,200,direction);return epoch===chaosEpoch;}
 async function hideChaosCompanion(epoch){if(!chaosCompanionVisible)return;await chaosMove(seoyoonNpc,{x:player.x,y:player.y},epoch);if(epoch!==chaosEpoch)return;chaosCompanionVisible=false;seoyoonNpc.actor.node.hidden=true;}
 function chaosLines(lines,kind){const[who,text]=lines[0];openSpeech([''],{type:'story'});dialogue.chaos={kind,index:0};paintChaosPage();}
-function paintChaosPage(){const q=dialogue?.chaos;if(!q)return;const lines=q.kind==='exit'?CHAOS_EXIT:q.kind==='cry'?CHAOS_CRY:q.kind==='approach'?CHAOS_APPROACH:CHAOS_THANKS,[who,text]=lines[q.index],owner=who==='Nari'?seoyoonNpc:who==='Stranger'?chaosActor('rescued-man'):null;dialogue.type=owner?'npc':'story';dialogue.target=owner?{type:'npc',key:owner.id,owner,dog:false}:null;
- if(q.kind==='exit')faceConversation(seoyoonNpc);else if(q.kind==='thanks')faceConversation(chaosActor('rescued-man'));else if(q.kind==='approach')faceConversation(chaosActor('rescue-enemy'));
+function paintChaosPage(){const q=dialogue?.chaos;if(!q)return;const lines=q.kind==='exit'?CHAOS_EXIT:q.kind==='cry'?CHAOS_CRY:q.kind==='help'?CHAOS_HELP:q.kind==='approach'?CHAOS_APPROACH:CHAOS_THANKS,[who,text]=lines[q.index],owner=who==='Nari'?seoyoonNpc:who==='Stranger'?chaosActor('rescued-man'):null;dialogue.type=owner?'npc':'story';dialogue.target=owner?{type:'npc',key:owner.id,owner,dog:false}:null;
+ if(q.kind==='exit'||q.kind==='help')faceConversation(seoyoonNpc);else if(q.kind==='thanks')faceConversation(chaosActor('rescued-man'));else if(q.kind==='approach')faceConversation(chaosActor('rescue-enemy'));
  setSpeechText(who+': '+text);updateInteractionUI();}
 async function startChaosExit(){if(chaosBusy||!chaosEnabled())return;const epoch=++chaosEpoch;chaosBusy=true;resetInput();try{await loadChaosActors();syncChaosActors();if(!await showChaosCompanion(epoch))return;player.direction=facing(seoyoonNpc.x-player.x,seoyoonNpc.y-player.y);drawPlayer();chaosLines(CHAOS_EXIT,'exit');}catch(e){chaosBusy=false;notice(e.message);}}
 async function revealChaosRescue(){if(chaosBusy||chaosProgress().revealed)return;const epoch=++chaosEpoch;chaosBusy=true;resetInput();const progress=chaosProgress();void loadPartyBattle('rescue').catch(()=>{});if(!await panChaos({x:CHAOS.enemy.x,y:CHAOS.enemy.y-100},epoch))return;chaosLines(CHAOS_CRY,'cry');}
 async function approachChaosEnemy(){if(chaosBusy||firstBattleActive||chaosProgress().stage!=='spotted')return;const epoch=++chaosEpoch;chaosBusy=true;resetInput();player.direction=facing(CHAOS.enemy.x-player.x,CHAOS.enemy.y-player.y);drawPlayer();if(!await showChaosCompanion(epoch,'down'))return;chaosLines(CHAOS_APPROACH,'approach');}
 async function finishRescueBattle(){const epoch=++chaosEpoch;chaosBusy=true;chaosProgress().stage='rescued';syncChaosActors();chaosCamera={x:(player.x+CHAOS.victim.x)/2,y:(player.y+CHAOS.victim.y)/2};updateCamera();if(!chaosCompanionVisible)await showChaosCompanion(epoch);chaosLines(CHAOS_THANKS,'thanks');}
-const chaosAdvanceBefore=advanceSpeech;advanceSpeech=function(){const q=dialogue?.chaos;if(!q)return chaosAdvanceBefore();if(speechPageIndex+1<speechPages.length){speechPageIndex++;paintBalloonPage();updateInteractionUI();return;}const lines=q.kind==='exit'?CHAOS_EXIT:q.kind==='cry'?CHAOS_CRY:q.kind==='approach'?CHAOS_APPROACH:CHAOS_THANKS;if(q.index+1<lines.length){q.index++;paintChaosPage();return;}
+const chaosAdvanceBefore=advanceSpeech;advanceSpeech=function(){const q=dialogue?.chaos;if(!q)return chaosAdvanceBefore();if(speechPageIndex+1<speechPages.length){speechPageIndex++;paintBalloonPage();updateInteractionUI();return;}const lines=q.kind==='exit'?CHAOS_EXIT:q.kind==='cry'?CHAOS_CRY:q.kind==='help'?CHAOS_HELP:q.kind==='approach'?CHAOS_APPROACH:CHAOS_THANKS;if(q.index+1<lines.length){q.index++;paintChaosPage();return;}
  const kind=q.kind,epoch=chaosEpoch;closeDialogue(false);void(async()=>{if(kind==='exit'){await hideChaosCompanion(epoch);if(epoch!==chaosEpoch)return;chaosProgress().stage='road';chaosBusy=false;}
- else if(kind==='cry'){chaosProgress().revealed=true;chaosProgress().stage='spotted';await panChaos({x:player.x,y:player.y},epoch);if(epoch!==chaosEpoch)return;chaosCamera=null;chaosBusy=false;}
+ else if(kind==='cry'){if(!await panChaos({x:player.x,y:player.y},epoch))return;chaosCamera=null;if(!await showChaosCompanion(epoch))return;chaosLines(CHAOS_HELP,'help');return;}
+ else if(kind==='help'){await hideChaosCompanion(epoch);if(epoch!==chaosEpoch)return;chaosProgress().revealed=true;chaosProgress().stage='spotted';chaosBusy=false;}
  else if(kind==='approach'){chaosProgress().stage='fighting';chaosBusy=false;await startRescueBattle();return;}
  else{await hideChaosCompanion(epoch);if(epoch!==chaosEpoch)return;chaosProgress().stage='done';await panChaos({x:player.x,y:player.y},epoch);if(epoch!==chaosEpoch)return;chaosCamera=null;chaosBusy=false;}
  resetInput();refreshNightObjective();updateInteractionUI();})();};
@@ -3977,7 +3990,7 @@ const civilianBalloon=document.createElement('div');civilianBalloon.id='civilian
 function tickCivilianBalloons(dt){if(dialogue||firstBattleActive||editor.open||menuOpen||locationId!=='hongdeon'||!chaosEnabled()){civilianBalloon.hidden=true;return;}chaosBubbleTime-=dt;if(chaosBubbleTime>0){if(speakingCivilian&&!civilianBalloon.hidden){const f=chaosFoot(speakingCivilian),p=screenPosition({x:f.x,y:f.headY});civilianBalloon.style.left=clamp(p.x,85,viewWidth-85)+'px';civilianBalloon.style.top=clamp(p.y-12,150,viewHeight-80)+'px';}return;}const visible=chaosActors.filter(a=>a.civilian).filter(a=>{const p=screenPosition(chaosFoot(a));return p.x>20&&p.x<viewWidth-20&&p.y>100&&p.y<viewHeight-40;});if(!visible.length){civilianBalloon.hidden=true;chaosBubbleTime=.5;return;}const a=visible[chaosCivilianIndex++%visible.length],f=chaosFoot(a),p=screenPosition({x:f.x,y:f.headY});speakingCivilian=a;civilianBalloon.textContent=tr(a.line);civilianBalloon.style.left=clamp(p.x,85,viewWidth-85)+'px';civilianBalloon.style.top=clamp(p.y-12,150,viewHeight-80)+'px';civilianBalloon.hidden=false;chaosBubbleTime=2.4;}
 const chaosUIBefore=updateInteractionUI;updateInteractionUI=function(){chaosUIBefore();if(chaosBusy){clearMarkers();portalButton.hidden=true;doorButton.hidden=true;bedMarker.hidden=true;}if(dialogue||firstBattleActive)civilianBalloon.hidden=true;};
 const chaosTravelBefore=updateTravel;updateTravel=function(dt){chaosTravelBefore(dt);if(locationId!=='hongdeon'||!chaosEnabled()){civilianBalloon.hidden=true;return;}syncChaosActors();tickCivilianBalloons(dt);if(intro||transitioning||nightTransition||dialogue||firstBattleActive||menuOpen||editor.open||chaosBusy)return;const state=chaosProgress();if(state.stage==='new'){chaosExitTime+=dt;if(chaosExitTime>.25)void startChaosExit();return;}if(state.stage==='rescued'){if(!state.poseSeen)void finishRescueBattle();return;}if(state.stage==='fighting'){state.stage='spotted';}
- if(!state.revealed){const top=screenPosition({x:CHAOS.enemy.x,y:CHAOS.enemy.y-CHAOS.enemy.height}).y;if(top<viewHeight+45){void revealChaosRescue();return;}}
+ if(state.stage==='road'&&!state.revealed&&player.y>=1470&&Math.abs(player.x-CHAOS.enemy.x)<=210&&Math.hypot(player.x-CHAOS.enemy.x,player.y-CHAOS.enemy.y)<=430){void revealChaosRescue();return;}
  if(state.stage==='spotted'&&Math.hypot(player.x-CHAOS.enemy.x,player.y-CHAOS.enemy.y)<CHAOS.triggerDistance)void approachChaosEnemy();};
 const chaosResumeBefore=resumeNightGame;resumeNightGame=async function(beforeRestore=null){const data=readRpgSave();resumingChaos=data?.story?.phase==='morning-complete'&&data?.members?.seoyoon?.joined;const result=await chaosResumeBefore(beforeRestore);resumingChaos=false;if(result){nightState.chaos=data.story?.chaos?{...data.story.chaos}:{stage:'new',revealed:false};if(nightState.chaos.stage==='fighting')nightState.chaos.stage='spotted';if(chaosEnabled()&&locationId==='hongdeon'){await Promise.all([loadChaosImage(),loadChaosActors()]);hongMapImage=chaosImage;mapImage.src=chaosImage.src;rebuildDepth();syncChaosActors();}refreshNightObjective();}return result;};resumeNightButton.onclick=()=>void resumeNightGame();
 const chaosBeginBefore=beginIntro;beginIntro=function(){chaosEpoch++;chaosBusy=false;chaosCamera=null;chaosCompanionVisible=false;chaosExitTime=0;civilianBalloon.hidden=true;chaosActors.forEach(a=>a.actor.node.hidden=true);if(firstBattleActive)closeFirstBattle();chaosBeginBefore();};
@@ -4446,15 +4459,17 @@ async function openVictoryRewards(){const state=victoryRewards;if(!state||state.
  catch(e){console.error(e);if(victoryRewards===state){state.phase='banner';battleHint(tr('Unable to load rewards. Tap to retry.'));}}
 }
 victoryBanner.onclick=()=>void openVictoryRewards();
+bilingual('What the hell was that? I’d better get back inside and tell Nari.','대체 뭐였던 거야? 일단 안으로 돌아가서 나리에게 알려야겠어.');
 const finishBattleAfterRewards=$('battleContinue').onclick;
 async function advanceRewards(){
  const state=victoryRewards;
  if(!state||menuFadeBusy)return;
  if(state.phase==='counting'){finishRewardCounters(state);return;}
  if(state.phase!=='done')return;
- const bossVictory=isManagerBattle()&&locationId==='mart-e',epoch=sceneEpoch;
+ const bossVictory=isManagerBattle()&&locationId==='mart-e',openingVictory=!partyBattle&&storyPhase==='battle'&&locationId==='hongdeon',epoch=sceneEpoch;
  state.phase='exiting';
  await fadeMenuPage(()=>{rewardsScreen.hidden=true;victoryBanner.hidden=true;finishBattleAfterRewards();refreshNightObjective();});
+ if(openingVictory&&epoch===sceneEpoch&&locationId==='hongdeon'){openSpeech(['Rico: What the hell was that? I’d better get back inside and tell Nari.'],{type:'story'});updateInteractionUI();}
  if(bossVictory&&epoch===sceneEpoch)await startManagerAftermath();
 }
 rewardsScreen.onclick=()=>void advanceRewards();rewardsScreen.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();void advanceRewards();}};
@@ -13939,7 +13954,8 @@ async function btsYeonhuiLoad(id){
   throw e;
  }
 }
-async function btsYeonhuiWarm(cover,fade,epoch,blackStarted){
+async function btsYeonhuiWarm(cover,fade,epoch,blackStarted,destination){
+ const minBlack=destination==='hongdeon'?850:1500;
  const oldOpacity=fade.style.opacity,oldTransition=fade.style.transition;
  try{
   fade.style.transition='none';fade.style.opacity='0';cover.style.background='rgba(0,0,0,.99)';
@@ -13949,8 +13965,8 @@ async function btsYeonhuiWarm(cover,fade,epoch,blackStarted){
    if(document.hidden){first=null;prev=null;stable=0;frames=0;continue;}
    if(first===null)first=now;
    stable=prev!==null&&now-prev<=(now-first<3500?34:45)?stable+1:0;prev=now;frames++;
-   if(now-blackStarted>=1500&&now-first>=350&&stable>=12)return true;
-   if(now-blackStarted>=1500&&now-first>=6500&&frames>=24)return true;
+   if(now-blackStarted>=minBlack&&now-first>=350&&stable>=12)return true;
+   if(now-blackStarted>=minBlack&&now-first>=6500&&frames>=24)return true;
   }
   return false;
  }finally{cover.style.background='#000';fade.style.opacity=oldOpacity;void fade.offsetWidth;fade.style.transition=oldTransition;}
@@ -13997,7 +14013,7 @@ async function btsYeonhuiTransition(p,returning=false){
    const images=[...player.actor.images.values(),...npcs.flatMap(n=>[...n.actor.images.values()])].filter(im=>im.getAttribute('src'));
    await Promise.all(images.map(decodeSeoulReturnImage));
   },epoch))return;
-  if(!await btsYeonhuiWarm(cover,fade,epoch,blackStarted))return;
+  if(!await btsYeonhuiWarm(cover,fade,epoch,blackStarted,p.to))return;
   success=true;
  }catch(error){
   console.warn('Yeonhui transition:',error);clearCucchiaioReturn();
