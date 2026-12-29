@@ -438,7 +438,7 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 @font-face{font-family:BTSChalk;src:url('Dialogue/BTS_Chalk_Latino.ttf') format('truetype');font-display:swap;font-weight:400}
 @font-face{font-family:BTSHangulTrial;src:url('Dialogue/BTS_Chalk_Hangul_KR.woff') format('woff');font-display:swap;font-weight:400}
 @font-face{font-family:BTSHangulFull;src:url('Dialogue/BTS_Chalk_Hangul.woff') format('woff');font-display:swap;font-weight:400}
-#speech.chalk-dialogue{box-sizing:border-box;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:100%!important;max-width:none!important;min-height:0!important;height:var(--chalk-height)!important;padding:10px var(--chalk-pad) 14px!important;border:0!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;background:transparent url('Dialogue/Lavagna.webp') center/100% 100% no-repeat!important;transform:none!important;color:#f7f3e8!important;font:400 var(--chalk-size)/1.4 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif!important;text-align:left;overflow:hidden;animation:none!important}
+#speech.chalk-dialogue{box-sizing:border-box;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:100%!important;max-width:none!important;min-height:0!important;height:var(--chalk-height)!important;padding:10px var(--chalk-pad) 14px!important;border:0!important;border-image:none!important;border-radius:0!important;box-shadow:none!important;background:#29251f url('Dialogue/Lavagna.webp') center/100% 100% no-repeat!important;transform:none!important;color:#f7f3e8!important;font:400 var(--chalk-size)/1.4 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif!important;text-align:left;overflow:hidden;animation:none!important}
 #speech.chalk-dialogue.chalk-top{top:0!important;bottom:auto!important}
 #speech.chalk-dialogue #speechText{display:block;color:inherit;font:inherit;pointer-events:none}
 #speech.chalk-dialogue .speech-tail{display:none!important}
@@ -3849,12 +3849,7 @@ window.TaraiPartyBattle={start:startRescueBattle,getState:()=>partyBattle?{phase
 
 /* Morning Hongdeon: four fleeing civilians, reveal camera, rescue and MART lead. */
 const CHAOS={map:HONGDEON.map,victim:{file:'Npc/persona_seduta_spaventata.gif',x:1460,y:1978,height:78},enemy:{file:'Enemy/nemico_mappa_attacco_giu-1.gif',x:1460,y:1908,height:HONGDEON.playerHeight*1.5625},pan:1100,triggerDistance:180,
- civilians:[
- {file:'Npc/file_000000000c4c81fda7d862734d1541d2.gif',x:1480,y:1444,height:106,line:'Run!'},
- {file:'Npc/file_00000000f9608212a185e7ce98e4f087.gif',x:1850,y:1458,height:106,line:'Stay away from them!'},
- {file:'Npc/file_000000001d0481f5aa8f124182dde37b.gif',x:1510,y:1170,height:106,line:'He bit someone!'},
- {file:'Npc/file_00000000ab1c81f590bbf056d011526d.gif',x:1580,y:1470,height:106,line:'What is happening?!'}
- ]};
+ civilians:[]};
 let chaosBusy=false,chaosCamera=null,chaosEpoch=0,chaosActors=[],chaosLoading=null,chaosImage=null,chaosImagePromise=null,resumingChaos=false,chaosBubbleTime=0,chaosCivilianIndex=0,chaosBooting=false,chaosExitTime=0,chaosCompanionVisible=false;
 function chaosProgress(){return nightState.chaos||(nightState.chaos={stage:'new',revealed:false});}
 function chaosEnabled(){return nightState.phase==='morning-complete'&&partyMembers.seoyoon.joined;}
@@ -3865,7 +3860,7 @@ const CHAOS_THANKS=[['Stranger','Thank you… I thought I was done for.'],['Nari
 translateLines(CHAOS_EXIT,['여기서 나가야 해요. 버스 정류장으로 가요.']);translateLines(CHAOS_CRY,['저리 가! 살려 주세요!']);translateLines(CHAOS_APPROACH,['이봐! 그 사람한테서 떨어져!']);translateLines(CHAOS_THANKS,['고마워요… 이제 끝인 줄 알았어요.','일어날 수 있겠어요?','네… 그럴 것 같아요. 어디로 가시려고요?','버스 정류장이요. 이 동네를 벗어나야 해요.','소용없어요. 버스도 멈췄고 도로도 막혔어요.','그럼 어디로 나가죠?','전에 마트에 물건을 배달했어요. 창고에 옛 관리 통로로 들어가는 입구가 있어요. 봉쇄된 곳 너머로 이어질지도 몰라요.','모른다고요?','끝까지 가 본 적은 없어요. 하지만 저라면 여기 밖에 있진 않겠어요.']);
 [['Run!','도망쳐요!'],['Stay away from them!','저 사람들한테서 떨어져요!'],['He bit someone!','저 사람이 누군가를 물었어요!'],['What is happening?!','대체 무슨 일이야?!'],['Leave me alone! Help!','저리 가! 살려 주세요!'],['Find the passage inside the MART.','마트 창고 안의 통로를 찾으세요.'],['The passage should be inside the stockroom.','통로는 창고 안에 있을 거예요.'],['The MART stockroom is our next destination.','다음 목적지는 마트 창고예요.']].forEach(p=>bilingual(...p));
 const chaosLockBefore=locked;locked=function(){return chaosBusy||chaosLockBefore();};
-async function loadChaosImage(){const im=await preloadYeonhuiTiles();chaosImage=im;return im;}
+async function loadChaosImage(){const [im]=await Promise.all([preloadYeonhuiTiles(),loadChaosFurniture()]);chaosImage=im;if(locationId==='hongdeon'&&chaosEnabled())syncChaosFurniture();return im;}
 const normalHongMap=loadHongdeonMap;loadHongdeonMap=async function(){if(chaosEnabled()||resumingChaos){const im=await loadChaosImage();hongMapImage=im;await loadChaosActors();return im;}const im=await normalHongMap();hongMapImage=im;return im;};
 async function loadChaosActors(){if(chaosActors.length)return chaosActors;if(chaosLoading)return chaosLoading;chaosLoading=(async()=>{const defs=[...CHAOS.civilians.map((d,i)=>({...d,id:'flee-'+i,civilian:true})),{...CHAOS.victim,id:'rescued-man',name:'Stranger'},{...CHAOS.enemy,id:'rescue-enemy',name:'Stranger'}];const assets=await Promise.all(defs.map(d=>loadAsset(d.file)));if(assets.some(a=>!a))throw Error('Missing Hongdeon scene asset');chaosActors=defs.map((d,i)=>{const a=assets[i],node=document.createElement('div'),im=document.createElement('img'),b=a.b,scale=d.height/b.h;node.className='chaos-actor';node.hidden=true;im.src=d.file;im.alt='';im.draggable=false;Object.assign(im.style,{position:'absolute',width:a.image.naturalWidth*scale+'px',height:a.image.naturalHeight*scale+'px',left:-(b.x+b.w/2)*scale+'px',top:-(b.y+b.h)*scale+'px'});node.append(im);scene.append(node);return{...d,actor:{node,height:d.height,visibleHeight:d.height,active:a},height:d.height,radius:8,im,scale,asset:a,started:performance.now()};});return chaosActors;})();try{return await chaosLoading;}catch(e){chaosLoading=null;throw e;}}
 const CIVILIAN_MOTION={"Npc/file_000000000c4c81fda7d862734d1541d2.gif":{"duration":5120,"bounds":[[71,533,250,912],[67,499,247,893],[72,481,249,881],[74,481,250,860],[71,468,248,850],[71,450,252,831],[68,423,249,819],[70,426,249,798],[71,409,250,788],[67,375,247,769],[72,357,249,757],[74,357,250,736],[71,344,248,726],[71,326,252,707],[68,299,249,695],[70,302,249,674],[71,285,250,664],[67,251,247,645],[72,233,249,633],[74,233,250,612],[71,220,248,602],[71,202,252,583],[68,175,249,571],[70,178,249,550],[71,161,250,540],[67,127,247,521],[72,109,249,509],[74,109,250,488],[71,96,248,478],[71,78,252,459],[68,51,249,447],[70,54,249,426],[60,37,261,432],[60,46,261,443],[60,63,260,463],[60,80,261,472],[60,108,262,494],[60,112,261,505],[60,135,260,525],[60,152,261,534],[60,161,261,556],[60,170,261,567],[60,187,260,587],[60,204,261,596],[60,232,262,618],[60,236,261,629],[60,259,260,649],[60,276,261,658],[60,285,261,680],[60,294,261,691],[60,311,260,711],[60,328,261,720],[60,356,262,742],[60,360,261,753],[60,383,260,773],[60,400,261,782],[60,409,261,804],[60,418,261,815],[60,435,260,835],[60,452,261,844],[60,480,262,866],[60,484,261,877],[60,507,260,897],[60,524,261,906]]},"Npc/file_00000000f9608212a185e7ce98e4f087.gif":{"duration":5120,"bounds":[[68,521,257,912],[68,501,257,893],[69,481,257,881],[68,474,257,860],[68,460,257,850],[68,440,257,831],[69,421,257,819],[68,407,258,798],[68,397,257,788],[68,377,257,769],[69,357,257,757],[68,350,257,736],[68,336,257,726],[68,316,257,707],[69,297,257,695],[68,283,258,674],[68,273,257,664],[68,253,257,645],[69,233,257,633],[68,226,257,612],[68,212,257,602],[68,192,257,583],[69,173,257,571],[68,159,258,550],[68,149,257,540],[68,129,257,521],[69,109,257,509],[68,102,257,488],[68,88,257,478],[68,68,257,459],[69,49,257,447],[68,35,258,426],[51,59,256,432],[52,65,257,443],[49,73,253,463],[51,87,254,472],[51,94,254,494],[51,112,256,505],[52,131,256,525],[52,141,256,534],[51,183,256,556],[52,189,257,567],[49,197,253,587],[51,211,254,596],[51,218,254,618],[51,236,256,629],[52,255,256,649],[52,265,256,658],[51,307,256,680],[52,313,257,691],[49,321,253,711],[51,335,254,720],[51,342,254,742],[51,360,256,753],[52,379,256,773],[52,389,256,782],[51,431,256,804],[52,437,257,815],[49,445,253,835],[51,459,254,844],[51,466,254,866],[51,484,256,877],[52,503,256,897],[52,513,256,906]]},"Npc/file_000000001d0481f5aa8f124182dde37b.gif":{"duration":5120,"bounds":[[61,25,291,412],[80,16,311,408],[101,37,330,412],[122,8,349,406],[140,12,369,412],[158,15,387,408],[177,43,408,412],[197,19,428,406],[216,25,446,412],[235,16,466,408],[256,37,485,412],[277,8,504,406],[295,12,524,412],[313,15,542,408],[332,43,563,412],[352,19,583,406],[371,25,601,412],[390,16,621,408],[410,37,639,412],[432,8,659,406],[450,12,679,412],[467,15,696,408],[487,43,718,412],[507,19,738,406],[526,25,756,412],[545,16,776,408],[565,37,794,412],[587,8,814,406],[605,12,834,412],[622,15,851,408],[642,43,873,412],[662,19,893,406],[669,25,899,412],[649,16,880,408],[630,37,859,412],[611,8,838,406],[591,12,820,412],[573,15,802,408],[552,43,783,412],[532,19,763,406],[514,25,744,412],[494,16,725,408],[475,37,704,412],[456,8,683,406],[436,12,665,412],[418,15,647,408],[397,43,628,412],[377,19,608,406],[359,25,589,412],[339,16,570,408],[321,37,550,412],[301,8,528,406],[281,12,510,412],[264,15,493,408],[242,43,473,412],[222,19,453,406],[204,25,434,412],[184,16,415,408],[166,37,395,412],[146,8,373,406],[126,12,355,412],[109,15,338,408],[87,43,318,412],[67,19,298,406]]},"Npc/file_00000000ab1c81f590bbf056d011526d.gif":{"duration":6400,"bounds":[[70,12,289,412],[89,21,307,408],[102,15,328,412],[127,31,345,406],[146,22,365,412],[165,18,386,408],[186,22,405,412],[203,37,423,406],[225,12,444,412],[244,21,462,408],[257,15,483,412],[282,31,500,406],[301,22,520,412],[320,18,541,408],[341,22,560,412],[358,37,578,406],[380,12,599,412],[399,21,617,408],[411,15,637,412],[437,31,655,406],[456,22,675,412],[474,18,695,408],[496,22,715,412],[513,37,733,406],[535,12,754,412],[554,21,772,408],[566,15,792,412],[592,31,810,406],[611,22,830,412],[629,18,850,408],[651,22,870,412],[668,37,888,406],[671,12,890,412],[653,21,871,408],[632,15,858,412],[615,31,833,406],[595,22,814,412],[574,18,795,408],[555,22,774,412],[537,37,757,406],[516,12,735,412],[498,21,716,408],[477,15,703,412],[460,31,678,406],[440,22,659,412],[419,18,640,408],[400,22,619,412],[382,37,602,406],[361,12,580,412],[343,21,561,408],[323,15,549,412],[305,31,523,406],[285,22,504,412],[265,18,486,408],[245,22,464,412],[227,37,447,406],[206,12,425,412],[188,21,406,408],[168,15,394,412],[150,31,368,406],[130,22,349,412],[110,18,331,408],[90,22,309,412],[72,37,292,406]]}};
@@ -3881,7 +3876,57 @@ function syncChaosActors(){const active=locationId==='hongdeon'&&chaosEnabled(),
 const chaosDrawNpcBefore=drawNpc;drawNpc=function(n){if(n&&chaosActors.includes(n)){normalizeChaosAppearance(n);place(n.actor,n.x,n.y);return;}if(n?.id==='seoyoon'&&chaosCompanionVisible&&locationId==='hongdeon'){n.height=HONGDEON.playerHeight*1.25;n.actor.height=n.height;const a=n.moving?n.walkAssets[n.direction]:n.idleAssets[n.direction];setAsset(n.actor,a||n.idleAssets.down);place(n.actor,n.x,n.y);return;}return chaosDrawNpcBefore(n);};
 const chaosShowBefore=showLocation;showLocation=function(id){chaosShowBefore(id);if(id==='hongdeon'&&chaosEnabled()){if(chaosImage){hongMapImage=chaosImage;mapImage.src=chaosImage.src;rebuildDepth();}void Promise.all([loadChaosImage(),loadChaosActors()]).then(([im])=>{if(locationId!=='hongdeon'||!chaosEnabled())return;hongMapImage=im;mapImage.src=im.src;rebuildDepth();syncChaosActors();}).catch(e=>notice(e.message));}syncChaosActors();};
 // Only the added obstructions change collision; buildings retain existing geometry.
-const CHAOS_BLOCKS=[]; // New ruined exterior artwork is pending; keep routes navigable.
+/* Yeonhui chaos decoration · separate transparent asset layer.
+   Keep the six original HD WebPs and the normal editable world unchanged. */
+const CHAOS_FURNITURE_ROOT='NewMaps/YeonhuiMaps/Furniture/';
+const CHAOS_FURNITURE=[{"id":"auto-rossa","file":"Auto_Rossa.png","x":440,"y":2025,"width":230,"foot":32,"visible":[132,13,653,369]},{"id":"auto-rovesciata","file":"Auto_Argento_Rovesciata.png","x":2625,"y":2018,"width":265,"foot":34,"visible":[28,67,863,301]},{"id":"suv-blu","file":"SUV_Blu.png","x":2715,"y":985,"width":205,"foot":34,"visible":[39,33,765,431]},{"id":"furgone","file":"Furgone_Bianco.png","x":1940,"y":1490,"width":225,"foot":33,"visible":[52,27,757,438]},{"id":"fire-1","file":"Incendio_01.gif","x":166,"y":1994,"width":88,"foot":19,"visible":[31,15,291,313]},{"id":"fire-2","file":"Incendio_02.gif","x":810,"y":2010,"width":70,"foot":18,"visible":[75,24,195,294]},{"id":"fire-3","file":"Incendio_01.gif","x":2858,"y":2008,"width":98,"foot":21,"visible":[31,15,291,313]},{"id":"fire-4","file":"Incendio_02.gif","x":2730,"y":1476,"width":60,"foot":17,"visible":[75,24,195,294]},{"id":"fire-5","file":"Incendio_01.gif","x":1060,"y":1008,"width":76,"foot":18,"visible":[31,15,291,313]},{"id":"bins-1","file":"Bidoni_Verdi.png","x":1170,"y":1468,"width":84,"foot":28,"visible":[62,132,323,241]},{"id":"bins-2","file":"Bidone_Metallo.png","x":2950,"y":970,"width":63,"foot":20,"visible":[69,170,273,197]},{"id":"bike-1","file":"Bicicletta_Blu.png","x":1680,"y":1466,"width":89,"foot":20,"visible":[31,136,332,208]},{"id":"bike-2","file":"Bicicletta_Rossa.png","x":500,"y":1872,"width":87,"foot":19,"visible":[69,108,332,213]},{"id":"rubbish-1","file":"Rifiuti.png","x":300,"y":1879,"width":60,"foot":16,"visible":[57,122,296,212]},{"id":"rubbish-2","file":"Rifiuti.png","x":2500,"y":1463,"width":52,"foot":15,"visible":[57,122,296,212]},{"id":"blood-1","file":"Sangue_01.png","x":1480,"y":1987,"width":68,"foot":0,"visible":[69,181,266,91]},{"id":"blood-2","file":"Sangue_02.png","x":1430,"y":1944,"width":55,"foot":0,"visible":[91,185,225,65]},{"id":"blood-3","file":"Sangue_01.png","x":2750,"y":1001,"width":55,"foot":0,"visible":[69,181,266,91]},{"id":"blood-4","file":"Sangue_02.png","x":2190,"y":1478,"width":55,"foot":0,"visible":[91,185,225,65]},{"id":"blood-5","file":"Sangue_02.png","x":1940,"y":1500,"width":46,"foot":0,"visible":[91,185,225,65]}];
+const CHAOS_BLOCKS=CHAOS_FURNITURE.filter(p=>p.foot).map(p=>rect(p.x-p.width*.45,p.y-p.foot,p.width*.9,p.foot+3));
+let chaosFurnitureNodes=[],chaosFurniturePromise=null,chaosFurnitureEpoch=0,chaosFurnitureMounted=false;
+function positionChaosFurniture(entry){
+ const {spec:p,im}=entry,[bx,by,bw,bh]=p.visible,k=p.width/bw;
+ Object.assign(im.style,{
+  position:'absolute',pointerEvents:'none',imageRendering:'auto',maxWidth:'none',maxHeight:'none',
+  left:(p.x-(bx+bw/2)*k)+'px',top:(p.y-(by+bh)*k)+'px',
+  width:(im.naturalWidth*k)+'px',height:(im.naturalHeight*k)+'px',
+  // Blood lies on the ground; solid objects sort using their physical foot.
+  zIndex:p.foot?String(Math.round(p.y*100+20)):'2'
+ });
+}
+async function loadChaosFurniture(){
+ if(chaosFurnitureNodes.length===CHAOS_FURNITURE.length)return chaosFurnitureNodes;
+ if(chaosFurniturePromise)return chaosFurniturePromise;
+ const epoch=chaosFurnitureEpoch,created=[];
+ const task=(async()=>{
+  try{
+   await Promise.all(CHAOS_FURNITURE.map(async spec=>{
+    const im=new Image();im.alt='';im.draggable=false;im.decoding='async';
+    im.dataset.chaosFurniture=spec.id;im.src=CHAOS_FURNITURE_ROOT+spec.file;
+    const entry={spec,im};created.push(entry);
+    await decodeSeoulReturnImage(im);if(epoch!==chaosFurnitureEpoch)throw Error('Yeonhui scenery load cancelled');
+    positionChaosFurniture(entry);
+   }));
+   if(epoch!==chaosFurnitureEpoch)throw Error('Yeonhui scenery load cancelled');
+   chaosFurnitureNodes=created;return created;
+  }catch(e){for(const {im} of created){im.remove();im.removeAttribute('src');}throw e;}
+ })();
+ chaosFurniturePromise=task;
+ try{return await task;}finally{if(chaosFurniturePromise===task)chaosFurniturePromise=null;}
+}
+function syncChaosFurniture(){
+ const active=locationId==='hongdeon'&&chaosEnabled();
+ if(!active){if(chaosFurnitureMounted){for(const {im} of chaosFurnitureNodes)im.remove();chaosFurnitureMounted=false;}return;}
+ if(!chaosFurnitureMounted&&chaosFurnitureNodes.length===CHAOS_FURNITURE.length){
+  const frag=document.createDocumentFragment();
+  for(const {im} of chaosFurnitureNodes)frag.append(im);
+  scene.append(frag);chaosFurnitureMounted=true;
+ }
+}
+function releaseChaosFurniture(){
+ chaosFurnitureEpoch++;chaosFurniturePromise=null;
+ for(const {im} of chaosFurnitureNodes){im.remove();im.removeAttribute('src');}
+ chaosFurnitureNodes=[];chaosFurnitureMounted=false;
+}
+window.BTSYeonhuiChaosFurniture={list:()=>CHAOS_FURNITURE.map(p=>({...p,visible:[...p.visible]})),stats:()=>({loaded:chaosFurnitureNodes.length,mounted:chaosFurnitureMounted,solid:CHAOS_BLOCKS.length,fires:CHAOS_FURNITURE.filter(p=>p.file.endsWith('.gif')).length})};
 const chaosStaticBefore=staticFree;staticFree=function(x,y,r=CONFIG.radius){return chaosStaticBefore(x,y,r)&&!(locationId==='hongdeon'&&chaosEnabled()&&CHAOS_BLOCKS.some(p=>hitsPolygon(x,y,r,p)));};
 const chaosCameraBefore=updateCamera;updateCamera=function(){chaosCameraBefore();if(locationId!=='hongdeon'||!chaosCamera)return;const p=chaosCamera,w=viewWidth/zoom,h=viewHeight/zoom;camera.x=clamp(p.x-w/2,0,Math.max(0,CONFIG.width-w));camera.y=clamp(p.y-h/2,0,Math.max(0,CONFIG.height-h));scene.style.transform='translate('+(-camera.x*zoom)+'px,'+(-camera.y*zoom)+'px) scale('+zoom+')';};
 async function panChaos(to,epoch){const from=chaosCamera||{x:player.x,y:player.y};const start=performance.now();return new Promise(resolve=>{function frame(now){if(epoch!==chaosEpoch||locationId!=='hongdeon'){resolve(false);return;}const u=smooth((now-start)/CHAOS.pan);chaosCamera={x:from.x+(to.x-from.x)*u,y:from.y+(to.y-from.y)*u};updateCamera();updateInteractionUI();if(u<1)requestAnimationFrame(frame);else resolve(true);}requestAnimationFrame(frame);});}
@@ -5054,7 +5099,7 @@ const MART_ENTRANCES={
 function isMartShop(id){return Object.hasOwn(MART_SHOPS,id);}
 function martShopForStreet(id){
  if(id==='yeonnam'||id==='gangnam')return 'mart-'+id;
- return id==='city'?'mart-station':equipState.stage==='new'?'mart-hongdeon-clean':'mart-shop';
+ return id==='city'?'mart-station':id==='hongdeon'?(chaosEnabled()?'mart-shop':'mart-hongdeon-clean'):(equipState.stage==='new'?'mart-hongdeon-clean':'mart-shop');
 }
 const shopImages=new Map();
 let warehouseBusy=false;
@@ -5274,9 +5319,7 @@ const uiBeforeWarehouseStory=updateInteractionUI;updateInteractionUI=function(){
 };
 const statusBeforeWarehouse=updateStatus;updateStatus=function(){if(isMartRoom(locationId)){$('status').textContent=tr(MART_ROOMS[locationId].name);return;}if(isMartShop(locationId)){$('status').textContent='MART';return;}if(isYeonnamArea(locationId)){setTextIfChanged('status',tr(locationId===YEONNAM.id?'Yeonnam-dong':'Yuna’s house'));return;}statusBeforeWarehouse();};
 
-const fireLayer=document.createElement('div');fireLayer.id='streetFires';fireLayer.style='position:absolute;inset:0;pointer-events:none';scene.append(fireLayer);
-for(const fire of [{x:450,y:1992,h:145},{x:2660,y:1994,h:97}]){const im=document.createElement('img');im.src='Equip/Icone/fuoco_strada_loop.gif';im.alt='';im.className='street-fire';const w=fire.h*.75;Object.assign(im.style,{left:(fire.x-w/2)+'px',top:(fire.y-fire.h*.89)+'px',width:w+'px',height:fire.h+'px',zIndex:String(Math.round(fire.y*100+35))});fireLayer.append(im);}
-function syncStreetFires(){fireLayer.hidden=locationId!=='hongdeon'||!chaosEnabled();}
+function syncStreetFires(){syncChaosFurniture();}
 const showBeforeStreetFire=showLocation;showLocation=function(id){showBeforeStreetFire(id);syncStreetFires();};
 const travelBeforeWarehouse=updateTravel;updateTravel=function(dt){travelBeforeWarehouse(dt);syncStreetFires();if(isWarehouseArea(locationId))for(const b of testShortcuts.children)b.hidden=true;if(isMartShop(locationId)||isMartRoom(locationId))testShortcuts.hidden=true;};
 [['Remove the boxes and enter?','상자를 치우고 들어갈까요?'],['Enter MART','마트 들어가기'],['Exit MART','마트 나가기'],['Examine boxes','상자 살펴보기'],['Return to MART','마트로 돌아가기'],['Talk','말하기']].forEach(p=>bilingual(...p));
@@ -13601,8 +13644,8 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
    The original dialogue state machine, translations and story callbacks remain in use. */
 (()=>{
  const bubble=$('speech'),node=$('speechText');
- const areas=new Set(['city','office','seoul-gimbap','seoul-pharmacy','seoul-real-estate','seoul-warehouse','mart-station','hongdeon','restaurant','quarters','mart-hongdeon-clean','mart-shop']);
- const active=()=>chalkAssetsOK&&areas.has(locationId)&&!!dialogue;
+ const areas=new Set(['city','office','seoul-gimbap','seoul-pharmacy','seoul-real-estate','seoul-warehouse','mart-station','hongdeon','restaurant','quarters','mart-hongdeon-clean','mart-shop','mart-a','mart-dungeon']);
+ const active=()=>areas.has(locationId)&&!!dialogue;
  const font='BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif';
  const canvas=document.createElement('canvas'),measure=canvas.getContext('2d');
  let timer=0,typing=false,rows=[],strings=[],next=null,stamp=null,shown=0,layoutWidth=0,metrics=null;
@@ -13856,6 +13899,7 @@ async function btsYeonhuiRelease(id){
  releaseSeoulDepth(depthNodes);depthNodes=[];
  mapImage.onload=null;mapImage.removeAttribute('src');
  if(id==='hongdeon'){
+   releaseChaosFurniture();
    clearYeonhuiTiles();
   for(const im of new Set([hongMapImage,chaosImage]))disposeSeoulImage(im);
   hongMapImage=null;hongMapPromise=null;chaosImage=null;chaosImagePromise=null;
@@ -13959,6 +14003,7 @@ updateTravel=function(dt){
  if(p){void useCucchiaioPortal(p);return;}
  const side=currentDirection();
  if(locationId==='hongdeon'&&side==='up'&&player.x>=2120&&player.x<=2195&&player.y>=1822&&player.y<=1840){
+  if(chaosEnabled()&&chaosProgress().stage!=='done'&&!martProgress().heardPassage){resetInput();refreshNightObjective();return;}
   const to=martShopForStreet('hongdeon');
   void btsYeonhuiTransition({from:'hongdeon',to,spawn:MART_SHOPS[to].spawn,direction:'up'});
  }else if(btsYeonhuiShops.includes(locationId)&&side==='down'&&player.x>=460*MART_SHOP_SCALE&&player.x<=558*MART_SHOP_SCALE&&player.y>=1480*MART_SHOP_SCALE){
@@ -14173,6 +14218,18 @@ updateTravel=function(dt){
  window.BTSYeonhuiNPCs={list:()=>live.map(n=>({id:n.id,x:n.x,y:n.y,direction:n.direction,walking:n.moving,route:n.route?copy(n.route):null})),loaded:()=>assets?.length||0};
 })();
 
+/* Guaranteed cleanup on every map transition, without touching the normal map. */
+(()=>{
+ const beforeShow=showLocation;
+ showLocation=function(id){
+  const from=locationId;
+  if(from==='hongdeon'&&id!=='hongdeon')releaseChaosFurniture();
+  const result=beforeShow(id);
+  syncChaosFurniture();return result;
+ };
+ const beforeBegin=beginIntro;
+ beginIntro=function(){releaseChaosFurniture();return beforeBegin();};
+})();
 </script>
 </body>
 </html>
