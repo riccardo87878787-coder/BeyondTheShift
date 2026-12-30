@@ -2798,7 +2798,8 @@ function drawBattlePose(f,pose,restart=false){
  const width=idle.bounds.w*idleScale;
  f.node.style.width=width+'px';f.node.style.height=f.height+'px';
  const img=document.createElement('img');img.alt='';img.draggable=false;
- if(a!==idle||!actionReference)paintPartySilhouette(img,f.kind);
+ // The new Rico battle sprites already contain their final colours.
+ if(!(f.kind==='riccardo'&&a.src?.startsWith('Battle/Rico/'))&&(a!==idle||!actionReference))paintPartySilhouette(img,f.kind);
  Object.assign(img.style,{width:a.width*scale+'px',height:a.height*scale+'px',left:(width/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px'});
  const url=restart?URL.createObjectURL(a.blob):a.url;
  // Il vecchio fotogramma resta visibile finché il successivo è caricato.
