@@ -2792,7 +2792,11 @@ function drawBattlePose(f,pose,restart=false){
  const token=++f.play,epoch=firstBattleEpoch;
  const idleScale=f.height/idle.bounds.h;
  const actionReference=HERO_ACTION_REFERENCE_HEIGHT[f.kind];
- const scale=a===idle||(f.kind==='riccardo'&&a.src?.startsWith('Battle/Rico/'))?idleScale:actionReference?f.height/actionReference:
+ // Rico's basic attack starts at 566px of visible body height vs 622px in guard.
+ // Keep one constant scale through the animation, with the existing ground anchor.
+ const ricoBasicAttack=f.kind==='riccardo'&&a.src==='Battle/Rico/Rico_attacco_base_caricato.gif';
+ const scale=ricoBasicAttack?idleScale*(622/566):
+  a===idle||(f.kind==='riccardo'&&a.src?.startsWith('Battle/Rico/'))?idleScale:actionReference?f.height/actionReference:
   f.kind==='enemy'&&pose==='attack'?f.height/a.bounds.h:idleScale;
  const ground=a.ground??(a.bounds.y+a.bounds.h),anchor=a.foot??(a.bounds.x+a.bounds.w/2);
  const width=idle.bounds.w*idleScale;
