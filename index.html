@@ -664,6 +664,95 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #btsDevStatus{margin:0;padding:6px 12px;color:#f0cf81;font-size:12px}
 #btsDevStatus:empty{display:none}
 </style>
+<style id="btsMenuAssets20261231">
+/* New original menu artwork. Text is dynamic in both languages. */
+#rpgMenu #inventoryPage,#rpgMenu #languagePage,#equipPage,#btsSaveOverlay{color:#f3ede0;font-family:BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;font-weight:400;text-shadow:none}
+#rpgMenu #inventoryPage{position:absolute;inset:0;z-index:5;display:block;padding:0;border:0;background:#171615 url('NewMen%C3%B9/file_000000009fd892098f097a342aabe907.png') center/100% 100% no-repeat;overflow:hidden;font-size:4.5cqw}
+#rpgMenu #inventoryPage button,#rpgMenu #languagePage button{font:inherit;color:#f3ede0;text-shadow:none;background:transparent;border:0;border-radius:0;box-shadow:none;min-height:0;min-width:0;padding:0}
+#rpgMenu #inventoryTitle{position:absolute;left:7%;right:7%;top:2.1%;height:5.8%;display:grid;place-items:center;margin:0;font:inherit;font-size:6.5cqw}
+#rpgMenu #inventoryTabs{position:absolute;left:7%;right:7%;top:8%;height:5.8%;display:flex;gap:4%;align-items:stretch}
+#rpgMenu #inventoryTabs button{flex:1;font-size:4.4cqw;border-bottom:1px solid transparent}
+#rpgMenu #inventoryTabs button[aria-pressed=true]{border-bottom:2px solid #bba16e}
+#rpgMenu #inventoryBody{position:absolute;top:15.4%;bottom:26.2%;left:7%;right:7%;display:block;overflow:hidden}
+#rpgMenu #itemList{height:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bba16e transparent}
+#rpgMenu #itemList button{display:flex;align-items:center;gap:3%;width:100%;min-height:max(43px,12cqw);padding:1.5cqw 1.5cqw;margin:0;text-align:left;touch-action:pan-y;border-bottom:1px solid #bba16e33}
+#rpgMenu #itemList button[aria-pressed=true]{background:#bba16e19;box-shadow:inset 2px 0 #bba16e}
+#rpgMenu #itemList .inventoryIcon{width:8.5cqw;height:8.5cqw;object-fit:contain;flex:none}
+#rpgMenu .inventoryItemName{flex:1;min-width:0;overflow-wrap:anywhere}
+#rpgMenu .inventoryQuantity{flex:none}
+#rpgMenu #itemDetail{position:absolute;top:75.1%;bottom:14.8%;left:7%;right:7%;padding:1.1cqw 0;border:0;overflow:auto;font-size:3.9cqw;line-height:1.18;touch-action:pan-y}
+#rpgMenu #itemDetail strong{display:block;font:inherit;font-size:4.7cqw;margin-bottom:1cqw}
+#rpgMenu #inventoryActions{position:absolute;top:86.3%;bottom:2%;left:7%;right:7%;display:flex;align-items:center;justify-content:space-between}
+#rpgMenu #inventoryActions button{min-height:42px;padding:0 2cqw}
+#rpgMenu #inventoryActions button:disabled{opacity:.45}
+#rpgMenu #itemTargets{position:absolute;inset:0;z-index:2;background:#151515;display:flex;flex-direction:column;gap:2%;overflow:auto;touch-action:pan-y;padding:2%}
+#rpgMenu #itemTargets:empty{display:none}
+#rpgMenu #itemTargets h3{font:inherit;margin:1% 0;text-align:center}
+#rpgMenu #itemTargets button{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;padding:1cqw;border-bottom:1px solid #bba16e55;flex:none}
+#rpgMenu #itemTargets button span:nth-child(2){font-size:3.6cqw}
+#rpgMenu #inventoryPage button:focus-visible,#rpgMenu #languagePage button:focus-visible{outline:1px solid #f3ede0}
+#equipPage{background:#171615;overflow:hidden}
+#equipCanvas{width:100%;height:100%;aspect-ratio:auto;margin:0;background:#171615 url('NewMen%C3%B9/file_00000000d8649211aa29a74a61acc049.png') center/100% 100% no-repeat;container-type:size;color:#f3ede0;font:400 4cqw/1.14 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#equipCanvas button,#equipCanvas h1,#equipCanvas h2,#equipName,#equipLevel,#equipHint,#equipDescription,#equipComparison,#equipItemName{font-family:inherit;color:#f3ede0;font-weight:400;text-shadow:none}
+#equipCanvas h1{left:5%;top:2%;width:90%;font-size:6.2cqw}
+#equipCanvas #equipPortrait{left:7.35%;top:9.5%;width:24.75%;height:14.25%;border-radius:0;background-size:240% auto;background-position:2.5% 6%;background-repeat:no-repeat;filter:none}
+#equipCanvas #equipName{left:43%;top:12%;width:44%;font-size:6cqw;text-align:center}
+#equipCanvas #equipLevel{left:43%;top:17.2%;width:44%;font-size:4.5cqw;text-align:center}
+#equipCanvas #equipPrev,#equipCanvas #equipNext{top:12.2%;width:8%;height:8%;font-size:4.4cqw}
+#equipCanvas #equipPrev{left:34%}#equipCanvas #equipNext{right:3%}
+#equipCanvas h2{top:27%;font-size:4.1cqw}
+#equipCanvas #equipLeftTitle{left:3%;width:43%}#equipCanvas #equipRightTitle{left:49%;width:47%}
+#equipCanvas #equipSlots{left:3.4%;top:30.5%;width:43.1%;height:40.1%;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:0}
+#equipCanvas .equip-slot{min-height:0;position:relative;padding:0 3.6%;gap:0;border-radius:0}
+#equipCanvas .equip-slot img{width:20.5%;height:auto;aspect-ratio:1;object-fit:contain;flex:none}
+#equipCanvas .equip-slot span{padding-left:6%;gap:1cqw;overflow-wrap:anywhere}
+#equipCanvas .equip-slot strong{font:400 4.1cqw/1.1 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#equipCanvas .equip-slot small{font:400 3.25cqw/1.1 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#equipCanvas .equip-slot[aria-pressed=true],#equipCanvas .equip-item[aria-pressed=true]{background:#bba16e19;outline:1px solid #bba16e;outline-offset:-2px}
+#equipCanvas #equipAvailable{left:49%;top:30.5%;width:47.5%;height:40%;font-size:3.8cqw;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+#equipCanvas .equip-item{gap:3%;padding:5% 2%;min-height:42px;border-radius:0;touch-action:pan-y}
+#equipCanvas .equip-item img{width:19%}
+#equipCanvas .equip-item span{font-size:3.7cqw;font-weight:400;overflow-wrap:anywhere;min-width:0}
+#equipCanvas .equip-item small{font-size:3cqw;flex:none}
+#equipCanvas #equipDetailIcon{left:6.8%;top:74.4%;width:16.1%;height:9.3%;object-fit:contain}
+#equipCanvas #equipDetail{left:27%;top:72.7%;width:69%;height:13%;overflow:auto;touch-action:pan-y}
+#equipCanvas #equipItemName{font-size:4.4cqw}
+#equipCanvas #equipDescription{font-size:3.35cqw;font-style:normal;margin:1cqw 0;line-height:1.1}
+#equipCanvas #equipComparison{font-size:3.3cqw;display:flex;flex-wrap:wrap;gap:1cqw 3cqw}
+#equipCanvas .better{color:#95c498}#equipCanvas .worse{color:#e38b80}
+#equipCanvas #equipHint{left:5%;top:87.7%;width:90%;background:transparent;font-size:3.15cqw;line-height:1.1}
+#equipCanvas #equipBack,#equipCanvas #equipConfirm{top:91.2%;height:6.5%;width:42%;font-size:5cqw;color:#f3ede0!important;font-weight:400}
+#equipCanvas #equipBack{left:5%}#equipCanvas #equipConfirm{right:5%}
+#rpgMenu #languagePage{position:absolute;inset:0;z-index:8;border:0;padding:0;background:#0009;display:grid;place-items:center}
+#rpgMenu #languagePage::before{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:3/2;background:url('NewMen%C3%B9/file_000000002e249211a9024df73d0f6af1.png') center/100% 100% no-repeat;pointer-events:none}
+#rpgMenu #languageTitle,#rpgMenu #languageChoices,#rpgMenu #languageBack{position:absolute;left:4%;right:4%;width:92%;margin:0;padding:0;background:none;border:0;border-radius:0}
+#rpgMenu #languageTitle{top:calc(50% - 22.2cqw);height:8.8cqw;display:grid;place-items:center;font:400 6cqw BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#rpgMenu #languageChoices{top:calc(50% - 13.3cqw);height:27.3cqw;display:grid;grid-template-rows:1fr 1fr;gap:2.1cqw;left:4.1%;right:4.1%;width:91.8%;font-size:5.5cqw}
+#rpgMenu #languageChoices button[aria-pressed=true]{background:#bba16e25;outline:1px solid #bba16e}
+#rpgMenu #languageBack{top:calc(50% + 16.8cqw);height:9.8cqw;font-size:4.8cqw}
+#btsSaveOverlay{position:absolute;inset:0;z-index:950;background:#0009;display:grid;place-items:center;container-type:size}
+#btsSavePanel{position:relative;width:100%;aspect-ratio:4/3;max-height:90%;background:#151515 url('NewMen%C3%B9/file_0000000099f492098c639e6e1b99fb1f.png') center/100% 100% no-repeat;container-type:size}
+#btsSavePanel button{color:#f3ede0;font-family:inherit;font-weight:400;text-shadow:none;background:transparent;border:0;border-radius:0;min-height:0;min-width:0;padding:0}
+#btsSaveHeading{position:absolute;left:5%;right:5%;top:3%;height:13.8%;display:grid;place-items:center;font-size:6cqw;margin:0;font-weight:400}
+#btsSaveRows{position:absolute;left:4.2%;right:4.2%;top:22.2%;bottom:20.6%;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:4.5%}
+#btsSavePanel .btsSaveRow{display:grid;grid-template-columns:15.5% 1fr;align-items:center;gap:4%;padding:1.8% 2.1%;text-align:left;min-height:0;font-size:4.3cqw}
+#btsSavePanel .btsSaveRow:focus-visible{outline:1px solid #f3ede0}
+#btsSavePanel .btsSaveRow:disabled{opacity:.7}
+.btsSaveThumb{width:100%;height:100%;min-height:0;background-repeat:no-repeat;background-color:transparent;overflow:hidden}
+.btsSaveInfo{display:flex;flex-direction:column;min-width:0;gap:.8cqw;line-height:1.08}
+.btsSaveInfo .btsSaveMeta{display:flex;justify-content:space-between;gap:1cqw;font-size:3.25cqw;white-space:nowrap}
+.btsSaveInfo .btsSavePlace{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#btsSaveFooter{position:absolute;left:4%;right:4%;top:85%;bottom:2%;display:flex;align-items:center;justify-content:center}
+#btsSaveBack{font-size:4.7cqw;width:45%;height:100%}
+#btsSaveStatus{font-size:3.4cqw;position:absolute;right:2%;max-width:31%;text-align:center}
+#btsSaveConfirm{position:absolute;inset:15% 5%;z-index:3;background:#141414;border:1px solid #bba16e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqw;font-size:4.8cqw;text-align:center;padding:4cqw}
+#btsSaveConfirm nav{display:flex;width:100%;justify-content:space-evenly}
+#btsSaveConfirm button{padding:2cqw 5cqw;border-bottom:1px solid #bba16e;font-size:4.5cqw}
+#btsSaveOverlay.btsSaveTitleOverlay{z-index:2147483640}
+#btsSaveOverlay.btsSaveTitleOverlay #btsSavePanel{width:min(100%,56.25dvh)}
+@media(orientation:portrait){#btsSaveOverlay.btsSaveTitleOverlay #btsSavePanel{width:100%}}
+
+</style>
 </head>
 <body>
 
@@ -718,7 +807,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="reaction" hidden><img id="reactionImage" src="icons/Balloon_interrogativo-1.png" alt="?"></div>
   <div id="joystick" hidden><div id="stick"></div></div>
   <button id="menuOpen" hidden>메뉴</button>
-  <section id="rpgMenu" hidden aria-label="Game menu"><div id="partySlots"></div><nav id="menuNav"></nav><div id="wallet"></div><button id="menuClose"></button><div id="languagePage" hidden><h2 id="languageTitle"></h2><div id="languageChoices"><button data-language="ko">한국어</button><button data-language="en">English</button></div><button id="languageBack"></button></div></section><div id="fade"></div>
+  <section id="rpgMenu" hidden aria-label="Game menu"><div id="partySlots"></div><nav id="menuNav"></nav><div id="wallet"></div><button id="menuClose"></button><div id="languagePage" hidden><h2 id="languageTitle"></h2><div id="languageChoices"><button data-language="en">English</button><button data-language="ko">한국어</button></div><button id="languageBack"></button></div></section><div id="fade"></div>
 <section id="destinations" hidden role="dialog" aria-modal="true" aria-label="Bus destinations"><div id="destinationPanel"><img id="destinationSkin" src="Menu/file_0000000058f08209bf1a209d9e6b9d3c.png" alt="" onerror="this.hidden=true"><h2 id="destinationTitle">DESTINATIONS</h2><div id="destinationList"></div><button id="destinationBack">BACK</button></div></section>
   <div id="loading"><strong id="loadingTitle">Loading…</strong><p id="loadingText"></p><button id="retryLoad" hidden>Retry</button></div>
 </main>
@@ -2274,20 +2363,26 @@ const interactBeforeTranslation=interact;interact=function(t){
 let inventory={},selectedItem=null;
 const ITEM_CATALOG={}; // id: {name,description,icon,hp,ep}; nessun oggetto iniziale.
 const inventoryPage=document.createElement('section');inventoryPage.id='inventoryPage';inventoryPage.hidden=true;
-inventoryPage.innerHTML='<h2>INVENTORY</h2><div id="inventoryBody"><div id="itemList"></div><div id="itemDetail"></div></div><div id="itemTargets"></div><button id="useItem" hidden>Use</button><button id="inventoryBack">Back</button>';
+inventoryPage.innerHTML='<h2 id="inventoryTitle">ITEMS</h2><div id="inventoryTabs"><button type="button" data-item-group="items" aria-pressed="true">Items</button><button type="button" data-item-group="key" aria-pressed="false">Key Items</button></div><div id="inventoryBody"><div id="itemList"></div><div id="itemTargets"></div></div><div id="itemDetail"></div><div id="inventoryActions"><button id="inventoryBack">BACK</button><button id="useItem" hidden>USE</button></div>';
 $('rpgMenu').appendChild(inventoryPage);
+let btsInventoryGroup='items';
+function btsIsKeyItem(id,item){return !!item.keyItem||(!item.hp&&!item.ep&&!item.revive&&id!=='rest_kit');}
+for(const button of inventoryPage.querySelectorAll('[data-item-group]'))button.onclick=()=>{btsInventoryGroup=button.dataset.itemGroup;selectedItem=null;$('itemList').scrollTop=0;renderInventory();};
 function renderInventory(){
- $('itemList').replaceChildren();$('itemTargets').replaceChildren();const ids=Object.keys(inventory).filter(id=>inventory[id]>0&&ITEM_CATALOG[id]);
+ const list=$('itemList'),detail=$('itemDetail'),scroll=list.scrollTop;list.replaceChildren();$('itemTargets').replaceChildren();
+ for(const button of inventoryPage.querySelectorAll('[data-item-group]'))button.setAttribute('aria-pressed',String(button.dataset.itemGroup===btsInventoryGroup));
+ const ids=Object.keys(inventory).filter(id=>inventory[id]>0&&ITEM_CATALOG[id]&&(btsIsKeyItem(id,ITEM_CATALOG[id])===(btsInventoryGroup==='key')));
  if(!ids.includes(selectedItem))selectedItem=ids[0]||null;
- if(!ids.length){$('itemList').textContent='No items';$('itemDetail').textContent='Your inventory is empty.';$('useItem').hidden=true;return;}
- for(const id of ids){const item=ITEM_CATALOG[id],b=document.createElement('button');if(item.icon){const icon=document.createElement('img');icon.src=item.icon;icon.alt='';icon.width=24;icon.height=24;b.appendChild(icon);}b.appendChild(document.createTextNode(item.name+' ×'+inventory[id]));b.setAttribute('aria-pressed',String(selectedItem===id));b.onclick=()=>{selectedItem=id;renderInventory();};$('itemList').appendChild(b);}
- const item=ITEM_CATALOG[selectedItem];$('itemDetail').textContent=item.description||'';$('useItem').hidden=!(item.hp>0||item.ep>0);
+ if(!ids.length){list.textContent='No items';detail.textContent='';$('useItem').hidden=true;return;}
+ for(const id of ids){const item=ITEM_CATALOG[id],button=document.createElement('button');button.type='button';const icon=document.createElement(item.icon?'img':'span');icon.className='inventoryIcon';if(item.icon){icon.src=item.icon;icon.alt='';}const name=document.createElement('span');name.className='inventoryItemName';name.textContent=item.name;const qty=document.createElement('span');qty.className='inventoryQuantity';qty.textContent='x'+inventory[id];button.append(icon,name,qty);button.setAttribute('aria-pressed',String(selectedItem===id));button.onclick=()=>{selectedItem=id;renderInventory();};list.append(button);}
+ list.scrollTop=scroll;const item=ITEM_CATALOG[selectedItem],title=document.createElement('strong'),desc=document.createElement('span');title.textContent=item.name;desc.textContent=item.description||'';detail.replaceChildren(title,desc);$('useItem').hidden=!(item.hp>0||item.ep>0);
 }
-function openInventory(){$('languagePage').hidden=true;$('inventoryPage').hidden=false;renderInventory();}
-$('inventoryBack').onclick=()=>{$('inventoryPage').hidden=true;};
+function openInventory(){$('languagePage').hidden=true;btsInventoryGroup='items';$('inventoryPage').hidden=false;renderInventory();}
+$('inventoryBack').onclick=()=>{$('itemTargets').replaceChildren();$('inventoryPage').hidden=true;};
 $('useItem').onclick=()=>{
- $('itemTargets').replaceChildren();
- for(const id of partySlots.filter(Boolean)){const m=partyMembers[id],b=document.createElement('button');b.textContent=m.name[language]+' · HP '+m.hp+'/'+m.maxHp+' · EP '+m.ep+'/'+m.maxEp;b.onclick=()=>useInventoryItem(selectedItem,id);$('itemTargets').appendChild(b);}
+ const targets=$('itemTargets');if(targets.childElementCount){targets.replaceChildren();return;}const header=document.createElement('h3');header.textContent='Choose a character';targets.append(header);
+ for(const id of partySlots.filter(Boolean)){const m=partyMembers[id],button=document.createElement('button'),name=document.createElement('span'),stats=document.createElement('span');name.textContent=m.name[language];stats.textContent='HP '+m.hp+'/'+m.maxHp+' · EP '+m.ep+'/'+m.maxEp;button.append(name,stats);button.onclick=()=>useInventoryItem(selectedItem,id);targets.append(button);}
+ const cancel=document.createElement('button');cancel.textContent='CANCEL';cancel.onclick=()=>targets.replaceChildren();targets.append(cancel);
 };
 function useInventoryItem(itemId,memberId){
  const item=ITEM_CATALOG[itemId],member=partyMembers[memberId];if(!item||!member||!(inventory[itemId]>0))return false;
@@ -2673,13 +2768,13 @@ allTargets=function(){if(locationId==='restaurant')return npcs.filter(n=>n.id===
 const nearBeforeSeoyoonTalk=nearTarget;
 nearTarget=function(t){if(locationId==='restaurant'&&t.owner?.id==='seoyoon')return Math.hypot(player.x-t.owner.x,player.y-t.owner.y)<=110;return nearBeforeSeoyoonTalk(t);};
 /* EQUIP · Cucchiaio first shift */
-const EQUIP_SLOTS=['weapon','head','body','legs','shoes'];
-const EQUIP_LABELS={weapon:'Weapon',head:'Head',body:'Body',legs:'Legs',shoes:'Shoes'};
+const EQUIP_SLOTS=['weapon','head','body','legs'];
+const EQUIP_LABELS={weapon:'Weapon',head:'Head',body:'Body',legs:'Legs'};
 const EQUIP_ITEMS={
  chipped_pan:{slot:'weapon',name:'Chipped Frying Pan',icon:'padella_sbeccata',description:'A chipped frying pan. Still good for cooking. Probably.',attack:3},
  secondhand_bandana:{slot:'head',name:'Secondhand Bandana',icon:'bandana_bordeaux',description:'A faded burgundy bandana. Keeps your hair out of dinner.',defense:1},
  secondhand_shirt:{slot:'body',name:'Secondhand T-Shirt',icon:'maglietta_bianca',description:'A white work shirt. Its previous owner left a few memories.',defense:2},
- secondhand_trousers:{slot:'legs',name:'Secondhand Trousers',icon:'pantaloni_neri',description:'Black work trousers. Comfortable enough for a very long shift.',defense:1},
+ secondhand_trousers:{slot:'legs',name:'Secondhand Trousers',icon:'pantaloni_neri',description:'Black work trousers. Comfortable enough for a very long shift.',defense:2},
  secondhand_shoes:{slot:'shoes',name:'Secondhand Shoes',icon:'scarpe_blu_scuro',description:'Navy kitchen clogs. Reliable grip, questionable fashion.',defense:1}
 };
 function freshEquipState(){return {stage:'new',owned:{},members:{riccardo:{}}};}
@@ -2698,8 +2793,8 @@ function renderEquip(){
  const m=partyMembers[equipMember],slots=equipmentFor(equipMember);
  $('equipName').textContent=m.name[language]||m.name.en;$('equipLevel').textContent='Lv '+m.level;
  $('equipPortrait').dataset.member=equipMember;
- $('equipPortrait').style.backgroundImage='url("'+m.card+'")';
- paintPartySilhouette($('equipPortrait'),equipMember);
+ $('equipPortrait').style.backgroundImage='url("'+(BTS_NEW_MENU_CARDS[equipMember]||m.card)+'")';
+ $('equipPortrait').style.filter='none';
  for(const id of ['equipPrev','equipNext']){$(id).hidden=characters.length<2||equipTutorial;}
  $('equipSlots').replaceChildren();
  for(const slot of EQUIP_SLOTS){const b=document.createElement('button');b.className='equip-slot';b.setAttribute('aria-pressed',String(slot===equipSlot));const item=EQUIP_ITEMS[slots[slot]],img=document.createElement('img');img.src=equipIconSource(item,slot);img.alt='';b.appendChild(img);const words=document.createElement('span'),label=document.createElement('strong'),value=document.createElement('small');label.textContent=EQUIP_LABELS[slot];value.textContent=item?item.name:'Empty';words.append(label,value);b.appendChild(words);b.onclick=()=>{equipSlot=slot;equipSelected=null;renderEquip();};$('equipSlots').appendChild(b);}
@@ -2716,7 +2811,7 @@ function renderEquip(){
  $('equipConfirm').textContent=slots[equipSlot]===equipSelected&&item?'EQUIPPED':'EQUIP';
  $('equipBack').disabled=equipTutorial;
  const remaining=EQUIP_SLOTS.slice(1).filter(slot=>!equipmentFor('riccardo')[slot]);
- $('equipHint').textContent=equipTutorial?'Work clothes: '+(4-remaining.length)+'/4 · Select '+EQUIP_LABELS[remaining[0]||'head']+' and press EQUIP.':'';
+ $('equipHint').textContent=equipTutorial?'Work clothes: '+(3-remaining.length)+'/3 · Select '+EQUIP_LABELS[remaining[0]||'head']+' and press EQUIP.':'';
 }
 function openEquip(tutorial=false){resetInput();clearMarkers();equipTutorial=tutorial;menuOpen=true;$('rpgMenu').hidden=true;equipPage.hidden=false;equipMember='riccardo';equipSlot=tutorial?(EQUIP_SLOTS.slice(1).find(s=>!equipmentFor('riccardo')[s])||'head'):'weapon';equipSelected=null;renderEquip();}
 function closeEquip(){if(equipTutorial)return;equipPage.hidden=true;resetInput();menuOpen=true;$('rpgMenu').hidden=false;renderMenu();}
@@ -2737,7 +2832,7 @@ const SEOYOON_SCENES={
  ['Nari',"Then you’ll be fine. They’re expecting you to start today. We still have some time before the dinner service, so I can show you around."],
  ['Rico','Straight into it, then. All right.'],
  ['Nari','Here are your work clothes.'],
- ['narration','Nari hands you a bandana, a white T-shirt, black trousers and a pair of kitchen clogs. There’s a chipped frying pan, too.'],
+ ['narration','Nari hands you a bandana, a white T-shirt, black trousers. There’s a chipped frying pan, too.'],
  ['Rico','Thanks. Where can I get changed?'],
  ['Nari','Just open the menu, go to Equip, and select your work clothes.'],
  ['Rico','…Equip?'],
@@ -3567,8 +3662,8 @@ Object.assign(EQUIP_ITEMS,{
  waitress_trousers:{slot:'legs',name:'Waitress Trousers',icon:'file_00000000ba108209be1dee9a4f62b297',owner:'seoyoon',description:'Plain black work trousers. No stat bonuses.'},
  simple_shoes:{slot:'shoes',name:'Simple Shoes',icon:'file_000000000cbc82099343a2690d13ee46',owner:'seoyoon',description:'Practical black shoes. No stat bonuses.'}
 });
-const RICCARDO_STARTER_ITEMS=['chipped_pan','secondhand_bandana','secondhand_shirt','secondhand_trousers','secondhand_shoes'];
-const SEOYOON_STARTER_EQUIP={weapon:'serving_tray',head:'burgundy_hair_clip',body:'waitress_shirt',legs:'waitress_trousers',shoes:'simple_shoes'};
+const RICCARDO_STARTER_ITEMS=['chipped_pan','secondhand_bandana','secondhand_shirt','secondhand_trousers'];
+const SEOYOON_STARTER_EQUIP={weapon:'serving_tray',head:'burgundy_hair_clip',body:'waitress_shirt',legs:'waitress_trousers'};
 for(const id of RICCARDO_STARTER_ITEMS)EQUIP_ITEMS[id].owner='riccardo';
 function equipSeoyoonStarter(){const slots=equipmentFor('seoyoon');for(const [slot,id] of Object.entries(SEOYOON_STARTER_EQUIP)){equipState.owned[id]=Math.max(1,equipState.owned[id]||0);if(!slots[slot])slots[slot]=id;}}
 const availableBeforeOwners=availableEquip;availableEquip=function(id,member){if(EQUIP_ITEMS[id]?.owner&&EQUIP_ITEMS[id].owner!==member)return 0;return availableBeforeOwners(id,member);};
@@ -3591,9 +3686,9 @@ let progressionView='status',progressionMember='riccardo';
 function renderProgressionPage(){const ids=partySlots.filter(id=>id&&partyMembers[id]?.joined!==false);if(!ids.includes(progressionMember))progressionMember=ids[0]||'riccardo';$('progressionTitle').textContent=progressionView==='skills'?'SKILLS':'STATUS';$('progressionMembers').replaceChildren();for(const id of ids){const b=document.createElement('button');b.textContent=partyMembers[id].name.en;b.setAttribute('aria-pressed',String(id===progressionMember));b.onclick=()=>{progressionMember=id;renderProgressionPage();};$('progressionMembers').appendChild(b);}const body=$('progressionBody');body.replaceChildren();const m=partyMembers[progressionMember];if(progressionView==='skills'){const skills=learnedTechniques(progressionMember);if(!skills.length){const p=document.createElement('p');p.textContent='No techniques learned yet.';body.appendChild(p);}for(const t of skills){const row=document.createElement('article');row.className='technique-card';const title=document.createElement('strong');title.textContent=techniqueName(t)+' · '+t.ep+' EP';const description=document.createElement('p');description.textContent=t.description;row.append(title,description);body.appendChild(row);}return;}const personal=personalStats(progressionMember),stats=totalStats(progressionMember),next=m.level<50?EXP_LEVELS[m.level]-m.exp:0;const level=document.createElement('p');level.textContent='Lv '+m.level+' / 50 · EXP '+m.exp.toLocaleString('en-US')+(m.level<50?' · Next '+next.toLocaleString('en-US'):' · MAX');body.appendChild(level);for(const [stat,label,value] of [['maxHp','HP',m.hp+'/'+m.maxHp],['maxEp','EP',m.ep+'/'+m.maxEp],['attack','ATK'],['defense','DEF'],['speed','SPD'],['technique','TEC'],['resistance','RES'],['accuracy','ACC',stats.accuracy+'%']]){const row=document.createElement('div');row.className='progression-stat';const name=document.createElement('strong');name.textContent=label;const v=document.createElement('span');v.textContent=value||String(stats[stat]);const detail=document.createElement('small');detail.textContent='Base '+personal[stat]+(stat==='accuracy'?'%':'')+' + Equip '+(stats[stat]-personal[stat])+(stat==='accuracy'?'%':'');row.append(name,v,detail);body.appendChild(row);}const p=document.createElement('p');p.className='affinity-note';p.textContent='Fire · Ice · Lightning: normal resistance';body.appendChild(p);}
 function openProgressionPage(view){if(autoMenu)return;progressionView=view;resetInput();$('languagePage').hidden=true;$('inventoryPage').hidden=true;progressionPage.hidden=false;renderProgressionPage();$('progressionBack').focus();}
 $('progressionBack').onclick=()=>{progressionPage.hidden=true;$('menuNav').querySelector('[data-menu-index="'+(progressionView==='skills'?1:3)+'"]')?.focus();};
-const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=!(nearMartSavePoint()||atSewerSavePoint());save.onclick=()=>{if(autoMenu||save.disabled||!(nearMartSavePoint()||atSewerSavePoint()))return;save.textContent=tr(saveRpgGame()?'Saved':'Save failed');};}if(!progressionPage.hidden)renderProgressionPage();};
+const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=!(nearMartSavePoint()||atSewerSavePoint());save.onclick=()=>{if(autoMenu||save.disabled||!(nearMartSavePoint()||atSewerSavePoint()))return;openBtsSavePanel('save');};}if(!progressionPage.hidden)renderProgressionPage();};
 const closeBeforeProgression=closeMenu;closeMenu=function(){if(!autoMenu)progressionPage.hidden=true;closeBeforeProgression();};
-function saveRpgGame(){if(stationQuickTest||!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,yeonhuiLayout:3,seoulLayout:3,cucchiaioLayout:3,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);localStorage.setItem(test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY,JSON.stringify(data));if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
+function saveRpgGame(slot=null){if(stationQuickTest||!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,yeonhuiLayout:3,seoulLayout:3,cucchiaioLayout:3,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);data.savedAt=Date.now();data.playSeconds=Math.floor(btsPlaySeconds);if(!btsWriteSaveData(data,slot,test))return false;if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
 function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));if(data?.location==="city"&&data.seoulLayout!==3){data.player={...data.player,...{x:650,y:400}};data.seoulLayout=3;}return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
 const beginBeforeProgression=beginIntro;beginIntro=function(){progressionPage.hidden=true;for(const id of ['seon_jong','michael']){partyMembers[id].joined=false;const slot=partySlots.indexOf(id);if(slot>=0)partySlots[slot]=null;}beginBeforeProgression();resetProgression();equipSeoyoonStarter();renderMenu();};
 resetProgression();equipSeoyoonStarter();
@@ -3804,7 +3899,7 @@ translateLines(ENGLISH_SCENE,[
 ]);
 bilingual('At the save point, open the menu and select MAP.','세이브 포인트에서 메뉴를 열고 지도를 선택하세요.');
 translateLines(SEOYOON_SCENES.before,[
- '안녕하세요! Rico 씨죠? 고용센터에서 연락받았어요.','네, 맞아요. 일자리 때문에 왔어요.','저는 Nari이에요. 여기서 홀 서빙을 해요. 주방 일은 해 보셨어요?','네. 주방은 제가 뭘 해야 하는지 아는 몇 안 되는 곳이죠.','그럼 괜찮겠네요. 오늘부터 일하실 거예요. 저녁 영업까지 시간이 좀 있으니 안내해 드릴게요.','바로 시작이군요. 좋아요.','여기 작업복이에요.','Nari이 두건, 흰 티셔츠, 검은 바지와 주방화를 건넨다. 이가 나간 프라이팬도 있다.','고마워요. 어디서 갈아입으면 되죠?','메뉴를 열고 장비로 들어가서 작업복을 선택하세요.','…장비요?','네. 거기서 입으면 돼요.','맞다. 여긴 게임이지. 탈의실을 기대한 내가 바보네.']);
+ '안녕하세요! Rico 씨죠? 고용센터에서 연락받았어요.','네, 맞아요. 일자리 때문에 왔어요.','저는 Nari이에요. 여기서 홀 서빙을 해요. 주방 일은 해 보셨어요?','네. 주방은 제가 뭘 해야 하는지 아는 몇 안 되는 곳이죠.','그럼 괜찮겠네요. 오늘부터 일하실 거예요. 저녁 영업까지 시간이 좀 있으니 안내해 드릴게요.','바로 시작이군요. 좋아요.','여기 작업복이에요.','Nari이 두건, 흰 티셔츠, 검은 바지를 건넨다. 이가 나간 프라이팬도 있다.','고마워요. 어디서 갈아입으면 되죠?','메뉴를 열고 장비로 들어가서 작업복을 선택하세요.','…장비요?','네. 거기서 입으면 돼요.','맞다. 여긴 게임이지. 탈의실을 기대한 내가 바보네.']);
 translateLines(SEOYOON_SCENES.after,[
  '끝이에요? 벌써 갈아입은 거예요?','네. 두건 잘 어울리네요.','고마워요. 저보다 먼저 세 명은 쓴 것 같지만요.','그럼 우리 둘보다 경력이 많겠네요.','좋네요. 제 대신 일도 해 주면 좋겠는데.','자, 곧 저녁 영업 시작이에요.','여기 원래 바빠요?','요즘은 매일요. 거래처를 바꾸고 특별한 식재료를 쓰기 시작했대요. 손님들이 계속 다시 와요.','어떻게 특별한데요?','몰라요. 저는 접시를 나르잖아요. 뭐가 들었는지는 Rico 씨가 알아보겠죠.','또 알아 둘 게 있어요?','조금 이상한 손님도 있어요.','이상하다고요?','어제는 첫 접시를 내려놓기도 전에 한 그릇 더 달라는 분이 있었어요.','효율적이네요.','어떤 분은 옷걸이에 주문하려고 했어요. 나중에 옷걸이에 사과하긴 했으니… 그냥 피곤했겠죠.','그럼 걱정할 건 없겠네요?','우리가 감당 못 할 정도는 아니에요. 음식만 계속 내주시면 돼요.','아, 하나 더. 근처에 사세요?','시내에서 여자 친구랑 같이 살아요.','위층에 직원용 방이 두 개 비어 있어요. 필요할 때 쓰셔도 돼요.','알아 두면 좋겠네요. 고마워요.','별건 없어요. 침대랑 옷장… 나머지는 상상으로 채우면 돼요.','호화롭네요. Nari 씨도 위층에 살아요?','네. 일 끝나고 보여 드릴게요. 일단 저 프라이팬들은 저절로 닦이지 않으니까요.','알겠어요. 대신 경험치는 주세요.','깨끗한 주방을 드릴게요.','게임 참 빡세네.']);
 translateLines(POST_SERVICE_LINES,[
@@ -3847,14 +3942,17 @@ const TECHNIQUE_KO={
  a_sip:['한 모금','아군 하나의 HP를 회복합니다.'],protective_blend:['수호 블렌드','3턴 동안 아군 하나가 받는 피해를 20% 줄입니다.'],cleansing_infusion:['정화 차','아군 하나의 독, 수면, 침묵을 해제합니다.'],double_espresso:['더블 에스프레소','아군 하나의 HP를 크게 회복합니다.'],drinks_round:['한 잔씩','아군 전체의 HP를 회복합니다.'],house_blend:['하우스 블렌드','3턴 동안 아군 전체가 받는 피해를 25% 줄입니다.'],wake_up:['일어나!','쓰러진 아군 하나를 최대 HP의 30%로 부활시킵니다.'],restorative_service:['회복 서빙','3라운드 동안 매 라운드 종료 시 아군 전체의 최대 HP 10%를 회복합니다.'],special_reserve:['스페셜 리저브','아군 전체의 HP를 회복하고 치료 가능한 상태 이상을 해제합니다.'],last_round:['마지막 한 잔','쓰러진 아군을 HP 50%로 부활시키고 의식 있는 아군의 HP를 회복합니다.']};
 for(const skills of Object.values(TECHNIQUES))for(const skill of skills){const ko=TECHNIQUE_KO[skill.id];if(ko){bilingual(skill.name,ko[0]);bilingual(skill.description,ko[1]);}}
 const EQUIP_DESCRIPTIONS_KO=['이가 나간 프라이팬. 요리에는 아직 쓸 만하다. 아마도.','빛바랜 버건디 두건. 음식에 머리카락이 들어가지 않게 해 준다.','흰 작업용 티셔츠. 전 주인의 흔적이 조금 남아 있다.','검은 작업용 바지. 긴 근무 시간에도 편안하다.','남색 주방화. 접지력은 좋지만 패션은 글쎄.','평범한 서빙 쟁반. 초기 장비로 능력치 보너스는 없다.','작은 버건디 머리핀. 능력치 보너스는 없다.','연분홍 서빙 셔츠. 능력치 보너스는 없다.','평범한 검은 작업 바지. 능력치 보너스는 없다.','실용적인 검은 신발. 능력치 보너스는 없다.'];
-Object.values(EQUIP_ITEMS).forEach((item,i)=>{if(EQUIP_DESCRIPTIONS_KO[i])bilingual(item.description,EQUIP_DESCRIPTIONS_KO[i]);});
+['chipped_pan','secondhand_bandana','secondhand_shirt','secondhand_trousers','secondhand_shoes','serving_tray','burgundy_hair_clip','waitress_shirt','waitress_trousers','simple_shoes'].forEach((id,i)=>{if(EQUIP_ITEMS[id]&&EQUIP_DESCRIPTIONS_KO[i])bilingual(EQUIP_ITEMS[id].description,EQUIP_DESCRIPTIONS_KO[i]);});
+bilingual(EQUIP_ITEMS.worn_kitchen_knife.description,'태호의 초기 주방용 칼입니다.');
+delete EQUIP_ITEMS.secondhand_shoes;delete EQUIP_ITEMS.simple_shoes;
+[['Key Items','중요 아이템'],['ITEMS','아이템'],['USE','사용'],['Choose a character','캐릭터 선택'],['SAVE','저장'],['LOAD','불러오기'],['EMPTY','비어 있음'],['Overwrite this save?','이 저장 데이터를 덮어쓸까요?'],['Save failed','저장 실패'],['Saved','저장 완료']].forEach(pair=>bilingual(...pair));
 const ITEM_KO=['의식 있는 아군 하나의 HP를 100 회복합니다.','의식 있는 아군 하나의 EP를 10 회복합니다.','쓰러진 아군 하나를 최대 HP의 25%로 부활시킵니다.'];Object.values(ITEM_CATALOG).forEach((item,i)=>{if(ITEM_KO[i])bilingual(item.description,ITEM_KO[i]);});
 [
  ['Rico','Rico'],['Nari','Nari'],['Yuna','Yuna'],['Taeho','Taeho'],['Stranger','낯선 사람'],
  ['Choose an action.','행동을 선택하세요.'],['Tap a target — including yourself.','자신을 포함해 대상을 터치하세요.'],['Tap a target.','대상을 터치하세요.'],['Victory!','승리!'],['You won your first battle.','첫 전투에서 승리했습니다.'],['Rico is defeated.','Guy가 쓰러졌습니다.'],['Try the battle again.','전투를 다시 시도하세요.'],['Rico attacks himself!','Guy가 자신을 공격합니다!'],['Rico attacks!','Guy의 공격!'],['The stranger attacks!','낯선 사람의 공격!'],['LOAD ERROR','불러오기 오류'],['Check the asset path, then retry.','이미지 경로를 확인하고 다시 시도하세요.'],['Unable to start the scene. Please try again.','장면을 시작할 수 없습니다. 다시 시도해 주세요.'],['This item would have no effect on this character.','이 캐릭터에게는 효과가 없습니다.'],['Job Center','고용센터'],['Cucchiaio · Restaurant','쿠키아이오 · 식당']
 ].forEach(p=>bilingual(...p));
 function tr(value){const text=String(value??''),source=EN_TEXT.get(text)||text;if(language!=='ko')return source;if(KO_TEXT.has(source))return KO_TEXT.get(source);
- const work=source.match(/^Work clothes: (\d)\/4 · Select (\w+) and press EQUIP\.$/);if(work)return '작업복: '+work[1]+'/4 · '+tr(work[2])+' 선택 후 장비 버튼을 누르세요.';
+ const work=source.match(/^Work clothes: (\d)\/3 · Select (\w+) and press EQUIP\.$/);if(work)return '작업복: '+work[1]+'/3 · '+tr(work[2])+' 선택 후 장비 버튼을 누르세요.';
  const base=source.match(/^Base (\d+%?) \+ Equip (\d+%?)$/);if(base)return '기본 '+base[1]+' + 장비 '+base[2];
  const chunks=source.split(/( · | ×| — |\n)/);if(chunks.length>1)return chunks.map(s=>KO_TEXT.get(s)||s.replace(/^Next /,'다음 레벨까지 ').replace(/^Lv /,'레벨 ')).join('');
  return source.replace(/^Lv (\d+)/,'레벨 $1').replace(/^Rico reached Lv (\d+)\.$/,'Rico가 레벨 $1이 되었습니다.').replace(/^Learned (.+)!$/,(_,name)=>tr(name)+' 습득!');
@@ -14343,7 +14441,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   }
  }
 
- function refreshButtons(){resetNewGameLanguage();newButton.disabled=false;loadButton.disabled=!readRpgSave();testButton.disabled=!ENABLE_HONGDEON_TEST;}
+ function refreshButtons(){resetNewGameLanguage();newButton.disabled=false;loadButton.disabled=!btsHasSaveSlots();testButton.disabled=!ENABLE_HONGDEON_TEST;}
  function loadTitleImage(image){
   return new Promise(resolve=>{
    const finish=ok=>{
@@ -14409,7 +14507,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  }
  async function choose(mode,testKey=null){
   if(choosing||mode==='load'&&!readRpgSave()||mode==='test'&&(!testKey||!ENABLE_HONGDEON_TEST))return;
-  choosing=true;message.hidden=true;titleStartupMode=mode;lastTitleTest=testKey;newPrologueDone=false;closeTitleTest();closeNewGameLanguage();
+  choosing=true;message.hidden=true;if(mode!=='load')btsPlaySeconds=0;titleStartupMode=mode;lastTitleTest=testKey;newPrologueDone=false;closeTitleTest();closeNewGameLanguage();
   newButton.disabled=loadButton.disabled=testButton.disabled=true;resetInput();
   // Keep the artwork while the choices fade into the illustrated loading screen.
   screen.classList.remove('title-ready');screen.classList.add('title-visible');
@@ -14455,7 +14553,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
 
   // updateIntro sees the newly revealed station, waits briefly, and starts the original train.
  }
- newButton.onclick=showNewGameLanguage;loadButton.onclick=()=>void choose('load');
+ newButton.onclick=showNewGameLanguage;loadButton.onclick=()=>openBtsSavePanel('load',index=>{btsPlaySeconds=btsCurrentPlaySeconds();void choose('load');});
  const originalLoaderRetry=$('retryLoad').onclick;
  $('retryLoad').onclick=()=>{
   if(!['new','test'].includes(titleStartupMode)||!screen.hidden)return originalLoaderRetry();
@@ -14973,6 +15071,126 @@ async function changeYeonnamArea(to,spawn,direction,afterFade=null){
   return before(id);
  };
 })();
+
+
+/* New Save/Load slots: the legacy key remains the active checkpoint and
+   the three slot keys retain independent snapshots. No map assets are copied. */
+let btsPlaySeconds=0,btsPlayTick=performance.now();
+const BTS_SLOT_PREFIX='bts-rpg-save-slot-v1-',BTS_TEST_SLOT_PREFIX='bts-rpg-test-slot-v1-';
+const BTS_SLOT_MIGRATED='bts-rpg-save-slots-migrated-v1',BTS_SESSION_CLOCK='bts-rpg-playtime-session-v1';
+try{if(readStationReturnCheckpoint())btsPlaySeconds=Math.max(0,Number(sessionStorage.getItem(BTS_SESSION_CLOCK))||0);}catch(_){}
+function btsTickPlay(){
+ const now=performance.now(),delta=Math.min(2,Math.max(0,(now-btsPlayTick)/1000));btsPlayTick=now;
+ if(ready&&!document.hidden&&$('titleScreen')?.hidden&&!editor.open&&!loadingMap)btsPlaySeconds+=delta;
+}
+setInterval(()=>{btsTickPlay();try{sessionStorage.setItem(BTS_SESSION_CLOCK,String(btsPlaySeconds));}catch(_){}},1000);
+document.addEventListener('visibilitychange',()=>{btsPlayTick=performance.now();});
+function btsCurrentPlaySeconds(){try{return Math.max(0,Number(JSON.parse(localStorage.getItem(RPG_SAVE_KEY))?.playSeconds)||0);}catch(_){return 0;}}
+function btsSlotKey(index,test=false){return (test?BTS_TEST_SLOT_PREFIX:BTS_SLOT_PREFIX)+index;}
+function btsEnsureSlots(test=false){
+ try{
+  if(test)return;
+  if(localStorage.getItem(BTS_SLOT_MIGRATED))return;
+  if(![0,1,2].some(i=>localStorage.getItem(btsSlotKey(i)))){
+   const old=readRpgSave();if(old)localStorage.setItem(btsSlotKey(0),JSON.stringify(old));
+  }
+  localStorage.setItem(BTS_SLOT_MIGRATED,'1');
+ }catch(_){}
+}
+function btsReadSlot(index,test=false){
+ try{const d=JSON.parse(localStorage.getItem(btsSlotKey(index,test)));return d?.version===RPG_VERSION&&d.location&&d.story?d:null;}catch(_){return null;}
+}
+function btsHasSaveSlots(){btsEnsureSlots();return [0,1,2].some(i=>!!btsReadSlot(i))||!!readRpgSave();}
+function btsWriteSaveData(data,index,test=false){
+ const active=test?DUNGEON_SAVE_KEY:RPG_SAVE_KEY;
+ btsEnsureSlots(test);btsTickPlay();data.playSeconds=Math.floor(btsPlaySeconds);
+ const raw=JSON.stringify(data);
+ if(index===null||index===undefined){try{localStorage.setItem(active,raw);return true;}catch(_){return false;}}
+ if(!Number.isInteger(index)||index<0||index>2)return false;
+ const target=btsSlotKey(index,test);let oldTarget;
+ try{oldTarget=localStorage.getItem(target);localStorage.setItem(target,raw);
+  try{localStorage.setItem(active,raw);}catch(err){try{if(oldTarget===null)localStorage.removeItem(target);else localStorage.setItem(target,oldTarget);}catch(_){}return false;}
+  return true;
+ }catch(_){return false;}
+}
+function btsActivateSaveSlot(index){
+ const data=btsReadSlot(index);if(!data)return false;
+ let old=null;try{old=localStorage.getItem(RPG_SAVE_KEY);localStorage.setItem(RPG_SAVE_KEY,JSON.stringify(data));if(!readRpgSave()){if(old===null)localStorage.removeItem(RPG_SAVE_KEY);else localStorage.setItem(RPG_SAVE_KEY,old);return false;}pendingNightSave=readRpgSave();return true;}catch(_){return false;}
+}
+function btsSaveIsTest(){return (locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);}
+function btsSavePlace(id){
+ const key=String(id||'');
+ if(key==='city')return {name:'Seoul Station',ko:'서울역',x:385,y:1005};
+ if(key==='hongdeon')return {name:'Yeonhui-dong',ko:'연희동',x:213,y:803};
+ if(key==='quarters'||key==='restaurant')return {name:'Cucchiaio · Yeonhui',ko:'쿠키아이오 · 연희동',x:213,y:803};
+ if(isYeonnamArea(key))return {name:'Yeonnam-dong',ko:'연남동',x:222,y:389};
+ if(key.startsWith('sewer-'))return {name:'Sewers · Mangwon',ko:'하수도 · 망원동',x:177,y:562};
+ if(key.startsWith('mangwon'))return {name:MANGWON_AREAS[key]?.title||'Mangwon-dong',ko:'망원동',x:177,y:562};
+ if(key.startsWith('mart'))return {name:'MART · Yeonhui',ko:'마트 · 연희동',x:213,y:803};
+ if(key.startsWith('gangnam')||key.startsWith('company'))return {name:'Gangnam',ko:'강남',x:720,y:1470};
+ if(key.startsWith('seongsu'))return {name:'Seongsu',ko:'성수',x:768,y:1005};
+ return {name:key.replace(/-/g,' '),ko:null,x:null,y:null};
+}
+function btsSaveThumb(thumb,place){
+ if(place.x===null){thumb.style.backgroundImage='none';return;}
+ // crop from the existing 941×1672 Seoul map using the destination's existing coordinates.
+ const w=250,h=171,clampPct=n=>Math.max(0,Math.min(100,n));
+ const x=clampPct((place.x-w/2)/(941-w)*100),y=clampPct((place.y-h/2)/(1672-h)*100);
+ thumb.style.backgroundImage="url('NewMaps/file_0000000058f89209adc011886ea71b50.png')";
+ thumb.style.backgroundSize=(941/w*100)+'% '+(1672/h*100)+'%';
+ thumb.style.backgroundPosition=x+'% '+y+'%';
+}
+function btsSaveTime(data,isKo){
+ if(!data.savedAt||!Number.isFinite(data.savedAt))return '—';
+ try{return new Intl.DateTimeFormat(isKo?'ko-KR':'en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(data.savedAt));}catch(_){return '—';}
+}
+function btsDuration(data,isKo){
+ const n=Math.max(0,Math.floor(Number(data.playSeconds)||0)),h=Math.floor(n/3600),m=Math.floor(n/60)%60;
+ return isKo?h+'시간 '+String(m).padStart(2,'0')+'분':String(h).padStart(2,'0')+'h '+String(m).padStart(2,'0')+'m';
+}
+function closeBtsSavePanel(){const old=$('btsSaveOverlay');if(old)old.remove();}
+function openBtsSavePanel(mode='save',onLoad=null){
+ if(mode==='save'&&(!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint())))return;
+ closeBtsSavePanel();
+ const test=mode==='save'&&btsSaveIsTest(),ko=(mode==='load'?(savedLanguage()||language):language)==='ko',label=(en,kr)=>ko?kr:en;
+ btsEnsureSlots(test);
+ const host=mode==='load'?$('titleScreen'):game,overlay=document.createElement('section');
+ overlay.id='btsSaveOverlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',label(mode==='save'?'Save':'Load',mode==='save'?'저장':'불러오기'));
+ overlay.innerHTML='<div id="btsSavePanel"><h2 id="btsSaveHeading"></h2><div id="btsSaveRows"></div><div id="btsSaveFooter"><button id="btsSaveBack" type="button"></button><span id="btsSaveStatus" role="status"></span></div></div>';
+ if(mode==='load')overlay.classList.add('btsSaveTitleOverlay');
+ host.append(overlay);
+ const panel=overlay.querySelector('#btsSavePanel'),rows=overlay.querySelector('#btsSaveRows'),status=overlay.querySelector('#btsSaveStatus');
+ overlay.addEventListener('pointerdown',e=>e.stopPropagation());
+ overlay.querySelector('#btsSaveHeading').textContent=label(mode==='save'?'SAVE':'LOAD',mode==='save'?'저장':'불러오기');
+ overlay.querySelector('#btsSaveBack').textContent=label('BACK','뒤로');overlay.querySelector('#btsSaveBack').onclick=closeBtsSavePanel;
+ function perform(index){
+  if(mode==='load'){if(btsReadSlot(index)&&onLoad){if(!btsActivateSaveSlot(index)){status.textContent=label('Load failed','불러오기 실패');return;}closeBtsSavePanel();onLoad(index);}return;}
+  const ok=saveRpgGame(index);status.textContent=ok?label('Saved','저장 완료'):label('Save failed','저장 실패');if(ok)paint();
+ }
+ function confirmOverwrite(index){
+  const confirm=document.createElement('div');confirm.id='btsSaveConfirm';confirm.setAttribute('role','alertdialog');
+  const message=document.createElement('span');message.textContent=label('Overwrite this save?','이 저장 데이터를 덮어쓸까요?');
+  const nav=document.createElement('nav'),yes=document.createElement('button'),no=document.createElement('button');
+  yes.type=no.type='button';yes.textContent=label('YES','예');no.textContent=label('NO','아니요');
+  yes.onclick=()=>{confirm.remove();perform(index);};no.onclick=()=>confirm.remove();nav.append(yes,no);confirm.append(message,nav);panel.append(confirm);no.focus();
+ }
+ function paint(){
+  rows.replaceChildren();
+  for(let index=0;index<3;index++){
+   const data=btsReadSlot(index,test),button=document.createElement('button');button.type='button';button.className='btsSaveRow';button.disabled=mode==='load'&&!data;
+   const thumb=document.createElement('span');thumb.className='btsSaveThumb';const info=document.createElement('span');info.className='btsSaveInfo';
+   const name=document.createElement('span');name.className='btsSavePlace';
+   if(data){const place=btsSavePlace(data.location);btsSaveThumb(thumb,place);name.textContent=ko&&place.ko?place.ko:place.name;const meta=document.createElement('span');meta.className='btsSaveMeta';const time=document.createElement('span'),duration=document.createElement('span');time.textContent=btsSaveTime(data,ko);duration.textContent=btsDuration(data,ko);meta.append(time,duration);info.append(name,meta);}
+   else{name.textContent=label('EMPTY','비어 있음');info.append(name);}
+   button.append(thumb,info);button.setAttribute('aria-label',label('Slot ','슬롯 ')+(index+1)+' · '+name.textContent);
+   button.onclick=()=>{if(mode==='save'&&data)confirmOverwrite(index);else perform(index);};rows.append(button);
+  }
+ }
+ paint();
+}
+const btsCloseMenuBeforeSlots=closeMenu;
+closeMenu=function(){if(!autoMenu)closeBtsSavePanel();return btsCloseMenuBeforeSlots();};
+$('menuClose').onclick=()=>closeMenu();
 
 </script>
 </body>
