@@ -2819,11 +2819,16 @@ const NARI_BASIC_TIMING={impact:280,attack:720,hurt:770};
 const NATIVE_BATTLE_ART={
  'Battle/Rico/Rico_guardia_retro.gif':{bodyHeight:622,foot:305,ground:686},
  'Battle/Rico/Rico_Attacco_Padella_v4.gif':{bodyHeight:622,foot:387.5,ground:686},
+ 'Battle/Rico/Rico_Danno_Ricevuto_v2.gif':{bodyHeight:622,foot:320.5,ground:666},
+ 'Battle/Rico/file_0000000054b09209a8b7e4cedc41f153.gif':{bodyHeight:332,foot:189,ground:341},
  'Battle/Rico/Rico_Vittoria_5Giri_v2.gif':{bodyHeight:622,foot:296,ground:687},
  'Battle/Nari/Nari_Guardia_Vassoio.gif':{bodyHeight:665,foot:181,ground:684},
  'Battle/Nari/Nari_Attacco_Vassoio.gif':{bodyHeight:665,foot:301,ground:684},
  'Battle/Nari/Nari_Danno_Ricevuto.gif':{bodyHeight:665,foot:281,ground:684},
- 'Battle/Nari/Nari_Vittoria_3Bottoni.gif':{bodyHeight:641,foot:359.5,ground:776}
+ 'Battle/Nari/Nari_Vittoria_3Bottoni.gif':{bodyHeight:641,foot:359.5,ground:776},
+ 'Battle/Nari/Nari_Usa_Oggetto_v2-1.gif':{bodyHeight:327,foot:174.5,ground:335},
+ 'Battle/Nari/Nari_Scorching_Tray.gif':{bodyHeight:401,foot:206.5,ground:416},
+ 'Battle/Nari/file_0000000008249209b53de9ddd26f1c8c.gif':{bodyHeight:358,foot:215.5,ground:401}
 };
 function nativeVictoryGif(blob){return retimeBattleGif(blob,1,true);}
 const FIRST_BATTLE={
@@ -4027,7 +4032,7 @@ async function startGame(retry=false){
 $("retryLoad").onclick=()=>startGame(true);resize();requestAnimationFrame(tick);
 
 /* Reusable party battle: existing tutorial is retained unchanged. */
-const SEO_BATTLE={idle:'Battle/Nari/Nari_Guardia_Vassoio.gif',attack:'Battle/Nari/Nari_Attacco_Vassoio.gif',hurt:'Battle/Nari/Nari_Danno_Ricevuto.gif',victory:'Battle/Nari/Nari_Vittoria_3Bottoni.gif',fire:'Seoyoon/seoyoon_scorching_tray.gif',lightning:'Seoyoon/seoyoon_shocking_tray.gif'};
+const SEO_BATTLE={idle:'Battle/Nari/Nari_Guardia_Vassoio.gif',attack:'Battle/Nari/Nari_Attacco_Vassoio.gif',hurt:'Battle/Nari/Nari_Danno_Ricevuto.gif',victory:'Battle/Nari/Nari_Vittoria_3Bottoni.gif',fire:'Battle/Nari/Nari_Scorching_Tray.gif',lightning:'Battle/Nari/file_0000000008249209b53de9ddd26f1c8c.gif'};
 const SKILL_FX={tray:'Seoyoon/file_00000000fde481f99b4dcf17248d102d.gif',beam:'Seoyoon/scarica_vassoio_animata.gif',shock:'Seoyoon/effetto_danno_fulmine.gif'};
 let partyBattle=null,partyBattleLoading=null,partyBattleAssets=null;
 const renamedTray=TECHNIQUES.seoyoon.find(t=>t.id==='scorching_plate');Object.assign(renamedTray,{id:'scorching_tray',name:'Scorching Tray',description:'Strike one target with a scorching boomerang tray.'});
@@ -4075,7 +4080,7 @@ async function partyFire(user,target,skill,epoch){await drawBattlePose(user,'fir
  try{await partyTween(1000,epoch,u=>{const v=u<.5?u*2:(1-u)*2,x=from.x+(to.x-from.x)*v,y=from.y+(to.y-from.y)*v-Math.sin(u*Math.PI*2)*user.height*.12;Object.assign(e.img.style,{left:(x-width/2)+'px',top:(y-width*126/360)+'px'});if(!struck&&u>=.5){struck=true;void partyHit(user,target,skill,epoch);}});}finally{e.remove();}
  if(!await battlePause(500,epoch))return;await drawBattlePose(user,'idle',true);
 }
-async function partyLightning(user,target,skill,epoch){await drawBattlePose(user,'lightning',true);if(!await battlePause(1050,epoch))return;const from=bodyPoint(user),to=bodyPoint(target),dx=from.x-to.x,dy=from.y-to.y,dist=Math.hypot(dx,dy),width=dist/.8,height=width*170/512;
+async function partyLightning(user,target,skill,epoch){await drawBattlePose(user,'lightning',true);if(!await battlePause(600,epoch))return;const from=bodyPoint(user),to=bodyPoint(target),dx=from.x-to.x,dy=from.y-to.y,dist=Math.hypot(dx,dy),width=dist/.8,height=width*170/512;
  // Beam source is at91% and impact at11% of its canvas. Align both to combatants.
  const e=effectImage(partyBattleAssets.fx.beam,{left:(to.x-width*.11)+'px',top:(to.y-height*.5)+'px',width:width+'px',height:height+'px',transformOrigin:'11% 50%',transform:'rotate('+Math.atan2(dy,dx)+'rad)'});
  try{if(!await battlePause(260,epoch))return;await partyHit(user,target,skill,epoch);await battlePause(500,epoch);}finally{e.remove();}if(battleAlive(epoch))await drawBattlePose(user,'idle',true);
@@ -5025,7 +5030,7 @@ battleScreen.addEventListener('keydown',event=>{
 });
 
 
-const COMBAT_EXTRA_FILES={riccardoItem:'Riccardogif/riccardo_uso_item_gesto.gif',seoyoonItem:'Seoyoon/seoyoon_uso_item_gesto.gif',hp:'Equip/Icone/item_recupero_hp_verde.gif',ep:'Equip/Icone/item_recupero_ep_rosso.gif',revive:'Equip/Icone/item_resurrezione_viola.gif',riccardoKO:'Riccardogif/file_00000000e7588209a1e9783aa7f5f01a.png',seoyoonKO:'Seoyoon/file_00000000b4ac8209a0a488f97a0d9089.png',
+const COMBAT_EXTRA_FILES={riccardoItem:'Battle/Rico/file_0000000054b09209a8b7e4cedc41f153.gif',seoyoonItem:'Battle/Nari/Nari_Usa_Oggetto_v2-1.gif',hp:'Equip/Icone/item_recupero_hp_verde.gif',ep:'Equip/Icone/item_recupero_ep_rosso.gif',revive:'Equip/Icone/item_resurrezione_viola.gif',riccardoKO:'Battle/Rico/Rico_KO.png',seoyoonKO:'Battle/Nari/Nari_KO.png',
  seon_jongKO:'SeonJong/seon-jong-ko.png',michaelKO:'Michael/michael-ko.png'};
 let combatExtras=null,combatExtraLoad=null;
 function loadCombatExtras(){return combatExtraLoad||(combatExtraLoad=Promise.all(Object.entries(COMBAT_EXTRA_FILES).map(async([id,path])=>[id,await battleAsset(path)])).then(p=>combatExtras=Object.fromEntries(p)).catch(e=>{combatExtraLoad=null;throw e;}));}
@@ -5033,7 +5038,7 @@ const loadFirstBeforeExtras=loadFirstBattle;loadFirstBattle=async function(){con
 const loadPartyBeforeExtras=loadPartyBattle;loadPartyBattle=async function(kind){const [assets]=await Promise.all([loadPartyBeforeExtras(kind),loadCombatExtras()]);firstBattleAssets.seoyoon.item=combatExtras.seoyoonItem;return assets;};
 function renderKnockedOut(f){if(!combatExtras||f.deferKO)return;const id=f.member||f.kind,a=combatExtras[id+'KO'];if(!a){f.node.classList.add('knocked-out');return;}if(f.pose==='ko'&&f.koAsset===a&&f.koRenderedHeight===f.height)return;const idle=firstBattleAssets[id].idle;
  const nodeWidth=idle.bounds.w*f.height/idle.bounds.h,scale=f.height*1.188/a.bounds.w,anchor=a.bounds.x+a.bounds.w/2,ground=a.bounds.y+a.bounds.h,canvas=document.createElement('canvas');canvas.width=a.width;canvas.height=a.height;canvas.getContext('2d').drawImage(a.image,0,0);
- paintPartySilhouette(canvas,f.kind);
+ if(!a.src?.startsWith('Battle/Rico/')&&!a.src?.startsWith('Battle/Nari/'))paintPartySilhouette(canvas,f.kind);
  Object.assign(canvas.style,{position:'absolute',width:a.width*scale+'px',height:a.height*scale+'px',left:(nodeWidth/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px',imageRendering:'pixelated',pointerEvents:'none'});
  ++f.play;for(const old of f.node.querySelectorAll('img:not(.protective-blend-icon,.stop-status-icon),canvas')){if(old.dataset.temporaryUrl)URL.revokeObjectURL(old.dataset.temporaryUrl);old.remove();}f.node.append(canvas);f.image=canvas;f.pose='ko';f.koAsset=a;f.koRenderedHeight=f.height;f.node.classList.add('ko-sprite');f.node.classList.remove('knocked-out');f.node.style.width=nodeWidth+'px';f.node.style.height=f.height+'px';
 }
@@ -6217,7 +6222,7 @@ partyLightning=async function(user,target,skill,epoch){
  if(!mirrorReflects(target))return lightningBeforeManager(user,target,skill,epoch);
  battleHint(actionSentence(user,skill.name));
  await drawBattlePose(user,'lightning',true);
- if(!await battlePause(1050,epoch))return;
+ if(!await battlePause(600,epoch))return;
  const from=bodyPoint(user),to=bodyPoint(target),outbound=mirrorBeam(from,to);
  try{if(!await battlePause(260,epoch))return;}finally{outbound.remove();}
  announceBattleEffect(tr('Reflected!'));
@@ -9446,25 +9451,26 @@ refreshNightObjective=function(){
  if(locationId==='quarters'&&nightState.mangwonDepartureReady&&!nightState.mangwonBlock?.officer)
   setTextIfChanged('objective','Use MAP to reach Mangwon-dong.');
 };
+// The vertical map uses the original 941 × 1672 image coordinate system.
 const SEOUL_DESTINATIONS=[
- ['Seoul Station',589,1826,406,'city',()=>true],
- ['Yeonhui-dong',323,1447,373,'hongdeon',()=>jobAssigned],
- ['Yeonnam-dong',349,677,406,YEONNAM.id,()=>partyMembers.seon_jong.joined],
- ['Mangwon-dong',262,977,402,MANGWON_BLOCK,()=>nightState.mangwonDepartureReady],
- ['Insadong',725,877,319],['Jongno',1160,803,319],['Dongdaemun',1191,1144,374],
- ['Myeongdong',885,1447,371],['Seongsu',1176,1832,313],['Yeouido',300,2786,305],
- ['Itaewon',706,2190,348],['Gangnam',1099,2790,336]
+ ['Seoul Station',385,1005,264,'city',()=>true],
+ ['Yeonhui-dong',213,803,253,'hongdeon',()=>jobAssigned],
+ ['Yeonnam-dong',222,389,272,YEONNAM.id,()=>partyMembers.seon_jong.joined],
+ ['Mangwon-dong',177,562,273,MANGWON_BLOCK,()=>nightState.mangwonDepartureReady],
+ ['Insadong',485,506,218],['Jongno',766,469,211],['Dongdaemun',785,651,248],
+ ['Myeongdong',586,802,245],['Seongsu',768,1005,205],['Yeouido',202,1470,210],
+ ['Itaewon',462,1176,234],['Gangnam',720,1470,226]
 ];
 const seoulMapDialog=document.createElement('dialog');
 seoulMapDialog.className='seoul-map-dialog';
 seoulMapDialog.addEventListener('pointerdown',event=>event.stopPropagation());
 seoulMapDialog.setAttribute('aria-label','Seoul Map');
-seoulMapDialog.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#162b35;color:#f9e6af;border:0;font-family:inherit;font-weight:inherit';
+seoulMapDialog.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#162b35;color:#f9e6af;border:0;overflow:hidden;font-family:inherit;font-weight:inherit';
 const seoulMapArt=document.createElement('div');
-seoulMapArt.style.cssText='position:relative;aspect-ratio:9/20;width:min(100%,max(320px,calc((100cqh - 56px) * .45)));margin:0 auto;flex-shrink:0';
+seoulMapArt.style.cssText='position:relative;aspect-ratio:941/1672;width:min(100%,calc((100cqh - 56px) * 0.562799043));margin:0 auto;flex-shrink:0';
 const seoulMapViewport=document.createElement('div');
 seoulMapViewport.className='seoul-map-viewport';
-seoulMapViewport.style.cssText='grid-area:map;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y';
+seoulMapViewport.style.cssText='grid-area:map;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;overscroll-behavior:none;touch-action:manipulation';
 const seoulMapImage=document.createElement('img');
 seoulMapImage.alt='Seoul Map';seoulMapImage.style.cssText='display:block;width:100%;height:100%;object-fit:contain;pointer-events:none';seoulMapImage.draggable=false;
 seoulMapArt.append(seoulMapImage);
@@ -9475,7 +9481,7 @@ const seoulMapLayout=document.createElement('div');
 seoulMapLayout.style.cssText='height:100%;container-type:size;display:grid;grid-template-areas:"map" "back";grid-template-rows:minmax(0,1fr) 56px';
 seoulMapViewport.append(seoulMapArt);seoulMapLayout.append(seoulMapViewport,seoulMapBack);seoulMapDialog.append(seoulMapLayout);$('rpgMenu').append(seoulMapDialog);
 const seoulMapStyles=document.createElement('style');
-seoulMapStyles.textContent='#rpgMenu dialog::backdrop{background:#162b35}body:has(.seoul-map-dialog[open]),#game:has(.seoul-map-dialog[open]),.seoul-map-dialog,.seoul-map-viewport{touch-action:pan-y}.seoul-map-stop{position:absolute;transform:translate(-50%,-50%);height:2.7%;min-height:36px;min-width:44px;touch-action:pan-y;border:1px solid transparent;background:transparent;color:#ffe1a0;border-radius:5px;padding:0}.seoul-map-stop:disabled{background:transparent;opacity:1}.seoul-map-stop:hover:not(:disabled),.seoul-map-stop:focus-visible{border-color:#ffe1a0}.seoul-lock{display:block;position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);pointer-events:none;width:9px;height:7px;border-radius:1px;background:#000}.seoul-lock::before{content:"";position:absolute;border:2px solid #000;border-bottom:0;left:1px;bottom:6px;width:3px;height:4px;border-radius:4px 4px 0 0}';
+seoulMapStyles.textContent='#rpgMenu dialog::backdrop{background:#162b35}body:has(.seoul-map-dialog[open]),#game:has(.seoul-map-dialog[open]),.seoul-map-dialog,.seoul-map-viewport{touch-action:pan-y}.seoul-map-stop{position:absolute;transform:translate(-50%,-50%);height:3.2%;min-height:32px;min-width:44px;touch-action:manipulation;border:1px solid transparent;background:transparent;color:#ffe1a0;border-radius:5px;padding:0}.seoul-map-stop:disabled{background:transparent;opacity:1}.seoul-map-stop:hover:not(:disabled),.seoul-map-stop:focus-visible{border-color:#ffe1a0}.seoul-lock{display:block;position:absolute;left:50%;top:calc(100% + 1px);transform:translateX(-50%);pointer-events:none;width:9px;height:7px;border-radius:1px;background:#000}.seoul-lock::before{content:"";position:absolute;border:2px solid #000;border-bottom:0;left:1px;bottom:6px;width:3px;height:4px;border-radius:4px 4px 0 0}';
 document.head.append(seoulMapStyles);
 function canUseSeoulMap(){
  return !autoMenu&&!editor.open&&!intro&&!dialogue&&!transitioning&&!destinationOpen&&!cucchiaioEveningBusy&&!warehouseBusy&&!sewerBusy&&!blockBusy&&!mangwonAnimating&&!firstBattleActive&&!partyBattle&&nearSeoulSavePoint();
@@ -9497,11 +9503,11 @@ async function travelFromSeoulMap(id){
 }
 function openSeoulMap(){
  if(!canUseSeoulMap()||seoulMapDialog.open)return;
- if(!seoulMapImage.getAttribute('src'))seoulMapImage.src='NewMaps/Seoulmap.webp';
+ if(!seoulMapImage.getAttribute('src'))seoulMapImage.src='NewMaps/file_0000000058f89209adc011886ea71b50.png';
  seoulMapArt.replaceChildren(seoulMapImage);
  for(const [name,x,y,width,id,unlock] of SEOUL_DESTINATIONS){
   const stop=document.createElement('button');stop.type='button';stop.className='seoul-map-stop';
-  Object.assign(stop.style,{left:(x/1440*100)+'%',top:(y/3200*100)+'%',width:(width/1440*100)+'%'});
+  Object.assign(stop.style,{left:(x/941*100)+'%',top:(y/1672*100)+'%',width:(width/941*100)+'%'});
   const lockedStop=!unlock?.(),here=id===seoulDistrict();
   stop.disabled=lockedStop||here;stop.title=name+(lockedStop?' · Locked':here?' · Current location':'');
   stop.setAttribute('aria-label',stop.title);
