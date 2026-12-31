@@ -724,11 +724,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #equipCanvas #equipBack,#equipCanvas #equipConfirm{top:91.2%;height:6.5%;width:42%;font-size:5cqw;color:#f3ede0!important;font-weight:400}
 #equipCanvas #equipBack{left:5%}#equipCanvas #equipConfirm{right:5%}
 #rpgMenu #languagePage{position:absolute;inset:0;z-index:8;border:0;padding:0;background:#0009;display:grid;place-items:center}
-#rpgMenu #languagePage::before{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:3/2;background:url('NewMen%C3%B9/file_000000002e249211a9024df73d0f6af1.png') center/100% 100% no-repeat;pointer-events:none}
+#rpgMenu #languagePage::before{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:3/2;background:url('NewMen%C3%B9/file_000000002e249211a9024df73d0f6af1.png') center/100% 100% no-repeat;clip-path:inset(8.7% 0 8.7% 0);pointer-events:none}
 #rpgMenu #languageTitle,#rpgMenu #languageChoices,#rpgMenu #languageBack{position:absolute;left:4%;right:4%;width:92%;margin:0;padding:0;background:none;border:0;border-radius:0}
-#rpgMenu #languageTitle{top:calc(50% - 22.2cqw);height:8.8cqw;display:grid;place-items:center;font:400 6cqw BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#rpgMenu #languageTitle{top:calc(50% - 26.8cqw);height:8.8cqw;display:grid;place-items:center;font:400 5.3cqw/1 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
 #rpgMenu #languageChoices{top:calc(50% - 13.3cqw);height:27.3cqw;display:grid;grid-template-rows:1fr 1fr;gap:2.1cqw;left:4.1%;right:4.1%;width:91.8%;font-size:5.5cqw}
-#rpgMenu #languageChoices button[aria-pressed=true]{background:#bba16e25;outline:1px solid #bba16e}
+#rpgMenu #languageChoices button[aria-pressed=true]{background:#bba16e25;outline:0;box-shadow:inset 0 0 0 1px #bba16e}
 #rpgMenu #languageBack{top:calc(50% + 16.8cqw);height:9.8cqw;font-size:4.8cqw}
 #btsSaveOverlay{position:absolute;inset:0;z-index:950;background:#0009;display:grid;place-items:center;container-type:size}
 #btsSavePanel{position:relative;width:100%;aspect-ratio:4/3;max-height:90%;background:#151515 url('NewMen%C3%B9/file_0000000099f492098c639e6e1b99fb1f.png') center/100% 100% no-repeat;container-type:size}
@@ -2911,6 +2911,9 @@ const HERO_ACTION_REFERENCE_HEIGHT={riccardo:452,seoyoon:452,seon_jong:450,micha
 // Match the new GIFs' actual strike frame and one-cycle duration (unscaled ms).
 const RICO_BASIC_TIMING={impact:290,attack:720,hurt:680};
 const NARI_BASIC_TIMING={impact:280,attack:720,hurt:770};
+// The newly uploaded 16-frame Static Discharge extends the tray at frame 11.
+// Hold its two extended frames long enough for the existing electrical beam.
+const NARI_LIGHTNING_TIMING={release:1340,duration:2520,trayX:43,trayY:155,holdFrames:{11:300,12:300}};
 const NATIVE_BATTLE_ART={
  'Battle/Rico/Rico_guardia_retro.gif':{bodyHeight:622,foot:305,ground:686},
  'Battle/Rico/Rico_Attacco_Padella_v4.gif':{bodyHeight:622,foot:387.5,ground:686},
@@ -2923,7 +2926,7 @@ const NATIVE_BATTLE_ART={
  'Battle/Nari/Nari_Vittoria_3Bottoni.gif':{bodyHeight:641,foot:359.5,ground:776},
  'Battle/Nari/Nari_Usa_Oggetto_v2-1.gif':{bodyHeight:327,foot:174.5,ground:335},
  'Battle/Nari/Nari_Scorching_Tray.gif':{bodyHeight:401,foot:206.5,ground:416},
- 'Battle/Nari/file_0000000008249209b53de9ddd26f1c8c.gif':{bodyHeight:358,foot:215.5,ground:401}
+ 'Battle/Nari/file_00000000843c9211bb65eb7d6a5df239.gif':{bodyHeight:281,foot:160,ground:298}
 };
 function nativeVictoryGif(blob){return retimeBattleGif(blob,1,true);}
 const FIRST_BATTLE={
@@ -2963,7 +2966,8 @@ async function battleAsset(src,prepareBlob=null){
  if(actionGif){
   try{
    const originalDuration=prepared.duration;
-   const slowed=await retimeBattleGif(prepared.blob,BATTLE_ACTION_TIME,(src.startsWith('Battle/Rico/')||src.startsWith('Battle/Nari/')));
+   const slowed=await retimeBattleGif(prepared.blob,BATTLE_ACTION_TIME,(src.startsWith('Battle/Rico/')||src.startsWith('Battle/Nari/')),false,
+    src==='Battle/Nari/file_00000000843c9211bb65eb7d6a5df239.gif'?NARI_LIGHTNING_TIMING.holdFrames:null);
    prepared={...prepared,blob:slowed.blob,duration:originalDuration??slowed.duration*BATTLE_ACTION_SPEED};
   }catch(error){console.warn('Animation retiming unavailable for',src,error);}
  }
@@ -4130,7 +4134,7 @@ async function startGame(retry=false){
 $("retryLoad").onclick=()=>startGame(true);resize();requestAnimationFrame(tick);
 
 /* Reusable party battle: existing tutorial is retained unchanged. */
-const SEO_BATTLE={idle:'Battle/Nari/Nari_Guardia_Vassoio.gif',attack:'Battle/Nari/Nari_Attacco_Vassoio.gif',hurt:'Battle/Nari/Nari_Danno_Ricevuto.gif',victory:'Battle/Nari/Nari_Vittoria_3Bottoni.gif',fire:'Battle/Nari/Nari_Scorching_Tray.gif',lightning:'Battle/Nari/file_0000000008249209b53de9ddd26f1c8c.gif'};
+const SEO_BATTLE={idle:'Battle/Nari/Nari_Guardia_Vassoio.gif',attack:'Battle/Nari/Nari_Attacco_Vassoio.gif',hurt:'Battle/Nari/Nari_Danno_Ricevuto.gif',victory:'Battle/Nari/Nari_Vittoria_3Bottoni.gif',fire:'Battle/Nari/Nari_Scorching_Tray.gif',lightning:'Battle/Nari/file_00000000843c9211bb65eb7d6a5df239.gif'};
 const SKILL_FX={tray:'Seoyoon/file_00000000fde481f99b4dcf17248d102d.gif',beam:'Seoyoon/scarica_vassoio_animata.gif',shock:'Seoyoon/effetto_danno_fulmine.gif'};
 let partyBattle=null,partyBattleLoading=null,partyBattleAssets=null;
 const renamedTray=TECHNIQUES.seoyoon.find(t=>t.id==='scorching_plate');Object.assign(renamedTray,{id:'scorching_tray',name:'Scorching Tray',description:'Strike one target with a scorching boomerang tray.'});
@@ -4170,6 +4174,11 @@ async function buildPartyFighters(){const stage=$('battleStage');stage.replaceCh
 const originalCommandBattle=commandFirstBattle;commandFirstBattle=function(){if(!partyBattle)return originalCommandBattle();selectedBattleSkill=null;closeBattleSkills();const f=currentPartyFighter();if(f)f.guard=false;firstBattlePhase='command';battleHint(tr('Choose an action.'));paintFirstBattle();};
 function effectImage(asset,style){const img=document.createElement('img');img.className='party-skill-effect';img.alt='';img.src=URL.createObjectURL(asset.blob);Object.assign(img.style,style);$('battleStage').append(img);let done=false;return{img,remove(){if(done)return;done=true;URL.revokeObjectURL(img.src);img.remove();}};}
 function bodyPoint(f){const stage=$('battleStage');return{x:f.x/100*stage.clientWidth,y:f.y/100*stage.clientHeight-f.height*.55};}
+function nariLightningTrayPoint(f){
+ const stage=$('battleStage'),art=NATIVE_BATTLE_ART[SEO_BATTLE.lightning],scale=f.height/art.bodyHeight;
+ return {x:f.x/100*stage.clientWidth+(NARI_LIGHTNING_TIMING.trayX-art.foot)*scale,
+         y:f.y/100*stage.clientHeight+(NARI_LIGHTNING_TIMING.trayY-art.ground)*scale};
+}
 async function partyTween(duration,epoch,draw){duration=battleActionPhase()?battleActionDuration(duration):duration;return new Promise(resolve=>{const start=performance.now();function frame(now){if(!battleAlive(epoch)){resolve(false);return;}const u=clamp((now-start)/duration,0,1);draw(u);if(u<1)requestAnimationFrame(frame);else resolve(true);}requestAnimationFrame(frame);});}
 function hitElectric(f){const p=bodyPoint(f),size=f.height*1.4,e=effectImage(partyBattleAssets.fx.shock,{left:(p.x-size/2)+'px',top:(p.y-size/2)+'px',width:size+'px',height:size+'px'});setTimeout(e.remove,battleActionDuration(500));}
 function hitFire(f){const p=bodyPoint(f),n=document.createElement('div');n.className='party-fire-hit';Object.assign(n.style,{left:p.x+'px',top:p.y+'px',width:Math.max(28,f.height*.55)+'px',height:Math.max(32,f.height*.7)+'px'});$('battleStage').append(n);setTimeout(()=>n.remove(),battleActionDuration(350));}
@@ -4178,10 +4187,13 @@ async function partyFire(user,target,skill,epoch){await drawBattlePose(user,'fir
  try{await partyTween(1000,epoch,u=>{const v=u<.5?u*2:(1-u)*2,x=from.x+(to.x-from.x)*v,y=from.y+(to.y-from.y)*v-Math.sin(u*Math.PI*2)*user.height*.12;Object.assign(e.img.style,{left:(x-width/2)+'px',top:(y-width*126/360)+'px'});if(!struck&&u>=.5){struck=true;void partyHit(user,target,skill,epoch);}});}finally{e.remove();}
  if(!await battlePause(500,epoch))return;await drawBattlePose(user,'idle',true);
 }
-async function partyLightning(user,target,skill,epoch){await drawBattlePose(user,'lightning',true);if(!await battlePause(600,epoch))return;const from=bodyPoint(user),to=bodyPoint(target),dx=from.x-to.x,dy=from.y-to.y,dist=Math.hypot(dx,dy),width=dist/.8,height=width*170/512;
- // Beam source is at91% and impact at11% of its canvas. Align both to combatants.
- const e=effectImage(partyBattleAssets.fx.beam,{left:(to.x-width*.11)+'px',top:(to.y-height*.5)+'px',width:width+'px',height:height+'px',transformOrigin:'11% 50%',transform:'rotate('+Math.atan2(dy,dx)+'rad)'});
- try{if(!await battlePause(260,epoch))return;await partyHit(user,target,skill,epoch);await battlePause(500,epoch);}finally{e.remove();}if(battleAlive(epoch))await drawBattlePose(user,'idle',true);
+async function partyLightning(user,target,skill,epoch){
+ if(!await drawBattlePose(user,'lightning',true)||!battleAlive(epoch))return;
+ const started=performance.now();
+ if(!await battlePause(NARI_LIGHTNING_TIMING.release,epoch))return;
+ const from=nariLightningTrayPoint(user),to=bodyPoint(target),e=mirrorBeam(from,to);
+ try{if(!await battlePause(260,epoch))return;await partyHit(user,target,skill,epoch);if(!await battlePause(500,epoch))return;}finally{e.remove();}
+ if(await battlePause(Math.max(0,NARI_LIGHTNING_TIMING.duration-(performance.now()-started)*BATTLE_ACTION_SPEED),epoch))await drawBattlePose(user,'idle',true);
 }
 async function partyMelee(user,target,skill,epoch){
  const self=user===target,t=FIRST_BATTLE.timing,enemy=user.kind==='enemy',impact=enemy?t.enemyImpact:user.kind==='riccardo'?RICO_BASIC_TIMING.impact:user.kind==='seoyoon'?NARI_BASIC_TIMING.impact:t.impact,duration=enemy?t.enemyAttack:user.kind==='riccardo'?RICO_BASIC_TIMING.attack:user.kind==='seoyoon'?NARI_BASIC_TIMING.attack:t.attack;
@@ -5877,7 +5889,7 @@ loadMartRoom=function(id){
  return id==='mart-e'?Promise.all([room,loadManagerMap()]).then(([image])=>image):room;
 };
 function prepareManagerKnives(blob){return retimeBattleGif(blob,1/3.5,true);}
-async function retimeBattleGif(blob,factor,once=false,loop=false){
+async function retimeBattleGif(blob,factor,once=false,loop=false,extraFrameMs=null){
  const data=new Uint8Array(await blob.arrayBuffer());
  const decoder=new TextDecoder();
  if(data.length<14||!['GIF87a','GIF89a'].includes(decoder.decode(data.subarray(0,6))))throw Error('Invalid GIF animation');
@@ -5891,7 +5903,7 @@ async function retimeBattleGif(blob,factor,once=false,loop=false){
   throw Error('Incomplete GIF animation');
  }
  const headerSize=13+paletteSize(data[10]);
- let offset=headerSize,originalTime=0,duration=0,cut=0;
+ let offset=headerSize,originalTime=0,duration=0,cut=0,frameIndex=0;
  const output=[];
  if(loop){
   const extension=new Uint8Array([0x21,0xff,0x0b,...new TextEncoder().encode('NETSCAPE2.0'),3,1,0,0,0]);
@@ -5918,7 +5930,7 @@ async function retimeBattleGif(blob,factor,once=false,loop=false){
   offset=endOfSubBlocks(offset);
   if(label===0xf9&&data[first]===4){
    const delay=first+2;
-   originalTime+=(data[delay]|data[delay+1]<<8)||10;
+   originalTime+=((data[delay]|data[delay+1]<<8)||10)+Math.round((extraFrameMs?.[frameIndex++]||0)/10);
    // GIF delays are centiseconds. Delays below 20 ms are clamped by some browsers.
    const frameDelay=clamp(Math.round(originalTime*factor)-duration,2,65535);
    duration+=frameDelay;
@@ -6319,12 +6331,12 @@ const lightningBeforeManager=partyLightning;
 partyLightning=async function(user,target,skill,epoch){
  if(!mirrorReflects(target))return lightningBeforeManager(user,target,skill,epoch);
  battleHint(actionSentence(user,skill.name));
- await drawBattlePose(user,'lightning',true);
- if(!await battlePause(600,epoch))return;
- const from=bodyPoint(user),to=bodyPoint(target),outbound=mirrorBeam(from,to);
+ if(!await drawBattlePose(user,'lightning',true)||!battleAlive(epoch))return;
+ if(!await battlePause(NARI_LIGHTNING_TIMING.release,epoch))return;
+ const from=nariLightningTrayPoint(user),to=bodyPoint(target),outbound=mirrorBeam(from,to);
  try{if(!await battlePause(260,epoch))return;}finally{outbound.remove();}
  announceBattleEffect(tr('Reflected!'));
- const reflected=mirrorBeam(to,from);
+ const reflected=mirrorBeam(to,bodyPoint(user));
  try{
   if(!await battlePause(260,epoch))return;
   await partyHit(user,user,skill,epoch);
