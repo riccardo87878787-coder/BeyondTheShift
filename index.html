@@ -475,13 +475,106 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #titleScreen #titleTest span{font-size:clamp(12px,3.9cqw,30px)}
 #titleTestPanel{position:absolute;inset:0;z-index:4;display:grid;place-items:center;box-sizing:border-box;padding:5%;background:rgba(12,19,24,.86);color:#f5ead5}
 #titleTestPanel[hidden]{display:none!important}
-#titleLanguagePanel{position:absolute;inset:0;z-index:5;display:grid;place-items:center;box-sizing:border-box;padding:7%;background:rgba(8,13,17,.91);color:#f5ead5;font-family:BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+/* Embedded three-character Korean title subset, derived from Noto Serif CJK KR Bold.
+Copyright © 2017-2024 Adobe; distributed under the SIL Open Font License 1.1.
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font
+creation efforts of academic and linguistic communities, and to provide
+a free and open framework in which fonts may be shared and improved in
+partnership with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply to
+any document created using the fonts or their derivatives.
+
+DEFINITIONS
+
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components
+as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to,
+deleting, or substituting -- in part or in whole -- any of the
+components of the Original Version, by changing formats or by porting
+the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical writer
+or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in
+Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the
+corresponding Copyright Holder. This restriction only applies to the
+primary font name as presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole, must
+be distributed entirely under this license, and must not be distributed
+under any other license. The requirement for fonts to remain under this
+license does not apply to any document created using the Font Software.
+
+TERMINATION
+
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+*/
+@font-face{font-family:BTSTitleKorean;src:url('data:font/woff;base64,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') format('woff');font-weight:700;font-display:swap}
+#titleLanguagePanel{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none;transition:opacity 650ms ease-in-out}
 #titleLanguagePanel[hidden]{display:none!important}
-#titleLanguagePanel .titleLanguageBox{width:min(100%,360px);display:flex;flex-direction:column;align-items:stretch;gap:clamp(12px,3cqw,22px);text-align:center}
-#titleLanguagePanel h2{margin:0 0 12px;font:400 clamp(21px,6.3cqw,35px) BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;line-height:1.3;color:#f5ead5;white-space:nowrap}
-#titleLanguagePanel button{box-sizing:border-box;width:100%;min-height:52px;padding:12px 10px;font:400 clamp(18px,5cqw,28px) BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;line-height:1.2;color:#f5ead5;background:#142632;border:1px solid #b8a67b;border-radius:3px;box-shadow:none;text-align:center;cursor:pointer}
-#titleLanguagePanel button:is(:hover,:focus-visible){background:#243e4b;outline:1px solid #f5ead5;outline-offset:3px}
-#titleLanguagePanel .titleLanguageBack{width:auto;align-self:center;min-height:40px;background:none;border:0;font-size:clamp(13px,3.6cqw,18px);margin-top:2px}
+#titleScreen #titleLanguagePanel .titleChoice{pointer-events:none;color:#100e0c}
+#titleScreen #titleLanguageEnglish{top:79.8%}
+#titleScreen #titleLanguageKorean{top:85.0%}
+#titleScreen #titleLanguageKorean span{font:700 clamp(16px,4.3cqw,36px) BTSTitleKorean,"Noto Serif KR",serif;letter-spacing:.09em}
 #titleTestPanel .titleTestBox{width:100%;max-width:420px;max-height:90%;display:flex;flex-direction:column;gap:9px;padding:12px;box-sizing:border-box;border:1px solid #b8a67b;border-radius:8px;background:#132632f5;overflow:hidden}
 #titleTestPanel h2{margin:0 0 4px;text-align:center;font:400 clamp(20px,5cqw,28px) BTSChalk,Georgia,serif;color:#fff}
 #titleTestPanel .titleTestList{display:grid;gap:5px;overflow:auto;overscroll-behavior:contain;min-height:0}
@@ -499,6 +592,11 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #titleScreen.title-ready .titleLogo{animation:btsTitleAppear 1500ms 1500ms ease-in-out both}
 #titleScreen.title-ready .titleChoices{animation:btsTitleAppear 1000ms 3000ms ease-in-out both}
 #titleScreen.title-visible .titleBackdrop,#titleScreen.title-visible .titleLogo,#titleScreen.title-visible .titleChoices{animation:none;opacity:1}
+#titleScreen.title-visible .titleChoices{transition:opacity 650ms ease-in-out}
+#titleScreen.title-visible.title-language-mode .titleChoices{opacity:0;pointer-events:none}
+#titleScreen.title-language-mode .titleChoices .titleChoice{pointer-events:none}
+#titleScreen.title-language-visible #titleLanguagePanel{opacity:1}
+#titleScreen.title-language-visible #titleLanguagePanel:not([inert]) .titleChoice{pointer-events:auto}
 #titleScreen .titleLoading{position:absolute;left:0;right:0;top:80%;transform:translateY(-50%);margin:0;text-align:center;font:small-caps 600 clamp(16px,4.5cqw,36px) Georgia,serif;letter-spacing:.12em;opacity:0;pointer-events:none}
 #titleScreen.title-loading .titleBackdrop,#titleScreen.title-loading .titleLogo{animation:none;opacity:1}
 #titleScreen.title-loading .titleChoices{animation:none;opacity:0;transition:opacity 650ms ease-in-out;pointer-events:none}
@@ -14075,38 +14173,50 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  screen.querySelector('.titleFrame').append(testPanel);
  const testList=testPanel.querySelector('.titleTestList');
  const titleChoices=screen.querySelector('.titleChoices');
- const languageChooser=document.createElement('section');
- languageChooser.id='titleLanguagePanel';languageChooser.hidden=true;
- languageChooser.setAttribute('role','dialog');languageChooser.setAttribute('aria-modal','true');languageChooser.setAttribute('aria-labelledby','titleLanguageHeading');
- languageChooser.innerHTML='<div class="titleLanguageBox"><h2 id="titleLanguageHeading">CHOOSE LANGUAGE</h2><button type="button" data-new-game-language="en">English</button><button type="button" data-new-game-language="ko" lang="ko">한국어</button><button type="button" class="titleLanguageBack">Back</button></div>';
+ const languageChooser=document.createElement('nav');
+ languageChooser.id='titleLanguagePanel';languageChooser.hidden=true;languageChooser.inert=true;
+ languageChooser.setAttribute('aria-label','Choose language');
+ languageChooser.innerHTML='<button type="button" id="titleLanguageEnglish" class="titleChoice" data-new-game-language="en" aria-label="English"><span>English</span></button><button type="button" id="titleLanguageKorean" class="titleChoice" data-new-game-language="ko" lang="ko" aria-label="한국어"><span>한국어</span></button>';
  screen.querySelector('.titleFrame').append(languageChooser);
- function closeNewGameLanguage(restoreFocus=false){
-  languageChooser.hidden=true;titleChoices.inert=false;newButton.setAttribute('aria-expanded','false');
-  if(restoreFocus)newButton.focus({preventScroll:true});
+ let languageTransition=false;
+ const languageFadeMs=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?0:650;
+ function resetNewGameLanguage(){
+  screen.classList.remove('title-language-visible','title-language-mode');
+  languageChooser.hidden=true;languageChooser.inert=true;titleChoices.inert=false;
+  languageTransition=false;newButton.setAttribute('aria-expanded','false');
  }
- function showNewGameLanguage(){
-  if(choosing||newButton.disabled)return;
-  closeTitleTest();message.hidden=true;
+ function closeNewGameLanguage(){
+  // During loading keep the original commands hidden; no flash of New Game.
+  languageChooser.inert=true;screen.classList.remove('title-language-visible');
+  newButton.setAttribute('aria-expanded','false');
+ }
+ async function showNewGameLanguage(){
+  if(choosing||newButton.disabled||languageTransition||!languageChooser.hidden)return;
+  languageTransition=true;closeTitleTest();message.hidden=true;
   screen.classList.remove('title-ready');screen.classList.add('title-visible');
-  titleChoices.inert=true;languageChooser.hidden=false;newButton.setAttribute('aria-expanded','true');
-  languageChooser.querySelector('[data-new-game-language="en"]').focus({preventScroll:true});
+  titleChoices.inert=true;languageChooser.hidden=false;languageChooser.inert=true;
+  void screen.offsetWidth;
+  screen.classList.add('title-language-mode');
+  newButton.setAttribute('aria-expanded','true');
+  await wait(languageFadeMs());
+  screen.classList.add('title-language-visible');
+  await wait(languageFadeMs());
+  languageChooser.inert=false;languageTransition=false;
+  if(document.activeElement===document.body&&screen.matches(':focus-within')===false)languageChooser.querySelector('button').focus({preventScroll:true});
  }
  newButton.setAttribute('aria-controls','titleLanguagePanel');newButton.setAttribute('aria-expanded','false');
  for(const button of languageChooser.querySelectorAll('[data-new-game-language]')){
   button.onclick=()=>{
-   if(choosing||languageChooser.hidden)return;
+   if(choosing||languageChooser.hidden||languageChooser.inert||languageTransition)return;
    newGameLanguageChoice=button.dataset.newGameLanguage==='ko'?'ko':'en';
-   closeNewGameLanguage();void choose('new');
+   void choose('new');
   };
  }
- languageChooser.querySelector('.titleLanguageBack').onclick=()=>closeNewGameLanguage(true);
- languageChooser.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeNewGameLanguage(true);}
-  else if(e.key==='Tab'){
-   const buttons=[...languageChooser.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
-   if((e.shiftKey&&i<=0)||(!e.shiftKey&&i===buttons.length-1)){
-    e.preventDefault();buttons[e.shiftKey?buttons.length-1:0].focus();
-   }
+ languageChooser.addEventListener('keydown',async e=>{
+  if(e.key==='Escape'&&!choosing&&!languageTransition){
+   e.preventDefault();e.stopPropagation();languageTransition=true;closeNewGameLanguage();
+   await wait(languageFadeMs());languageChooser.hidden=true;screen.classList.remove('title-language-mode');
+   await wait(languageFadeMs());titleChoices.inert=false;newButton.focus({preventScroll:true});languageTransition=false;
   }
  });
  function closeTitleTest(){testPanel.hidden=true;testButton.setAttribute('aria-expanded','false');}
@@ -14227,7 +14337,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
   }
  }
 
- function refreshButtons(){newButton.disabled=false;loadButton.disabled=!readRpgSave();testButton.disabled=!ENABLE_HONGDEON_TEST;}
+ function refreshButtons(){resetNewGameLanguage();newButton.disabled=false;loadButton.disabled=!readRpgSave();testButton.disabled=!ENABLE_HONGDEON_TEST;}
  function loadTitleImage(image){
   return new Promise(resolve=>{
    const finish=ok=>{
