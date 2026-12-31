@@ -475,6 +475,13 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #titleScreen #titleTest span{font-size:clamp(12px,3.9cqw,30px)}
 #titleTestPanel{position:absolute;inset:0;z-index:4;display:grid;place-items:center;box-sizing:border-box;padding:5%;background:rgba(12,19,24,.86);color:#f5ead5}
 #titleTestPanel[hidden]{display:none!important}
+#titleLanguagePanel{position:absolute;inset:0;z-index:5;display:grid;place-items:center;box-sizing:border-box;padding:7%;background:rgba(8,13,17,.91);color:#f5ead5;font-family:BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#titleLanguagePanel[hidden]{display:none!important}
+#titleLanguagePanel .titleLanguageBox{width:min(100%,360px);display:flex;flex-direction:column;align-items:stretch;gap:clamp(12px,3cqw,22px);text-align:center}
+#titleLanguagePanel h2{margin:0 0 12px;font:400 clamp(21px,6.3cqw,35px) BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;line-height:1.3;color:#f5ead5;white-space:nowrap}
+#titleLanguagePanel button{box-sizing:border-box;width:100%;min-height:52px;padding:12px 10px;font:400 clamp(18px,5cqw,28px) BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;line-height:1.2;color:#f5ead5;background:#142632;border:1px solid #b8a67b;border-radius:3px;box-shadow:none;text-align:center;cursor:pointer}
+#titleLanguagePanel button:is(:hover,:focus-visible){background:#243e4b;outline:1px solid #f5ead5;outline-offset:3px}
+#titleLanguagePanel .titleLanguageBack{width:auto;align-self:center;min-height:40px;background:none;border:0;font-size:clamp(13px,3.6cqw,18px);margin-top:2px}
 #titleTestPanel .titleTestBox{width:100%;max-width:420px;max-height:90%;display:flex;flex-direction:column;gap:9px;padding:12px;box-sizing:border-box;border:1px solid #b8a67b;border-radius:8px;background:#132632f5;overflow:hidden}
 #titleTestPanel h2{margin:0 0 4px;text-align:center;font:400 clamp(20px,5cqw,28px) BTSChalk,Georgia,serif;color:#fff}
 #titleTestPanel .titleTestList{display:grid;gap:5px;overflow:auto;overscroll-behavior:contain;min-height:0}
@@ -1934,6 +1941,8 @@ const MAP_DIRECTIONS={down:'sud',up:'nord',left:'ovest',right:'est'};
 const MICHAEL_IDLE=PARTY_IDLE_SPRITES.taeho;
 partyMembers.michael={name:{ko:'Taeho',en:'Taeho'},level:4,hp:215,maxHp:215,ep:22,maxEp:22,joined:false,card:'Michael/file_00000000142082119cba575c5d45508b.png'};
 const partySlots=['riccardo',null,null,null];let won=50000,language='ko',languageUnlocked=false;
+// The chosen narrative language is separate from the scripted initial language barrier.
+let newGameLanguageChoice='en';
 function updateMember(id,patch){const member=partyMembers[id];if(!member)return;Object.assign(member,patch);member.level=clamp(Math.trunc(member.level)||1,1,LIMITS.level);member.maxHp=clamp(Math.trunc(member.maxHp)||1,1,LIMITS.hp);member.maxEp=clamp(Math.trunc(member.maxEp)||0,0,member.epLimit||LIMITS.ep);member.hp=clamp(Math.trunc(member.hp)||0,0,member.maxHp);member.ep=clamp(Math.trunc(member.ep)||0,0,member.maxEp);renderMenu();}
 function assignMember(slot,id){if(slot<0||slot>3||id!==null&&(!partyMembers[id]||partyMembers[id].joined===false))return;const old=partySlots.indexOf(id);if(id&&old>=0)partySlots[old]=null;partySlots[slot]=id;renderMenu();}
 function changeWon(amount){won=clamp(won+Math.trunc(amount||0),0,LIMITS.won);renderMenu();}
@@ -1967,7 +1976,7 @@ function openLanguage(){$('languagePage').hidden=false;renderMenu();}
 $('menuOpen').onclick=openMenu;$('menuClose').onclick=closeMenu;$('languageBack').onclick=()=>{if(!autoMenu)$('languagePage').hidden=true;};
 document.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{if(!autoMenu){language=b.dataset.language;renderMenu();}});
 async function runAutomaticMenu(){
- const epoch=sceneEpoch;
+ const epoch=sceneEpoch,chosen=newGameLanguageChoice==='ko'?'ko':'en';
  let finished=false;
  try{
   openMenu(true);autoMenu=true;$('rpgMenu').classList.add('auto');
@@ -1978,10 +1987,10 @@ async function runAutomaticMenu(){
   // The navigation and portrait already exist: showing the language page needs no rebuild.
   $('languagePage').hidden=false;
   if(!await step(950))return;
-  const englishButton=document.querySelector('[data-language="en"]');
-  englishButton.classList.add('auto-focus');
+  const chosenButton=$('languageChoices').querySelector('[data-language="'+chosen+'"]');
+  chosenButton.classList.add('auto-focus');
   if(!await step(650))return;
-  languageUnlocked=true;setGameLanguage('en',{persist:false});
+  languageUnlocked=true;setGameLanguage(chosen,{persist:true});
   if(!await step(1000))return;
   finished=true;
  }finally{
@@ -2712,7 +2721,7 @@ const NARI_BASIC_TIMING={impact:280,attack:720,hurt:770};
 const NATIVE_BATTLE_ART={
  'Battle/Rico/Rico_guardia_retro.gif':{bodyHeight:622,foot:305,ground:686},
  'Battle/Rico/Rico_Attacco_Padella_v4.gif':{bodyHeight:622,foot:387.5,ground:686},
- 'Battle/Rico/Rico_Vittoria_5Giri.gif':{bodyHeight:621,foot:317,ground:685},
+ 'Battle/Rico/Rico_Vittoria_5Giri_v2.gif':{bodyHeight:622,foot:296,ground:687},
  'Battle/Nari/Nari_Guardia_Vassoio.gif':{bodyHeight:665,foot:181,ground:684},
  'Battle/Nari/Nari_Attacco_Vassoio.gif':{bodyHeight:665,foot:301,ground:684},
  'Battle/Nari/Nari_Danno_Ricevuto.gif':{bodyHeight:665,foot:281,ground:684},
@@ -2721,7 +2730,7 @@ const NATIVE_BATTLE_ART={
 function nativeVictoryGif(blob){return retimeBattleGif(blob,1,true);}
 const FIRST_BATTLE={
  background:'Map/file_000000004b808209ac31d0be04302bdb.png',
- riccardo:{idle:'Battle/Rico/Rico_guardia_retro.gif',attack:'Battle/Rico/Rico_Attacco_Padella_v4.gif',hurt:'Battle/Rico/Rico_Danno_Ricevuto_v2.gif',victory:'Battle/Rico/Rico_Vittoria_5Giri.gif'},
+ riccardo:{idle:'Battle/Rico/Rico_guardia_retro.gif',attack:'Battle/Rico/Rico_Attacco_Padella_v4.gif',hurt:'Battle/Rico/Rico_Danno_Ricevuto_v2.gif',victory:'Battle/Rico/Rico_Vittoria_5Giri_v2.gif'},
  enemy:{idle:'Enemy/file_00000000e3608209879d9dcd34bccb34.gif',attack:'Enemy/file_0000000041a482099abeaba46b3e57dd.gif',hurt:'Enemy/nemico_affamato_danno.gif'},
  enemyStats:{hp:60,attack:25,defense:0},baseAttack:15,
  // Coordinate nell'area superiore: gli altri tre posti restano liberi.
@@ -3165,7 +3174,7 @@ async function startDinnerMontage(){
  const epoch=++storyEpoch;storyPhase='montage';setStoryBusy(true);closeDialogue(false);$('speech').hidden=true;reactionTime=0;$('reaction').hidden=true;dinnerReader.clear();dinnerFrame.style.opacity='0';dinnerMontage.hidden=false;dinnerMontage.focus({preventScroll:true});$('dinnerRetry').hidden=true;
  let images;try{images=await loadDinnerImages();}catch(e){if(!storyValid(epoch))return;storyPhase='montage-error';$('dinnerError').textContent=e.message;$('dinnerRetry').hidden=false;return;}
  if(!storyValid(epoch))return;
- const shot=$('dinnerMontageImage'),lang=savedLanguage()||(language==='ko'?'ko':'en'),valid=()=>storyValid(epoch)&&!dinnerMontage.hidden&&storyPhase==='montage';
+ const shot=$('dinnerMontageImage'),lang=language==='ko'?'ko':'en',valid=()=>storyValid(epoch)&&!dinnerMontage.hidden&&storyPhase==='montage';
  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  for(let i=0;i<images.length;i++){
   if(!valid())return;
@@ -3673,7 +3682,7 @@ for(const [id,en] of Object.entries(NPC_EN))if(NPC_LINES[id])bilingual(en,NPC_LI
 translateLines(ENGLISH_SCENE,[
  '됐어요. 그럼 아까 말씀드린 요리사 자리 말인데요…',
  '잠깐… 이제 말이 알아들려요!',
- '네. 언어 설정을 영어로 바꿨거든요.',
+ '네. 언어 설정을 한국어로 바꿨거든요.',
  '그러니까… 그것만 하면 되는 거였어요?',
  '네. 이제 일자리 얘기로 돌아가도 될까요?',
  '지금까지 한국어를 공부해 왔는데…',
@@ -14065,6 +14074,41 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  testPanel.innerHTML='<div class="titleTestBox"><h2>Test</h2><div class="titleTestList"></div><button class="titleTestBack" type="button">Back</button></div>';
  screen.querySelector('.titleFrame').append(testPanel);
  const testList=testPanel.querySelector('.titleTestList');
+ const titleChoices=screen.querySelector('.titleChoices');
+ const languageChooser=document.createElement('section');
+ languageChooser.id='titleLanguagePanel';languageChooser.hidden=true;
+ languageChooser.setAttribute('role','dialog');languageChooser.setAttribute('aria-modal','true');languageChooser.setAttribute('aria-labelledby','titleLanguageHeading');
+ languageChooser.innerHTML='<div class="titleLanguageBox"><h2 id="titleLanguageHeading">CHOOSE LANGUAGE</h2><button type="button" data-new-game-language="en">English</button><button type="button" data-new-game-language="ko" lang="ko">한국어</button><button type="button" class="titleLanguageBack">Back</button></div>';
+ screen.querySelector('.titleFrame').append(languageChooser);
+ function closeNewGameLanguage(restoreFocus=false){
+  languageChooser.hidden=true;titleChoices.inert=false;newButton.setAttribute('aria-expanded','false');
+  if(restoreFocus)newButton.focus({preventScroll:true});
+ }
+ function showNewGameLanguage(){
+  if(choosing||newButton.disabled)return;
+  closeTitleTest();message.hidden=true;
+  screen.classList.remove('title-ready');screen.classList.add('title-visible');
+  titleChoices.inert=true;languageChooser.hidden=false;newButton.setAttribute('aria-expanded','true');
+  languageChooser.querySelector('[data-new-game-language="en"]').focus({preventScroll:true});
+ }
+ newButton.setAttribute('aria-controls','titleLanguagePanel');newButton.setAttribute('aria-expanded','false');
+ for(const button of languageChooser.querySelectorAll('[data-new-game-language]')){
+  button.onclick=()=>{
+   if(choosing||languageChooser.hidden)return;
+   newGameLanguageChoice=button.dataset.newGameLanguage==='ko'?'ko':'en';
+   closeNewGameLanguage();void choose('new');
+  };
+ }
+ languageChooser.querySelector('.titleLanguageBack').onclick=()=>closeNewGameLanguage(true);
+ languageChooser.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeNewGameLanguage(true);}
+  else if(e.key==='Tab'){
+   const buttons=[...languageChooser.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+   if((e.shiftKey&&i<=0)||(!e.shiftKey&&i===buttons.length-1)){
+    e.preventDefault();buttons[e.shiftKey?buttons.length-1:0].focus();
+   }
+  }
+ });
  function closeTitleTest(){testPanel.hidden=true;testButton.setAttribute('aria-expanded','false');}
  function showTitleTest(){
   if(choosing||testButton.disabled||!ENABLE_HONGDEON_TEST)return;
@@ -14160,7 +14204,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  function prologueFade(opacity,ms){return narrativeFade(prologueFrame,opacity,ms);}
  async function playPrologue(blobs,first){
   let current=first,pending=null;
-  const lang=savedLanguage()||(language==='ko'?'ko':'en');
+  const lang=newGameLanguageChoice==='ko'?'ko':'en';
   titlePrologueActive=true;prologue.hidden=false;prologue.focus({preventScroll:true});prologueFrame.style.opacity='0';
   try{
    for(let i=0;i<prologueScenes.length;i++){
@@ -14249,7 +14293,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  }
  async function choose(mode,testKey=null){
   if(choosing||mode==='load'&&!readRpgSave()||mode==='test'&&(!testKey||!ENABLE_HONGDEON_TEST))return;
-  choosing=true;message.hidden=true;titleStartupMode=mode;lastTitleTest=testKey;newPrologueDone=false;closeTitleTest();
+  choosing=true;message.hidden=true;titleStartupMode=mode;lastTitleTest=testKey;newPrologueDone=false;closeTitleTest();closeNewGameLanguage();
   newButton.disabled=loadButton.disabled=testButton.disabled=true;resetInput();
   // Keep the artwork while the choices fade into the illustrated loading screen.
   screen.classList.remove('title-ready');screen.classList.add('title-visible');
@@ -14295,7 +14339,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
 
   // updateIntro sees the newly revealed station, waits briefly, and starts the original train.
  }
- newButton.onclick=()=>void choose('new');loadButton.onclick=()=>void choose('load');
+ newButton.onclick=showNewGameLanguage;loadButton.onclick=()=>void choose('load');
  const originalLoaderRetry=$('retryLoad').onclick;
  $('retryLoad').onclick=()=>{
   if(!['new','test'].includes(titleStartupMode)||!screen.hidden)return originalLoaderRetry();
