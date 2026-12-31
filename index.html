@@ -626,7 +626,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </style>
 
 <style id="btsNewMenuIvory">
-#rpgMenu{container-type:size;background:#171615 url('NewMen%C3%B9/file_0000000040049209a00d0a17dd5c1a0e.png') center/100% 100% no-repeat}
+#rpgMenu{container-type:size;background:#000}
+/* Independent menu views: the home view is removed from layout and focus
+   whenever Language or Save is active. No home artwork remains underneath. */
+#rpgMenuHome{position:absolute;inset:0;background:#171615 url('NewMen%C3%B9/file_0000000040049209a00d0a17dd5c1a0e.png') center/100% 100% no-repeat}
+#rpgMenu:has(> #languagePage:not([hidden]), > #btsSaveOverlay)>#rpgMenuHome{display:none!important}
 #rpgMenu #partySlots{left:2.8%;width:61%;top:3.7%;height:92.6%;gap:0}
 #rpgMenu #partySlots .member-card{position:absolute;inset:auto;left:50%;top:50%;width:min(100%,36.2cqh);height:auto;aspect-ratio:1609/977;transform:translate(-50%,-50%);container-type:inline-size;border:0;border-radius:2.8cqw;background:transparent;box-shadow:none;overflow:hidden}
 #rpgMenu #partySlots .member-card::before,#rpgMenu #partySlots .member-card::after{display:none!important;content:none!important}
@@ -723,15 +727,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #equipCanvas #equipHint{left:5%;top:87.7%;width:90%;background:transparent;font-size:3.15cqw;line-height:1.1}
 #equipCanvas #equipBack,#equipCanvas #equipConfirm{top:91.2%;height:6.5%;width:42%;font-size:5cqw;color:#f3ede0!important;font-weight:400}
 #equipCanvas #equipBack{left:5%}#equipCanvas #equipConfirm{right:5%}
-#rpgMenu #languagePage{position:absolute;inset:0;z-index:8;border:0;padding:0;background:#0009;display:grid;place-items:center}
-#rpgMenu #languagePage::before{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:3/2;background:url('NewMen%C3%B9/file_000000002e249211a9024df73d0f6af1.png') center/100% 100% no-repeat;clip-path:inset(8.7% 0 8.7% 0);pointer-events:none}
-#rpgMenu #languageTitle,#rpgMenu #languageChoices,#rpgMenu #languageBack{position:absolute;left:4%;right:4%;width:92%;margin:0;padding:0;background:none;border:0;border-radius:0}
-#rpgMenu #languageTitle{top:calc(50% - 26.8cqw);height:8.8cqw;display:grid;place-items:center;font:400 5.3cqw/1 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
-#rpgMenu #languageChoices{top:calc(50% - 13.3cqw);height:27.3cqw;display:grid;grid-template-rows:1fr 1fr;gap:2.1cqw;left:4.1%;right:4.1%;width:91.8%;font-size:5.5cqw}
+#rpgMenu #languagePage{position:absolute;inset:0;z-index:8;border:0;padding:0;background:#000;display:grid;place-items:center}
+#languagePanel{position:relative;width:min(100%,150cqh);aspect-ratio:3/2;container-type:size}
+#languagePanel::before{content:'';position:absolute;inset:0;background:url('NewMen%C3%B9/file_000000002e249211a9024df73d0f6af1.png') center/100% 100% no-repeat;clip-path:inset(8.7% 0 8.7% 0);pointer-events:none}
+/* Coordinates refer to the 1536x1024 original Language image, not viewport height.
+   Header lies between the upper inner border (y=104) and separator (y=256). */
+#rpgMenu #languagePanel #languageTitle,#rpgMenu #languagePanel #languageChoices,#rpgMenu #languagePanel #languageBack{position:absolute;left:4%;right:4%;width:92%;margin:0;padding:0;background:none;border:0;border-radius:0}
+#rpgMenu #languagePanel #languageTitle{top:10.2%;height:14.8%;display:flex;align-items:center;justify-content:center;text-align:center;font:400 5.3cqw/1 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+/* Optical centering compensates for different Latin/Hangul glyph metrics. */
+#rpgMenu #languagePanel #languageTitle:lang(en){transform:translateY(-.125em)}
+#rpgMenu #languagePanel #languageTitle:lang(ko){transform:translate(.032em,.02em)}
+#rpgMenu #languagePanel #languageChoices{top:29.9%;height:40.5%;display:grid;grid-template-rows:1fr 1fr;gap:3.3cqh;left:4.1%;right:4.1%;width:91.8%;font-size:5.5cqw}
+#rpgMenu #languageChoices button{display:flex;align-items:center;justify-content:center;line-height:1}
 #rpgMenu #languageChoices button[aria-pressed=true]{background:#bba16e25;outline:0;box-shadow:inset 0 0 0 1px #bba16e}
-#rpgMenu #languageBack{top:calc(50% + 16.8cqw);height:9.8cqw;font-size:4.8cqw}
-#btsSaveOverlay{position:absolute;inset:0;z-index:950;background:#0009;display:grid;place-items:center;container-type:size}
-#btsSavePanel{position:relative;width:100%;aspect-ratio:4/3;max-height:90%;background:#151515 url('NewMen%C3%B9/file_0000000099f492098c639e6e1b99fb1f.png') center/100% 100% no-repeat;container-type:size}
+#rpgMenu #languagePanel #languageBack{top:75.1%;height:14.2%;display:flex;align-items:center;justify-content:center;font-size:4.8cqw;line-height:1}
+#btsSaveOverlay{position:absolute;inset:0;z-index:950;background:#000;display:grid;place-items:center;container-type:size}
+#btsSavePanel{position:relative;width:min(100%,120cqh);aspect-ratio:4/3;background:#151515 url('NewMen%C3%B9/file_0000000099f492098c639e6e1b99fb1f.png') center/100% 100% no-repeat;container-type:size}
 #btsSavePanel button{color:#f3ede0;font-family:inherit;font-weight:400;text-shadow:none;background:transparent;border:0;border-radius:0;min-height:0;min-width:0;padding:0}
 #btsSaveHeading{position:absolute;left:5%;right:5%;top:3%;height:13.8%;display:grid;place-items:center;font-size:6cqw;margin:0;font-weight:400}
 #btsSaveRows{position:absolute;left:4.2%;right:4.2%;top:22.2%;bottom:20.6%;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:4.5%}
@@ -749,6 +760,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #btsSaveConfirm nav{display:flex;width:100%;justify-content:space-evenly}
 #btsSaveConfirm button{padding:2cqw 5cqw;border-bottom:1px solid #bba16e;font-size:4.5cqw}
 #btsSaveOverlay.btsSaveTitleOverlay{z-index:2147483640}
+#titleScreen:has(> #btsSaveOverlay)>.titleFrame{visibility:hidden}
 #btsSaveOverlay.btsSaveTitleOverlay #btsSavePanel{width:min(100%,56.25dvh)}
 @media(orientation:portrait){#btsSaveOverlay.btsSaveTitleOverlay #btsSavePanel{width:100%}}
 
@@ -807,7 +819,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="reaction" hidden><img id="reactionImage" src="icons/Balloon_interrogativo-1.png" alt="?"></div>
   <div id="joystick" hidden><div id="stick"></div></div>
   <button id="menuOpen" hidden>메뉴</button>
-  <section id="rpgMenu" hidden aria-label="Game menu"><div id="partySlots"></div><nav id="menuNav"></nav><div id="wallet"></div><button id="menuClose"></button><div id="languagePage" hidden><h2 id="languageTitle"></h2><div id="languageChoices"><button data-language="en">English</button><button data-language="ko">한국어</button></div><button id="languageBack"></button></div></section><div id="fade"></div>
+  <section id="rpgMenu" hidden aria-label="Game menu"><div id="rpgMenuHome"><div id="partySlots"></div><nav id="menuNav"></nav><div id="wallet"></div><button id="menuClose"></button></div><section id="languagePage" hidden aria-labelledby="languageTitle"><div id="languagePanel"><h2 id="languageTitle"></h2><div id="languageChoices"><button data-language="en">English</button><button data-language="ko">한국어</button></div><button id="languageBack"></button></div></section></section><div id="fade"></div>
 <section id="destinations" hidden role="dialog" aria-modal="true" aria-label="Bus destinations"><div id="destinationPanel"><img id="destinationSkin" src="Menu/file_0000000058f08209bf1a209d9e6b9d3c.png" alt="" onerror="this.hidden=true"><h2 id="destinationTitle">DESTINATIONS</h2><div id="destinationList"></div><button id="destinationBack">BACK</button></div></section>
   <div id="loading"><strong id="loadingTitle">Loading…</strong><p id="loadingText"></p><button id="retryLoad" hidden>Retry</button></div>
 </main>
@@ -2144,9 +2156,9 @@ function renderMenu(){
  god.disabled=autoMenu;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));
  god.onclick=()=>{if(autoMenu)return;godMode=!godMode;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));};
  $('menuNav').appendChild(god);
- $('wallet').textContent=new Intl.NumberFormat(language==='ko'?'ko-KR':'en-US').format(won)+' ₩';$('menuClose').textContent=language==='ko'?'닫기':'Close';$('languageTitle').textContent=language==='ko'?'언어':'Language';$('languageBack').textContent=language==='ko'?'뒤로':'Back';$('menuOpen').textContent=language==='ko'?'메뉴':'Menu';document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
+ $('wallet').textContent=new Intl.NumberFormat(language==='ko'?'ko-KR':'en-US').format(won)+' ₩';$('menuClose').textContent=language==='ko'?'닫기':'Close';$('languageTitle').textContent=language==='ko'?'언어':'Language';$('languageTitle').lang=language;$('languageBack').textContent=language==='ko'?'뒤로':'Back';$('menuOpen').textContent=language==='ko'?'메뉴':'Menu';document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
 }
-function openMenu(scripted=false){if((!menuUnlocked&&!scripted)||ending||transitioning||intro||dialogue||destinationOpen)return;resetInput();menuOpen=true;renderMenu();$('rpgMenu').hidden=false;$('languagePage').hidden=true;clearMarkers();}
+function openMenu(scripted=false){if((!menuUnlocked&&!scripted)||ending||transitioning||intro||dialogue||destinationOpen)return;resetInput();menuOpen=true;closeBtsSavePanel();$('languagePage').hidden=true;renderMenu();$('rpgMenu').hidden=false;clearMarkers();}
 function clearMenuPresentation(){
  const menu=$('rpgMenu');
  if(menu.contains(document.activeElement))document.activeElement.blur();
@@ -2159,8 +2171,8 @@ function clearMenuPresentation(){
  $('menuNav').replaceChildren();
 }
 function closeMenu(){if(autoMenu)return;menuOpen=false;clearMenuPresentation();resetInput();}
-function openLanguage(){$('languagePage').hidden=false;renderMenu();}
-$('menuOpen').onclick=openMenu;$('menuClose').onclick=closeMenu;$('languageBack').onclick=()=>{if(!autoMenu)$('languagePage').hidden=true;};
+function openLanguage(){closeBtsSavePanel();$('languagePage').hidden=false;renderMenu();$('languageChoices').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});}
+$('menuOpen').onclick=openMenu;$('menuClose').onclick=closeMenu;$('languageBack').onclick=()=>{if(!autoMenu){$('languagePage').hidden=true;$('menuNav').querySelector('[data-menu-index="7"]')?.focus({preventScroll:true});}};
 document.querySelectorAll('[data-language]').forEach(b=>b.onclick=()=>{if(!autoMenu){language=b.dataset.language;renderMenu();}});
 async function runAutomaticMenu(){
  const epoch=sceneEpoch,chosen=newGameLanguageChoice==='ko'?'ko':'en';
@@ -4790,7 +4802,8 @@ async function fadeMenuPage(action){if(menuFadeBusy)return false;menuFadeBusy=tr
 // Capture only page navigation. Item selection, equip selection and counter skipping stay immediate.
 let menuReplay=false;
 document.addEventListener('click',e=>{if(menuReplay)return;const b=e.target.closest?.('button');if(!b)return;
- const ids=['menuOpen','menuClose','inventoryBack','languageBack','equipBack','progressionBack'];const nav=b.closest('#menuNav')&&['0','1','2','3','7'].includes(b.dataset.menuIndex);
+ const ids=['menuOpen','menuClose','inventoryBack','languageBack','equipBack','progressionBack'];const nav=b.closest('#menuNav')&&['0','1','2','3','5','7'].includes(b.dataset.menuIndex);
+ if(b.id==='btsSaveBack'&&b.closest('#rpgMenu'))ids.push('btsSaveBack');
  if(!ids.includes(b.id)&&!nav)return;if(b.disabled||autoMenu||equipTutorial)return;
  if(b.id==='menuOpen'&&(!menuUnlocked||intro||dialogue||transitioning||ending))return;
  e.preventDefault();e.stopImmediatePropagation();if(menuFadeBusy)return;void fadeMenuPage(()=>{menuReplay=true;try{b.click();}finally{menuReplay=false;}});
@@ -15166,15 +15179,16 @@ function openBtsSavePanel(mode='save',onLoad=null){
  closeBtsSavePanel();
  const test=mode==='save'&&btsSaveIsTest(),ko=(mode==='load'?(savedLanguage()||language):language)==='ko',label=(en,kr)=>ko?kr:en;
  btsEnsureSlots(test);
- const host=mode==='load'?$('titleScreen'):game,overlay=document.createElement('section');
- overlay.id='btsSaveOverlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',label(mode==='save'?'Save':'Load',mode==='save'?'저장':'불러오기'));
+ const host=mode==='load'?$('titleScreen'):$('rpgMenu'),overlay=document.createElement('section');
+ if(mode==='save')$('languagePage').hidden=true;
+ overlay.id='btsSaveOverlay';overlay.setAttribute('role','region');overlay.setAttribute('aria-label',label(mode==='save'?'Save':'Load',mode==='save'?'저장':'불러오기'));
  overlay.innerHTML='<div id="btsSavePanel"><h2 id="btsSaveHeading"></h2><div id="btsSaveRows"></div><div id="btsSaveFooter"><button id="btsSaveBack" type="button"></button><span id="btsSaveStatus" role="status"></span></div></div>';
  if(mode==='load')overlay.classList.add('btsSaveTitleOverlay');
  host.append(overlay);
  const panel=overlay.querySelector('#btsSavePanel'),rows=overlay.querySelector('#btsSaveRows'),status=overlay.querySelector('#btsSaveStatus');
  overlay.addEventListener('pointerdown',e=>e.stopPropagation());
  overlay.querySelector('#btsSaveHeading').textContent=label(mode==='save'?'SAVE':'LOAD',mode==='save'?'저장':'불러오기');
- overlay.querySelector('#btsSaveBack').textContent=label('BACK','뒤로');overlay.querySelector('#btsSaveBack').onclick=closeBtsSavePanel;
+ overlay.querySelector('#btsSaveBack').textContent=label('BACK','뒤로');overlay.querySelector('#btsSaveBack').onclick=()=>{closeBtsSavePanel();if(mode==='save')$('menuNav').querySelector('[data-menu-index="5"]')?.focus({preventScroll:true});else $('titleLoad')?.focus({preventScroll:true});};
  function perform(index){
   if(mode==='load'){if(btsReadSlot(index)&&onLoad){if(!btsActivateSaveSlot(index)){status.textContent=label('Load failed','불러오기 실패');return;}closeBtsSavePanel();onLoad(index);}return;}
   const ok=saveRpgGame(index);status.textContent=ok?label('Saved','저장 완료'):label('Save failed','저장 실패');if(ok)paint();
@@ -15199,6 +15213,7 @@ function openBtsSavePanel(mode='save',onLoad=null){
   }
  }
  paint();
+ overlay.querySelector('.btsSaveRow:not(:disabled), #btsSaveBack')?.focus({preventScroll:true});
 }
 const btsCloseMenuBeforeSlots=closeMenu;
 closeMenu=function(){if(!autoMenu)closeBtsSavePanel();return btsCloseMenuBeforeSlots();};
