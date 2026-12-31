@@ -301,11 +301,8 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 @media(prefers-reduced-motion:reduce){.battle-damage{animation-duration:.1s}}
 
 /* PRIMO SERVIZIO · montaggio, notte e incontro sulla mappa */
-#dinnerMontage{position:absolute;inset:0;z-index:32;background:#000;display:grid;place-items:center;pointer-events:auto}
-#dinnerMontageImage{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;opacity:0}
-#dinnerMontageImage.playing{animation:dinnerShot 3s linear both}
-@keyframes dinnerShot{0%{opacity:0}18%,78%{opacity:1}100%{opacity:0}}
-#dinnerCaption{position:absolute;left:6%;right:6%;bottom:6%;margin:0;padding:12px;color:#fff5df;background:#000b;text-align:center;font:bold clamp(12px,3.4vw,19px)/1.5 Georgia,serif;text-shadow:1px 1px #000;pointer-events:none}
+#dinnerMontage{position:absolute;inset:0;z-index:32;background:#000;display:grid;place-items:center;pointer-events:auto;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:none}
+#dinnerMontage[hidden]{display:none!important}
 #dinnerRetry{position:absolute;left:12%;right:12%;top:40%;padding:20px;background:#102631;border:2px solid #b8cad6;text-align:center}
 #dinnerRetry p{overflow-wrap:anywhere;font-size:13px}
 #storyNightLighting{position:absolute;inset:0;z-index:3;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
@@ -313,7 +310,6 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 #game:has(> #scene.story-night) > #seoulNativeViewport{filter:brightness(.37) saturate(.7) sepia(.12) hue-rotate(12deg)}
 #scene.story-night .actor{filter:brightness(.8) saturate(.85)}
 #game.story-busy #sideControls,#game.story-busy #menuOpen,#game.story-busy #testHongdeonButton{visibility:hidden}
-@media(prefers-reduced-motion:reduce){#dinnerMontageImage.playing{animation-name:dinnerShot}}
 
 #speech .speech-tail{position:absolute;max-width:none;pointer-events:none;image-rendering:pixelated;z-index:0}
 
@@ -452,16 +448,16 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 
 #btsPrologue{position:absolute;inset:0;background:#000;z-index:5;display:grid;place-items:center;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;outline:none}
 #btsPrologue[hidden]{display:none!important}
-#btsPrologue .prologueFrame{position:relative;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);container-type:inline-size;overflow:hidden;isolation:isolate;opacity:0}
-@supports(height:100dvh){#btsPrologue .prologueFrame{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw)}}
-#btsPrologue .prologueArt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
-#btsPrologue .prologueCaption{position:absolute;left:0;right:0;bottom:0;padding:7% 6% 8%;min-height:29%;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.54) 23%,rgba(0,0,0,.72));box-sizing:border-box}
-#btsPrologue .prologueText{white-space:pre-wrap;overflow-wrap:break-word;margin:0;font:400 clamp(13px,4.5cqw,28px)/1.38 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;text-align:left;color:#fff;text-shadow:0 1px 3px #000}
-#btsPrologue .prologueWord{white-space:nowrap}
-#btsPrologue .prologueNext{height:1.1em;line-height:1;text-align:right;font-size:clamp(12px,4cqw,24px);margin-top:2%;color:#fff;visibility:hidden}
-#btsPrologue .prologueNext.is-ready{visibility:visible;animation:prologueBlink 1.2s ease-in-out infinite}
+:is(#btsPrologue,#dinnerMontage) .prologueFrame{position:relative;width:min(100vw,56.25vh);height:min(100vh,177.7778vw);container-type:inline-size;overflow:hidden;isolation:isolate;opacity:0}
+@supports(height:100dvh){:is(#btsPrologue,#dinnerMontage) .prologueFrame{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw)}}
+:is(#btsPrologue,#dinnerMontage) .prologueArt{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+:is(#btsPrologue,#dinnerMontage) .prologueCaption{position:absolute;left:0;right:0;bottom:0;padding:7% 6% 8%;min-height:29%;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.54) 23%,rgba(0,0,0,.72));box-sizing:border-box}
+:is(#btsPrologue,#dinnerMontage) .prologueText{white-space:pre-wrap;overflow-wrap:break-word;margin:0;font:400 clamp(13px,4.5cqw,28px)/1.38 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;text-align:left;color:#fff;text-shadow:0 1px 3px #000}
+:is(#btsPrologue,#dinnerMontage) .prologueWord{white-space:nowrap}
+:is(#btsPrologue,#dinnerMontage) .prologueNext{height:1.1em;line-height:1;text-align:right;font-size:clamp(12px,4cqw,24px);margin-top:2%;color:#fff;visibility:hidden}
+:is(#btsPrologue,#dinnerMontage) .prologueNext.is-ready{visibility:visible;animation:prologueBlink 1.2s ease-in-out infinite}
 @keyframes prologueBlink{0%,100%{opacity:1}50%{opacity:.3}}
-@media(prefers-reduced-motion:reduce){#btsPrologue .prologueNext.is-ready{animation:none}}
+@media(prefers-reduced-motion:reduce){:is(#btsPrologue,#dinnerMontage) .prologueNext.is-ready{animation:none}}
 
 #titleScreen{position:fixed;inset:0;z-index:2147483000;background:#000;color:#160e0b;display:grid;place-items:center;opacity:1;transition:opacity 1600ms ease-in-out;touch-action:manipulation}
 #titleScreen[hidden]{display:none!important}
@@ -2710,11 +2706,22 @@ const balloonSkinsReady=Promise.all(Object.values(UI_ASSETS).map(src=>new Promis
 /* PRIMO COMBATTIMENTO · prova dopo l'ultimo dialogo di Seoyoon */
 // Reference heights for the existing attack, damage, victory and skill art.
 const HERO_ACTION_REFERENCE_HEIGHT={riccardo:452,seoyoon:452,seon_jong:450,michael:373};
-// Rico's new attack impact is on frame 3 (420+200 ms); one full cycle is 860 ms.
-const RICO_BASIC_TIMING={impact:620,attack:860,hurt:680};
+// Match the new GIFs' actual strike frame and one-cycle duration (unscaled ms).
+const RICO_BASIC_TIMING={impact:290,attack:720,hurt:680};
+const NARI_BASIC_TIMING={impact:280,attack:720,hurt:770};
+const NATIVE_BATTLE_ART={
+ 'Battle/Rico/Rico_guardia_retro.gif':{bodyHeight:622,foot:305,ground:686},
+ 'Battle/Rico/Rico_Attacco_Padella_v4.gif':{bodyHeight:622,foot:387.5,ground:686},
+ 'Battle/Rico/Rico_Vittoria_5Giri.gif':{bodyHeight:621,foot:317,ground:685},
+ 'Battle/Nari/Nari_Guardia_Vassoio.gif':{bodyHeight:665,foot:181,ground:684},
+ 'Battle/Nari/Nari_Attacco_Vassoio.gif':{bodyHeight:665,foot:301,ground:684},
+ 'Battle/Nari/Nari_Danno_Ricevuto.gif':{bodyHeight:665,foot:281,ground:684},
+ 'Battle/Nari/Nari_Vittoria_3Bottoni.gif':{bodyHeight:641,foot:359.5,ground:776}
+};
+function nativeVictoryGif(blob){return retimeBattleGif(blob,1,true);}
 const FIRST_BATTLE={
  background:'Map/file_000000004b808209ac31d0be04302bdb.png',
- riccardo:{idle:'Battle/Rico/Rico_guardia_retro.gif',attack:'Battle/Rico/Rico_attacco_base_caricato.gif',hurt:'Battle/Rico/Rico_Danno_Ricevuto_v2.gif',victory:'Battle/Rico/Rico_Vittoria_Sorriso.gif'},
+ riccardo:{idle:'Battle/Rico/Rico_guardia_retro.gif',attack:'Battle/Rico/Rico_Attacco_Padella_v4.gif',hurt:'Battle/Rico/Rico_Danno_Ricevuto_v2.gif',victory:'Battle/Rico/Rico_Vittoria_5Giri.gif'},
  enemy:{idle:'Enemy/file_00000000e3608209879d9dcd34bccb34.gif',attack:'Enemy/file_0000000041a482099abeaba46b3e57dd.gif',hurt:'Enemy/nemico_affamato_danno.gif'},
  enemyStats:{hp:60,attack:25,defense:0},baseAttack:15,
  // Coordinate nell'area superiore: gli altri tre posti restano liberi.
@@ -2749,7 +2756,7 @@ async function battleAsset(src,prepareBlob=null){
  if(actionGif){
   try{
    const originalDuration=prepared.duration;
-   const slowed=await retimeBattleGif(prepared.blob,BATTLE_ACTION_TIME,src.startsWith('Battle/Rico/'));
+   const slowed=await retimeBattleGif(prepared.blob,BATTLE_ACTION_TIME,(src.startsWith('Battle/Rico/')||src.startsWith('Battle/Nari/')));
    prepared={...prepared,blob:slowed.blob,duration:originalDuration??slowed.duration*BATTLE_ACTION_SPEED};
   }catch(error){console.warn('Animation retiming unavailable for',src,error);}
  }
@@ -2766,7 +2773,7 @@ async function battleAsset(src,prepareBlob=null){
 }
 async function loadFirstBattle(){
  if(firstBattleAssets)return firstBattleAssets;if(firstBattleLoad)return firstBattleLoad;
- firstBattleLoad=(async()=>{const assets={riccardo:{},enemy:{}};await Promise.all([loadDungeonImage(FIRST_BATTLE.background).then(image=>assets.background=image),...['riccardo','enemy'].flatMap(kind=>Object.entries(FIRST_BATTLE[kind]).map(([pose,src])=>battleAsset(src,pose==='victory'?loopVictoryGif:null).then(a=>assets[kind][pose]=a)))]);firstBattleAssets=assets;return assets;})();
+ firstBattleLoad=(async()=>{const assets={riccardo:{},enemy:{}};await Promise.all([loadDungeonImage(FIRST_BATTLE.background).then(image=>assets.background=image),...['riccardo','enemy'].flatMap(kind=>Object.entries(FIRST_BATTLE[kind]).map(([pose,src])=>battleAsset(src,pose==='victory'?(NATIVE_BATTLE_ART[src]?nativeVictoryGif:loopVictoryGif):null).then(a=>assets[kind][pose]=a)))]);firstBattleAssets=assets;return assets;})();
  try{return await firstBattleLoad;}catch(e){firstBattleLoad=null;throw e;}
 }
 function battleMember(){return partyMembers.riccardo;}
@@ -2792,18 +2799,17 @@ function drawBattlePose(f,pose,restart=false){
  const token=++f.play,epoch=firstBattleEpoch;
  const idleScale=f.height/idle.bounds.h;
  const actionReference=HERO_ACTION_REFERENCE_HEIGHT[f.kind];
- // Rico's basic attack starts at 566px of visible body height vs 622px in guard.
- // Keep one constant scale through the animation, with the existing ground anchor.
- const ricoBasicAttack=f.kind==='riccardo'&&a.src==='Battle/Rico/Rico_attacco_base_caricato.gif';
- const scale=ricoBasicAttack?idleScale*(622/566):
-  a===idle||(f.kind==='riccardo'&&a.src?.startsWith('Battle/Rico/'))?idleScale:actionReference?f.height/actionReference:
+ const nativeArt=NATIVE_BATTLE_ART[a.src];
+ const scale=nativeArt?f.height/nativeArt.bodyHeight:
+  (a===idle||(f.kind==='riccardo'&&a.src?.startsWith('Battle/Rico/')))?idleScale:actionReference?f.height/actionReference:
   f.kind==='enemy'&&pose==='attack'?f.height/a.bounds.h:idleScale;
- const ground=a.ground??(a.bounds.y+a.bounds.h),anchor=a.foot??(a.bounds.x+a.bounds.w/2);
+ const ground=nativeArt?.ground??a.ground??(a.bounds.y+a.bounds.h),anchor=nativeArt?.foot??a.foot??(a.bounds.x+a.bounds.w/2);
  const width=idle.bounds.w*idleScale;
  f.node.style.width=width+'px';f.node.style.height=f.height+'px';
  const img=document.createElement('img');img.alt='';img.draggable=false;
- // The new Rico battle sprites already contain their final colours.
- if(!(f.kind==='riccardo'&&a.src?.startsWith('Battle/Rico/'))&&(a!==idle||!actionReference))paintPartySilhouette(img,f.kind);
+ // New Rico and Nari battle art already contains its final colours.
+ // Never apply the old map silhouette filter to these GIFs (including defense).
+ if(!nativeArt&&!(f.kind==='riccardo'&&a.src?.startsWith('Battle/Rico/'))&&(a!==idle||!actionReference))paintPartySilhouette(img,f.kind);
  Object.assign(img.style,{width:a.width*scale+'px',height:a.height*scale+'px',left:(width/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px'});
  const url=restart?URL.createObjectURL(a.blob):a.url;
  // Il vecchio fotogramma resta visibile finché il successivo è caricato.
@@ -2989,7 +2995,24 @@ window.TaraiBattle={start:startFirstBattle,getState:()=>({active:firstBattleActi
 
 /* STORIA · dal primo Equip all'incontro notturno */
 const WORK_PLAYER_FILES={idle:PARTY_IDLE_SPRITES.rico,walk:PARTY_WALK_SPRITES.rico};
-const DINNER_IMAGES=['Map/file_00000000246482118d011b06d06e4fe6.png','Map/file_00000000938881f8b9cad259bf0d6619.png','Map/file_00000000cf1c82099669fc75e7db2d80.png','Map/file_0000000017f482118a8e0070689fed6f.png'];
+const DINNER_SCENES=[
+ {
+  "src": "TileScreen/file_0000000000cc9209b64cf8058ae0a444.png",
+  "en": "As evening fell, Cucchiaio filled with customers. Rico barely had time to catch his breath.",
+  "ko": "저녁이 되자 쿠키아이오는 손님들로 가득 찼다. Rico는 숨 돌릴 틈도 없었다."
+ },
+ {
+  "src": "TileScreen/file_0000000068b89209ba2cac278633db0d.png",
+  "en": "Orders kept coming, even from tables that had finished eating. It was unusually busy, but nobody thought much of it.",
+  "ko": "식사를 마친 테이블에서도 주문이 계속 들어왔다. 유난히 바쁜 저녁이었지만 아무도 대수롭지 않게 여겼다."
+ },
+ {
+  "src": "TileScreen/file_000000007a209209b3f3fdfc25881568.png",
+  "en": "Hours later, the last customers left. Rico’s first shift at Cucchiaio was over. Or so he thought.",
+  "ko": "몇 시간 뒤, 마지막 손님들이 떠났다. Rico의 쿠키아이오 첫 근무가 끝났다. 적어도 그는 그렇게 생각했다."
+ }
+];
+const DINNER_IMAGES=DINNER_SCENES.map(shot=>shot.src);
 const HUNGRY_WALK_FILE='Enemy/nemico_camminata_destra.gif';
 const POST_SERVICE_LINES=[
  ['Nari','You survived your first shift.'],
@@ -3030,7 +3053,82 @@ const closeEquipBeforeUniform=closeEquip;
 closeEquip=function(){if(hasWorkClothes())enableWorkUniform();closeEquipBeforeUniform();};
 $('equipBack').onclick=closeEquip;
 const lockBeforeDinner=locked;locked=function(){return storyBusy||lockBeforeDinner();};
-const dinnerMontage=document.createElement('section');dinnerMontage.id='dinnerMontage';dinnerMontage.hidden=true;dinnerMontage.setAttribute('aria-label','Evening service');dinnerMontage.innerHTML='<img id="dinnerMontageImage" alt="Evening service at Cucchiaio"><p id="dinnerCaption">The evening service goes smoothly…</p><div id="dinnerRetry" hidden><p id="dinnerError"></p><button id="dinnerRetryButton">RETRY</button></div>';game.appendChild(dinnerMontage);
+// Narrative captions use one interaction model for prologue and evening service.
+function createNarrativeReader(textNode,nextNode){
+ let active=null;
+ function clear(){
+  if(active)active.finish(false);
+  textNode.replaceChildren();
+  nextNode.classList.remove('is-ready');
+ }
+ function read(text,valid=()=>true){
+  clear();
+  const letters=[];
+  // Pre-layout words so that revealing characters never shifts line wrapping.
+  for(const word of text.split(/(\s+)/)){
+   if(!word)continue;
+   const group=document.createElement('span');
+   if(!/^\s+$/.test(word))group.className='prologueWord';
+   for(const letter of Array.from(word)){
+    const ch=document.createElement('span');ch.textContent=letter;ch.style.visibility='hidden';letters.push(ch);group.append(ch);
+   }
+   textNode.append(group);
+  }
+  return new Promise(resolve=>{
+   let shown=0,start=null,raf=0,timer=0;
+   const session={phase:'typing',finish,completeTyping,valid};
+   active=session;
+   function finish(ok){
+    if(active!==session)return;
+    active=null;cancelAnimationFrame(raf);clearInterval(timer);
+    nextNode.classList.remove('is-ready');resolve(ok);
+   }
+   function completeTyping(){
+    if(active!==session||!valid()){finish(false);return;}
+    cancelAnimationFrame(raf);
+    while(shown<letters.length)letters[shown++].style.visibility='visible';
+    session.phase='waiting';nextNode.classList.add('is-ready');
+   }
+   function step(now){
+    if(active!==session)return;
+    if(!valid()){finish(false);return;}
+    if(session.phase!=='typing')return;
+    if(start===null)start=now;
+    const end=Math.min(letters.length,Math.floor((now-start)/28)+1);
+    while(shown<end)letters[shown++].style.visibility='visible';
+    if(shown<letters.length)raf=requestAnimationFrame(step);else completeTyping();
+   }
+   timer=setInterval(()=>{if(!valid())finish(false);},100);
+   if(!letters.length)completeTyping();else raf=requestAnimationFrame(step);
+  });
+ }
+ function input(){
+  if(!active)return;
+  if(!active.valid()){active.finish(false);return;}
+  // First tap while typing reveals; only a subsequent tap advances.
+  if(active.phase==='typing')active.completeTyping();
+  else if(active.phase==='waiting')active.finish(true);
+ }
+ return {read,input,clear};
+}
+function narrativeFade(frame,opacity,ms){
+ const time=matchMedia('(prefers-reduced-motion: reduce)').matches?0:ms;
+ frame.style.transition='opacity '+time+'ms ease-in-out';
+ void frame.offsetWidth;frame.style.opacity=String(opacity);
+ return wait(time+35);
+}
+function narrativeInputAccepted(e){
+ return e.type!=='keydown'||(['Enter',' ','ArrowRight'].includes(e.key)&&!e.repeat);
+}
+const dinnerMontage=document.createElement('section');dinnerMontage.id='dinnerMontage';dinnerMontage.hidden=true;dinnerMontage.tabIndex=0;dinnerMontage.setAttribute('aria-label','Evening service');
+dinnerMontage.innerHTML='<div class="prologueFrame"><img id="dinnerMontageImage" class="prologueArt" alt="" draggable="false"><div class="prologueCaption"><p id="dinnerCaption" class="prologueText"></p><div class="prologueNext" aria-hidden="true">▼</div></div></div><div id="dinnerRetry" hidden><p id="dinnerError"></p><button id="dinnerRetryButton" type="button">RETRY</button></div>';game.appendChild(dinnerMontage);
+const dinnerFrame=dinnerMontage.querySelector('.prologueFrame'),dinnerReader=createNarrativeReader($('dinnerCaption'),dinnerMontage.querySelector('.prologueNext'));
+function dinnerInput(e){
+ if(dinnerMontage.hidden||storyPhase!=='montage'||!narrativeInputAccepted(e)||e.target?.closest?.('button'))return;
+ e.preventDefault();e.stopImmediatePropagation();dinnerReader.input();
+}
+dinnerMontage.addEventListener('click',dinnerInput);
+document.addEventListener('keydown',dinnerInput,true);
 const storyNightLighting=document.createElement('canvas');storyNightLighting.id='storyNightLighting';storyNightLighting.hidden=true;game.appendChild(storyNightLighting);
 function setStoryBusy(value){storyBusy=value;game.classList.toggle('story-busy',value);if(value){resetInput();clearMarkers();doorButton.hidden=true;portalButton.hidden=true;}updateInteractionUI();}
 const equipBeforeStoryFade=equipChosen;
@@ -3064,12 +3162,21 @@ function loadDinnerImages(){if(dinnerAssetsPromise)return dinnerAssetsPromise;di
 function loadHungryWalk(){if(hungryWalkPromise)return hungryWalkPromise;hungryWalkPromise=loadAsset(HUNGRY_WALK_FILE).then(asset=>{if(!asset){hungryWalkPromise=null;throw Error('Unable to load '+HUNGRY_WALK_FILE);}hungryWalkAsset=asset;return asset;});return hungryWalkPromise;}
 async function startDinnerMontage(){
  if(storyPhase==='montage'||storyPhase==='after-service'||storyPhase==='outside-ready'||storyPhase==='outside-walk'||storyPhase==='encounter'||storyPhase==='battle'||storyPhase==='complete')return;
- const epoch=++storyEpoch;storyPhase='montage';setStoryBusy(true);closeDialogue(false);$('speech').hidden=true;reactionTime=0;$('reaction').hidden=true;dinnerMontage.hidden=false;$('dinnerRetry').hidden=true;
+ const epoch=++storyEpoch;storyPhase='montage';setStoryBusy(true);closeDialogue(false);$('speech').hidden=true;reactionTime=0;$('reaction').hidden=true;dinnerReader.clear();dinnerFrame.style.opacity='0';dinnerMontage.hidden=false;dinnerMontage.focus({preventScroll:true});$('dinnerRetry').hidden=true;
  let images;try{images=await loadDinnerImages();}catch(e){if(!storyValid(epoch))return;storyPhase='montage-error';$('dinnerError').textContent=e.message;$('dinnerRetry').hidden=false;return;}
  if(!storyValid(epoch))return;
- const shot=$('dinnerMontageImage');
- for(let i=0;i<images.length;i++){shot.classList.remove('playing');shot.src=images[i].src;shot.style.animationDuration=STORY_TIMING.shot+'ms';void shot.offsetWidth;shot.classList.add('playing');if(!await storyWait(STORY_TIMING.shot,epoch))return;}
- shot.classList.remove('playing');storyNight=true;paintStoryNight();
+ const shot=$('dinnerMontageImage'),lang=savedLanguage()||(language==='ko'?'ko':'en'),valid=()=>storyValid(epoch)&&!dinnerMontage.hidden&&storyPhase==='montage';
+ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ for(let i=0;i<images.length;i++){
+  if(!valid())return;
+  shot.src=images[i].src;dinnerReader.clear();
+  await narrativeFade(dinnerFrame,1,2000);if(!valid())return;
+  if(!await dinnerReader.read(DINNER_SCENES[i][lang],valid))return;
+  await narrativeFade(dinnerFrame,0,2000);if(!valid())return;
+  dinnerReader.clear();
+  if(i<images.length-1&&!await storyWait(reduceMotion?0:500,epoch))return;
+ }
+ shot.removeAttribute('src');dinnerAssetsPromise=null;images.length=0;dinnerReader.clear();storyNight=true;paintStoryNight();
  // Si ritorna alla stessa stanza e alle stesse posizioni, senza clienti sulla mappa.
  const fade=$('fade'),previousTransition=fade.style.transition;
  // L'ultima immagine è già sfumata sul nero: prepara la stessa copertura
@@ -3178,7 +3285,7 @@ useCucchiaioPortal=async function(p){const exiting=p.from==='restaurant'&&p.to==
 const continueBattleBeforeDinner=$('battleContinue').onclick;
 $('battleContinue').onclick=()=>{continueBattleBeforeDinner();if(storyPhase==='battle'){storyPhase='complete';storyCamera=null;storyEncounter=null;if(storyEnemy){storyEnemy.actor.node.remove();storyEnemy=null;}}};
 const beginBeforeDinner=beginIntro;
-beginIntro=function(){storyEpoch++;storyPhase='before-service';storyBusy=false;storyNight=false;workUniformEnabled=false;storyDistance=0;storyLastPosition=null;storyCamera=null;storyEncounter=null;if(storyEnemy){storyEnemy.actor.node.remove();storyEnemy=null;}dinnerMontage.hidden=true;equipTransition=false;equipPage.inert=false;storyNextSpawnCheck=STORY_TIMING.steps;$('fade').style.zIndex='';storyNightLighting.hidden=true;scene.classList.remove('story-night');game.classList.remove('story-busy');beginBeforeDinner();};
+beginIntro=function(){storyEpoch++;storyPhase='before-service';storyBusy=false;storyNight=false;workUniformEnabled=false;storyDistance=0;storyLastPosition=null;storyCamera=null;storyEncounter=null;if(storyEnemy){storyEnemy.actor.node.remove();storyEnemy=null;}dinnerReader.clear();dinnerMontage.hidden=true;equipTransition=false;equipPage.inert=false;storyNextSpawnCheck=STORY_TIMING.steps;$('fade').style.zIndex='';storyNightLighting.hidden=true;scene.classList.remove('story-night');game.classList.remove('story-busy');beginBeforeDinner();};
 window.TaraiStory={getState:()=>({phase:storyPhase,night:storyNight,uniform:workUniformEnabled,distance:storyDistance,enemy:storyEnemy?{x:storyEnemy.x,y:storyEnemy.y,moving:storyEnemy.moving}:null}),retryService:()=>{if(storyPhase==='montage-error')void startDinnerMontage();}};
 
 /* BALLOON · cornice originale, punta indipendente e misura adattiva */
@@ -3813,7 +3920,7 @@ async function startGame(retry=false){
 $("retryLoad").onclick=()=>startGame(true);resize();requestAnimationFrame(tick);
 
 /* Reusable party battle: existing tutorial is retained unchanged. */
-const SEO_BATTLE={idle:'Newgif/Nari_guardia-1.gif',attack:'Seoyoon/seoyoon_attacco_vassoio.gif',hurt:'Seoyoon/seoyoon_danno_vassoio_v2.gif',victory:'Seoyoon/seoyoon_vittoria_loop.gif',fire:'Seoyoon/seoyoon_scorching_tray.gif',lightning:'Seoyoon/seoyoon_shocking_tray.gif'};
+const SEO_BATTLE={idle:'Battle/Nari/Nari_Guardia_Vassoio.gif',attack:'Battle/Nari/Nari_Attacco_Vassoio.gif',hurt:'Battle/Nari/Nari_Danno_Ricevuto.gif',victory:'Battle/Nari/Nari_Vittoria_3Bottoni.gif',fire:'Seoyoon/seoyoon_scorching_tray.gif',lightning:'Seoyoon/seoyoon_shocking_tray.gif'};
 const SKILL_FX={tray:'Seoyoon/file_00000000fde481f99b4dcf17248d102d.gif',beam:'Seoyoon/scarica_vassoio_animata.gif',shock:'Seoyoon/effetto_danno_fulmine.gif'};
 let partyBattle=null,partyBattleLoading=null,partyBattleAssets=null;
 const renamedTray=TECHNIQUES.seoyoon.find(t=>t.id==='scorching_plate');Object.assign(renamedTray,{id:'scorching_tray',name:'Scorching Tray',description:'Strike one target with a scorching boomerang tray.'});
@@ -3822,7 +3929,7 @@ TECHNIQUES.seoyoon.find(t=>t.id==='frozen_service').level=20;
 TECHNIQUES.seoyoon.find(t=>t.id==='blazing_plates').level=null;
 bilingual('Scorching Tray','작열의 쟁반');bilingual('Shocking Tray','전격 쟁반');bilingual(renamedTray.description,'뜨거운 부메랑 쟁반으로 대상 하나를 공격합니다.');bilingual('Send an electric shock through one target.','대상 하나에게 전기 충격을 가합니다.');
 [['Party defeated.','파티가 쓰러졌습니다.'],['The strangers are defeated.','낯선 자들을 물리쳤습니다.'],['400 EXP shared between surviving party members.','생존한 파티원들이 경험치 400을 나눠 받습니다.'],['Hungry stranger','굶주린 낯선 사람'],['Select a target.','대상을 선택하세요.'],['Not enough EP.','EP가 부족합니다.']].forEach(p=>bilingual(...p));
-async function loadPartyBattle(){if(partyBattleAssets)return partyBattleAssets;if(partyBattleLoading)return partyBattleLoading;partyBattleLoading=(async()=>{const seo={},fx={};await Promise.all([loadFirstBattle(),...Object.entries(SEO_BATTLE).map(async([k,p])=>seo[k]=await battleAsset(p,k==='victory'?loopVictoryGif:null)),...Object.entries(SKILL_FX).map(async([k,p])=>fx[k]=await battleAsset(p))]);firstBattleAssets.seoyoon=seo;return partyBattleAssets={seo,fx};})();try{return await partyBattleLoading;}catch(e){partyBattleLoading=null;throw e;}}
+async function loadPartyBattle(){if(partyBattleAssets)return partyBattleAssets;if(partyBattleLoading)return partyBattleLoading;partyBattleLoading=(async()=>{const seo={},fx={};await Promise.all([loadFirstBattle(),...Object.entries(SEO_BATTLE).map(async([k,p])=>seo[k]=await battleAsset(p,k==='victory'?nativeVictoryGif:null)),...Object.entries(SKILL_FX).map(async([k,p])=>fx[k]=await battleAsset(p))]);firstBattleAssets.seoyoon=seo;return partyBattleAssets={seo,fx};})();try{return await partyBattleLoading;}catch(e){partyBattleLoading=null;throw e;}}
 function partyHeroes(){return firstBattleFighters.filter(f=>f.kind!=='enemy');}
 function partyEnemies(){return firstBattleFighters.filter(f=>f.kind==='enemy');}
 function currentPartyFighter(){return firstBattleFighters.find(f=>f.id===partyBattle?.current);}
@@ -3867,11 +3974,11 @@ async function partyLightning(user,target,skill,epoch){await drawBattlePose(user
  try{if(!await battlePause(260,epoch))return;await partyHit(user,target,skill,epoch);await battlePause(500,epoch);}finally{e.remove();}if(battleAlive(epoch))await drawBattlePose(user,'idle',true);
 }
 async function partyMelee(user,target,skill,epoch){
- const self=user===target,t=FIRST_BATTLE.timing,enemy=user.kind==='enemy',impact=enemy?t.enemyImpact:user.kind==='riccardo'?RICO_BASIC_TIMING.impact:t.impact,duration=enemy?t.enemyAttack:user.kind==='riccardo'?RICO_BASIC_TIMING.attack:t.attack;
+ const self=user===target,t=FIRST_BATTLE.timing,enemy=user.kind==='enemy',impact=enemy?t.enemyImpact:user.kind==='riccardo'?RICO_BASIC_TIMING.impact:user.kind==='seoyoon'?NARI_BASIC_TIMING.impact:t.impact,duration=enemy?t.enemyAttack:user.kind==='riccardo'?RICO_BASIC_TIMING.attack:user.kind==='seoyoon'?NARI_BASIC_TIMING.attack:t.attack;
  if(!self)positionBattleFighter(user,target.home.x+(enemy?-22:22),target.home.y);
  await drawBattlePose(user,'attack',true);if(!battleAlive(epoch))return;const attackStarted=performance.now();
  if(!await battlePause(impact,epoch))return;
- await partyHit(user,target,skill,epoch);if(!battleAlive(epoch))return;const hitStarted=performance.now(),reaction=target.kind==='riccardo'?RICO_BASIC_TIMING.hurt:target.kind==='seoyoon'?770:t.hurt;
+ await partyHit(user,target,skill,epoch);if(!battleAlive(epoch))return;const hitStarted=performance.now(),reaction=target.kind==='riccardo'?RICO_BASIC_TIMING.hurt:target.kind==='seoyoon'?NARI_BASIC_TIMING.hurt:t.hurt;
  // Return the attacker before its looping GIF begins a second swing.
  // The target can finish its independent damage reaction afterwards.
  if(!await battlePause(Math.max(0,duration-30-((performance.now()-attackStarted)*BATTLE_ACTION_SPEED)),epoch))return;
@@ -4214,7 +4321,7 @@ partyHit=async function(user,target,skill,epoch){
  if(skill?.butter)showButterSplash(target);
  paintFirstBattle();
 };
-function fighterReactionMs(f){return f.kind==='riccardo'?RICO_BASIC_TIMING.hurt:f.kind==='seon_jong'?560:f.kind==='seoyoon'?770:f.stats?.profile&&f.stats.profile!=='weak'?500:FIRST_BATTLE.timing.hurt;}
+function fighterReactionMs(f){return f.kind==='riccardo'?RICO_BASIC_TIMING.hurt:f.kind==='seon_jong'?560:f.kind==='seoyoon'?NARI_BASIC_TIMING.hurt:f.stats?.profile&&f.stats.profile!=='weak'?500:FIRST_BATTLE.timing.hurt;}
 partyMelee=async function(user,target,skill,epoch){
  const enemy=user.kind==='enemy',profile=user.stats?.profile,t=FIRST_BATTLE.timing;
  const firm=skill?.id==='firm_pan_strike'&&await loadFirmPanStrike();
@@ -4224,8 +4331,8 @@ partyMelee=async function(user,target,skill,epoch){
  if(!customPose)await drawBattlePose(user,'attack',true);
  if(!battleAlive(epoch))return;
  const started=performance.now(),seon=user.member==='seon_jong';
- const duration=customPose?FIRM_PAN_TIMING.duration:enemy?(profile==='manager'?790:profile==='courier'?780:profile&&profile!=='weak'?720:t.enemyAttack):seon?580:user.kind==='riccardo'?RICO_BASIC_TIMING.attack:t.attack;
- const impact=customPose?FIRM_PAN_TIMING.impact:enemy?(profile==='manager'?330:profile==='cashier'?280:profile==='courier'?340:profile&&profile!=='weak'?320:t.enemyImpact):seon?200:user.kind==='riccardo'?RICO_BASIC_TIMING.impact:t.impact;
+ const duration=customPose?FIRM_PAN_TIMING.duration:enemy?(profile==='manager'?790:profile==='courier'?780:profile&&profile!=='weak'?720:t.enemyAttack):seon?580:user.kind==='riccardo'?RICO_BASIC_TIMING.attack:user.kind==='seoyoon'?NARI_BASIC_TIMING.attack:t.attack;
+ const impact=customPose?FIRM_PAN_TIMING.impact:enemy?(profile==='manager'?330:profile==='cashier'?280:profile==='courier'?340:profile&&profile!=='weak'?320:t.enemyImpact):seon?200:user.kind==='riccardo'?RICO_BASIC_TIMING.impact:user.kind==='seoyoon'?NARI_BASIC_TIMING.impact:t.impact;
  if(!await battlePause(impact,epoch))return;await partyHit(user,target,skill,epoch);if(!battleAlive(epoch))return;const hitAt=performance.now();
  if(!await battlePause(Math.max(0,duration-30-((performance.now()-started)*BATTLE_ACTION_SPEED)),epoch))return;
  positionBattleFighter(user);await drawBattlePose(user,'idle',true);if(!battleAlive(epoch))return;await battlePause(Math.max(0,fighterReactionMs(target)-((performance.now()-hitAt)*BATTLE_ACTION_SPEED)),epoch);
@@ -4305,7 +4412,7 @@ function showCombatItemTargets(id){
  selectedBattleSkill=null;selectedBattleItem=id;closeBattleSkills();firstBattlePhase='target';
  battleHint(tr('Choose a target'));paintFirstBattle();
 }
-defenseCommand.onclick=async()=>{if(!isDungeonBattle()||firstBattlePhase!=='command')return;const epoch=firstBattleEpoch,f=currentPartyFighter();firstBattlePhase='acting';f.guard=true;battleHint(tr('DEFENSE'));paintFirstBattle();if(await battlePause(350,epoch))await partyFinishAction(epoch);};
+defenseCommand.onclick=async()=>{if(!isDungeonBattle()||firstBattlePhase!=='command')return;const epoch=firstBattleEpoch,f=currentPartyFighter();firstBattlePhase='acting';f.guard=true;battleHint(tr('DEFENSE'));paintFirstBattle();if(f.kind==='seoyoon'){await drawBattlePose(f,'idle',true);if(!battleAlive(epoch))return;}if(await battlePause(350,epoch))await partyFinishAction(epoch);};
 runCommand.onclick=async()=>{if(!isDungeonBattle()||['agents','mangwon-boss'].includes(partyBattle?.kind)||firstBattlePhase!=='command')return;const epoch=firstBattleEpoch;firstBattlePhase='acting';paintFirstBattle();const escaped=Math.random()<.7;battleHint(tr(escaped?'Escaped!':'Could not escape!'));if(!await battlePause(600,epoch))return;if(escaped){closeFirstBattle();afterDungeonBattle();}else await partyFinishAction(epoch);};
 const startPartyBeforeDungeon=startRescueBattle;startRescueBattle=async function(options=null){if(firstBattleActive)return;const pending=startPartyBeforeDungeon(options);if(partyBattle){
   partyBattle.startInventory={...inventory};
@@ -14020,12 +14127,12 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  prologue.innerHTML='<div class="prologueFrame"><div class="prologueCaption"><p class="prologueText"></p><div class="prologueNext" aria-hidden="true">▼</div></div></div>';
  screen.appendChild(prologue);
  const prologueFrame=prologue.querySelector('.prologueFrame'),prologueText=prologue.querySelector('.prologueText'),prologueNext=prologue.querySelector('.prologueNext');
- let advancePrologue=null;
+ const prologueReader=createNarrativeReader(prologueText,prologueNext);
  function prologueInput(e){
   if(prologue.hidden)return;
-  if(e.type==='keydown'&&(!['Enter',' ','ArrowRight'].includes(e.key)||e.repeat))return;
+  if(!narrativeInputAccepted(e))return;
   e.preventDefault();e.stopImmediatePropagation();
-  if(advancePrologue){const next=advancePrologue;advancePrologue=null;next();}
+  prologueReader.input();
  }
  prologue.addEventListener('click',prologueInput);
  document.addEventListener('keydown',prologueInput,true);
@@ -14050,39 +14157,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  function disposePrologueArt(asset){
   if(!asset)return;asset.im.remove();asset.im.removeAttribute('src');URL.revokeObjectURL(asset.url);
  }
- function setPrologueText(text){
-  // Pre-layout the complete paragraph; each character's visibility changes without
-  // shifting a word or a line while it is being typed.
-  prologueText.replaceChildren();
-  const letters=[];
-  for(const word of text.split(/(\s+)/)){
-   if(!word)continue;
-   const group=document.createElement('span');
-   if(!/^\s+$/.test(word))group.className='prologueWord';
-   for(const letter of Array.from(word)){const ch=document.createElement('span');ch.textContent=letter;ch.style.visibility='hidden';letters.push(ch);group.append(ch);}
-   prologueText.append(group);
-  }
-  return letters;
- }
- async function typePrologue(text){
-  const letters=setPrologueText(text);
-  await new Promise(resolve=>{
-   let shown=0,start=null;
-   function step(now){
-    if(start===null)start=now;
-    const end=Math.min(letters.length,Math.floor((now-start)/28)+1);
-    while(shown<end)letters[shown++].style.visibility='visible';
-    if(shown<letters.length)requestAnimationFrame(step);else resolve();
-   }
-   requestAnimationFrame(step);
-  });
- }
- function prologueFade(opacity,ms){
-  const time=reduce?0:ms;
-  prologueFrame.style.transition='opacity '+time+'ms ease-in-out';
-  void prologueFrame.offsetWidth;prologueFrame.style.opacity=String(opacity);
-  return wait(time+35);
- }
+ function prologueFade(opacity,ms){return narrativeFade(prologueFrame,opacity,ms);}
  async function playPrologue(blobs,first){
   let current=first,pending=null;
   const lang=savedLanguage()||(language==='ko'?'ko':'en');
@@ -14094,16 +14169,13 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     prologueText.replaceChildren();prologueNext.classList.remove('is-ready');
     if(i<prologueScenes.length-1)pending=decodePrologueArt(blobs[i+1]).then(asset=>({ok:true,asset}),error=>({ok:false,error}));
     await prologueFade(1,2000);
-    await typePrologue(prologueScenes[i][lang]);
-    prologueNext.classList.add('is-ready');
-    await new Promise(resolve=>{advancePrologue=resolve;});
-    prologueNext.classList.remove('is-ready');
+    if(!await prologueReader.read(prologueScenes[i][lang],()=>titlePrologueActive&&!prologue.hidden))return;
     await prologueFade(0,2000);
     disposePrologueArt(current);current=null;prologueText.replaceChildren();
     if(i<prologueScenes.length-1)await wait(reduce?0:500);
    }
   }finally{
-   advancePrologue=null;disposePrologueArt(current);
+   prologueReader.clear();disposePrologueArt(current);
    if(pending){const result=await pending;if(result.ok)disposePrologueArt(result.asset);}
    blobs.length=0;prologueText.replaceChildren();prologueNext.classList.remove('is-ready');
    titlePrologueActive=false;
