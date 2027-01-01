@@ -4708,7 +4708,7 @@ const staticBeforeDungeon=staticFree;staticFree=function(x,y,r=CONFIG.radius){
 function buildDungeonLayer(){
  dungeonLayer.replaceChildren();dungeonBagNodes.clear();
  for(const d of DUNGEON_DOORS){d.amount=0;const n=document.createElement('div');n.className='dungeon-door'+(d.vertical?' vertical':'')+(d.locked?' locked-door':'');n.style.width=d.w+'px';n.style.left=d.x+'px';n.style.top=d.y+'px';n.style.zIndex=String(Math.round(d.y*100+30));d.node=n;dungeonLayer.append(n);}
- for(const chest of DUNGEON_CHESTS){const n=document.createElement('img');n.className='dungeon-bag';n.alt='';n.draggable=false;Object.assign(n.style,{left:(chest.x-8.5)+'px',top:(chest.y-24)+'px',width:'17px',height:'24px',zIndex:String(Math.round(chest.y*100+10))});dungeonLayer.append(n);dungeonBagNodes.set(chest.id,n);}paintDungeonBags();
+ for(const chest of DUNGEON_CHESTS){const n=document.createElement('img');n.className='dungeon-bag';n.alt='';n.draggable=false;Object.assign(n.style,{left:(chest.x-10.625)+'px',top:(chest.y-30)+'px',width:'21.25px',height:'30px',zIndex:String(Math.round(chest.y*100+10))});dungeonLayer.append(n);dungeonBagNodes.set(chest.id,n);}paintDungeonBags();
 }
 function paintDungeonBags(){if(!dungeonBagImages)return;for(const c of DUNGEON_CHESTS){const n=dungeonBagNodes.get(c.id);if(n)n.src=dungeonBagImages[dungeonProgress().opened.includes(c.id)?1:0];}}
 function updateDungeonDoors(dt){for(const d of DUNGEON_DOORS){const unlocked=!d.locked||dungeonProgress().doorUnlocked,near=Math.hypot(player.x-d.x,player.y-d.y)<54;d.amount=unlocked&&near?1:0;if(d.node){d.node.style.opacity=d.amount?'0':'1';d.node.setAttribute('aria-hidden',d.amount?'true':'false');}}}
@@ -4731,7 +4731,7 @@ function openDungeonChest(chest){if(Math.hypot(player.x-chest.x,player.y-chest.y
 const uiBeforeDungeon=updateInteractionUI;updateInteractionUI=function(){uiBeforeDungeon();if(locationId!=='mart-dungeon'){for(const b of dungeonMarkers.values())b.hidden=true;$('editorOpen').hidden=false;return;}
  $('editorOpen').hidden=true;doorButton.hidden=true;portalButton.hidden=true;for(const b of dungeonMarkers.values())b.hidden=true;
  if(!ready||intro||dialogue||locked()||editor.open)return;
- for(const c of DUNGEON_CHESTS)if(!dungeonProgress().opened.includes(c.id)&&(!c.lockedRoom||dungeonProgress().doorUnlocked)&&Math.hypot(player.x-c.x,player.y-c.y)<55)addDungeonMarker('bag-'+c.id,{x:c.x,y:c.y-24},()=>openDungeonChest(c),'Open bag');
+ for(const c of DUNGEON_CHESTS)if(!dungeonProgress().opened.includes(c.id)&&(!c.lockedRoom||dungeonProgress().doorUnlocked)&&Math.hypot(player.x-c.x,player.y-c.y)<55)addDungeonMarker('bag-'+c.id,{x:c.x,y:c.y-30},()=>openDungeonChest(c),'Open bag');
  const gate=DUNGEON_DOORS.find(d=>d.locked);if(!dungeonProgress().doorUnlocked&&Math.hypot(player.x-gate.x,player.y-gate.y)<65)addDungeonMarker('locked-room',{x:gate.x,y:gate.y-40},()=>{if(inventory.mart_storage_key>0){dungeonProgress().doorUnlocked=true;notice(tr('The door is unlocked.'));}else notice(tr('The door is locked. You need a storage key.'));},'Locked door');
  if(Math.hypot(player.x-DUNGEON.stairs.x,player.y-DUNGEON.stairs.y)<65)addDungeonMarker('stairs',{x:925,y:124},()=>notice(tr('The lower floor is not available yet.')),'Stairs down');
  if(Math.hypot(player.x-65,player.y-1490)<45)addDungeonMarker('leave',{x:65,y:1430},()=>void leaveDungeonTest(),'Leave dungeon test');
@@ -5377,7 +5377,7 @@ function buildMartObjects(id){
  const room=MART_ROOMS[id],state=dungeonProgress();
  room.bags.forEach(([x,y],i)=>{
   const key=id+'-'+i;
-  martBagSprites.set(key,placeMartObject(MART_BAG_FRAMES[state.opened.includes(key)?1:0],x,y+2,40,40,'dungeon-bag'));
+  martBagSprites.set(key,placeMartObject(MART_BAG_FRAMES[state.opened.includes(key)?1:0],x,y+2,50,50,'dungeon-bag'));
  });
  if(id==='mart-b'){
   const canvas=document.createElement('canvas');
@@ -5428,8 +5428,8 @@ function nearMartSavePoint(){
  return locationId==='mart-d'&&martNear(MART_SAVE_POINT.x,MART_SAVE_POINT.y,76);
 }
 function showMartSavePointInfo(){
- if(nearMartSavePoint()&&!locked()&&!dialogue&&!editor.open)
-  openMartNotice(tr('You can save your progress here.'));
+ if(canSaveAtPoint()&&!locked()&&!dialogue&&!editor.open&&!menuOpen)
+   openMartNotice(tr('Open the menu and select Save to save your progress.'));
 }
 function openMartBag(id,index){
  const [x,y,reward]=MART_ROOMS[id].bags[index],key=id+'-'+index,state=dungeonProgress();
@@ -5477,10 +5477,9 @@ updateInteractionUI=function(){
  if(id==='mart-b'&&!state.doorUnlocked&&martNear(MART_GATE.x,MART_GATE.y,85))addDungeonMarker('mart-storage-gate',{x:MART_GATE.x,y:660},updateMartGate,'Locked door');
  room.bags.forEach(([x,y],i)=>{
   if((id!=='mart-b'||i<3||state.doorUnlocked)&&!state.opened.includes(id+'-'+i)&&martNear(x,y,59))
-   addDungeonMarker(id+'-'+i,{x,y:y-28},()=>openMartBag(id,i),'Open bag');
+   addDungeonMarker(id+'-'+i,{x,y:y-35},()=>openMartBag(id,i),'Open bag');
  });
- if(nearMartSavePoint())
-  addDungeonMarker('mart-save',{x:MART_SAVE_POINT.x,y:MART_SAVE_POINT.y-74},showMartSavePointInfo,'Save Point');
+
 };
 function reachedMartExit(portal,position,previous){
  const horizontal=portal.dir==='left'||portal.dir==='right';
@@ -5927,9 +5926,29 @@ translateLines(MANAGER_LINES,['저기요. 괜찮으세요?','마트 직원인가
 
 let managerSprite=null,managerMapAssets=null,managerCombatLoad=null,managerSceneBusy=false;
 let managerCompanionVisible=false;
+const managerMapBodies=new Map();
+function measureManagerMapBody(image){
+ const c=document.createElement('canvas'),w=c.width=256,h=c.height=Math.max(1,Math.round(256*image.naturalHeight/image.naturalWidth));
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,w,h);
+ const data=ctx.getImageData(0,0,w,h).data;let left=w,right=-1,top=h,bottom=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]>=100){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+ if(bottom<top)return {aspect:w/h,body:208/256,foot:232/256,center:.5};
+ return {aspect:w/h,body:(bottom-top+1)/h,foot:(bottom+1)/h,center:(left+right+1)/(2*w)};
+}
 function loadManagerMap(){
  return managerMapAssets||(managerMapAssets=Promise.all([loadDungeonImage(MART_MANAGER.down),loadDungeonImage(MART_MANAGER.up)])
+  .then(images=>{for(const [i,src] of [MART_MANAGER.down,MART_MANAGER.up].entries())managerMapBodies.set(src,measureManagerMapBody(images[i]));return images;})
   .catch(error=>{managerMapAssets=null;throw error;}));
+}
+function syncManagerMapSize(){
+ if(locationId!=='mart-e'||!managerSprite||managerSprite.hidden)return;
+ const pose=managerSprite.src.endsWith(MART_MANAGER.up)?MART_MANAGER.up:MART_MANAGER.down;
+ const geom=managerMapBodies.get(pose)||{aspect:1,body:208/256,foot:232/256,center:.5};
+ if(managerSprite._bossZoom===zoom&&managerSprite._bossPose===pose)return;
+ // Match the visible body, not the transparent sprite canvas. Keep the feet anchored.
+ const height=PARTY_SCREEN_HEIGHT*1.2/(zoom*geom.body),width=height*geom.aspect;
+ Object.assign(managerSprite.style,{width:width+'px',height:height+'px',left:(MART_MANAGER.x-width*geom.center)+'px',top:(MART_MANAGER.y-height*geom.foot)+'px'});
+ managerSprite._bossZoom=zoom;managerSprite._bossPose=pose;
 }
 const loadMartRoomBeforeManager=loadMartRoom;
 loadMartRoom=function(id){
@@ -6022,6 +6041,7 @@ buildMartObjects=function(id){
  if(id==='mart-e'&&!dungeonProgress().managerDefeated){
   const m=MART_MANAGER,canvasHeight=m.height*1024/208*.5;
   managerSprite=placeMartObject(m.down,m.x,m.y+canvasHeight*24/256,canvasHeight,canvasHeight,'mart-manager');
+  syncManagerMapSize();
   void loadManagerCombat().catch(()=>{});
   void loadSeoyoon().catch(()=>{});
  }
@@ -6083,8 +6103,9 @@ async function exitMartSouth(){
 const uiBeforeManager=updateInteractionUI;
 updateInteractionUI=function(){
  uiBeforeManager();
+ syncManagerMapSize();
  if(canTalkToManager()&&ready&&!intro&&!dialogue&&!locked()&&!menuOpen&&!editor.open&&!managerSceneBusy)
-  addDungeonMarker('mart-manager',{x:MART_MANAGER.x,y:MART_MANAGER.y-MART_MANAGER.height*.5-13},()=>void talkToManager(),'Talk');
+  addDungeonMarker('mart-manager',{x:MART_MANAGER.x,y:MART_MANAGER.y-(PARTY_SCREEN_HEIGHT*1.2+7)/zoom},()=>void talkToManager(),'Talk');
  if(canExitMartSouth()&&ready&&!intro&&!dialogue&&!locked()&&!editor.open)
   addDungeonMarker('mart-south-exit',{x:MART_SOUTH_EXIT.x,y:MART_SOUTH_EXIT.y-18},()=>void exitMartSouth(),'Exit to Yeonnam-dong');
 };
@@ -8378,7 +8399,7 @@ function paintSewerMarkers(){
   },{range:70});
  }
  if(key==='g'){
-  if(atSewerSavePoint())showSewerMarker(key,'save',SEWER_STAIRS,'Open menu to save',()=>openMenu(),{range:110,offset:36});
+  if(atSewerSavePoint())showSewerMarker(key,'save',SEWER_STAIRS,'Open menu to save',showMartSavePointInfo,{range:110,offset:36});
   SEWER_TERMINALS.forEach((position,index)=>{
    if(state.terminals&(1<<index))return;
    showSewerMarker(key,'terminal-'+index,position,'Activate terminal '+(index+1),()=>{
@@ -8809,7 +8830,7 @@ showLocation=function(id){
   mangwonSaveSprite=placeMartObject(MART_SAVE_SPRITE,p.x,p.y+9,SAVE_POINT_SIZE,SAVE_POINT_SIZE,'mart-save-point');
   mangwonSaveSprite.style.pointerEvents='auto';
   mangwonSaveSprite.addEventListener('pointerdown',e=>{if(nearMangwonSavePoint())e.stopPropagation();});
-  mangwonSaveSprite.onclick=()=>{if(nearMangwonSavePoint()&&!locked()&&!dialogue)openMartNotice(tr('You can save your progress here.'));};
+  mangwonSaveSprite.onclick=showMartSavePointInfo;
   dungeonLayer.hidden=false;
  }
  schematicLocation='';document.querySelector('.eyebrow').textContent=tr(a.title);refreshNightObjective();
@@ -9583,7 +9604,7 @@ function createSeoulSavePoint(id){
  const marker=document.createElement('div');marker.className='actor';marker.append(sprite);scene.append(marker);seoulSaveMarker=marker;
  place({node:marker},point.x,point.y);
  sprite.onpointerdown=e=>{if(nearSeoulSavePoint())e.stopPropagation();};
- sprite.onclick=()=>{if(nearSeoulSavePoint()&&!locked()&&!dialogue)openMartNotice(tr('You can save your progress here.'));};
+ sprite.onclick=showMartSavePointInfo;
 }
 const locationBeforeSeoul=showLocation;
 showLocation=function(id){seoulSaveMarker?.remove();seoulSaveMarker=null;locationBeforeSeoul(id);createSeoulSavePoint(id);};
@@ -15289,7 +15310,7 @@ $('menuClose').onclick=()=>closeMenu();
     scene.append(el);sprites.set(b.key,el);
    }
    // Maintain the same small screen footprint across map zoom levels.
-   const size=30/Math.max(.15,zoom);
+   const size=37.5/Math.max(.15,zoom);
    if(el._bagSize!==size){
     el._bagSize=size;el.style.left=(b.x-size/2)+'px';el.style.top=(b.y-size+size*.05)+'px';
     el.style.width=el.style.height=size+'px';
@@ -15329,7 +15350,7 @@ $('menuClose').onclick=()=>closeMenu();
   if(active().length){paint();if(ready&&!intro&&!dialogue&&!locked()&&!editor.open&&!firstBattleActive){
     const nearest=active().filter(b=>!opened().includes(b.key)&&nearBag(b,40))
        .sort((a,b)=>Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0];
-    if(nearest)warehouseMarker('world-bag-'+nearest.key,{x:nearest.x,y:nearest.y-18/zoom},()=>pickup(nearest),'Open bag');
+    if(nearest)warehouseMarker('world-bag-'+nearest.key,{x:nearest.x,y:nearest.y-22.5/zoom},()=>pickup(nearest),'Open bag');
   }}
   if(keyAvailable()&&!firstBattleActive&&!dialogue&&!managerSceneBusy){
    const at=screenPosition(MART_MANAGER);
@@ -15388,6 +15409,24 @@ $('menuClose').onclick=()=>closeMenu();
  .sleep-choices button:active,.confirmation-choices button:active{color:#e6c88a!important}
  `;document.head.append(css);
 })();
+
+ /* Save-point hint: same icon and new black notice on all save locations. */
+ (() => {
+  bilingual('Open the menu and select Save to save your progress.','메뉴를 열고 저장을 선택하여 진행 상황을 저장하세요.');
+  const beforeSaveMarkerUI=updateInteractionUI;
+  updateInteractionUI=function(){
+   beforeSaveMarkerUI();
+   const previous=warehouseMarkers.get('universal-save-hint');if(previous)previous.hidden=true;
+   if(!ready||intro||dialogue||locked()||editor.open||menuOpen||firstBattleActive)return;
+   let point=null;
+   if(nearSeoulSavePoint())point=activeSeoulSavePoint(locationId);
+   else if(locationId===MART_SAVE_ROOM&&nearMartSavePoint())point=MART_SAVE_POINT;
+   else if(nearMangwonSavePoint())point=mangwonPoint(locationId,MANGWON_SAVE);
+   if(!point)return; // The sewer exit has its own existing marker.
+   const offset=((point.size&&point!==MART_SAVE_POINT?point.size:SAVE_POINT_SIZE)*CITY_PLAY_ZOOM+6)/zoom;
+   warehouseMarker('universal-save-hint',{x:point.x,y:point.y-offset},showMartSavePointInfo,'Save Point');
+  };
+ })();
 </script>
 </body>
 </html>
