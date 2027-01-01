@@ -698,34 +698,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #equipPage{background:#171615;overflow:hidden}
 #equipCanvas{width:100%;height:100%;aspect-ratio:auto;margin:0;background:#171615 url('NewMen%C3%B9/file_00000000d8649211aa29a74a61acc049.png') center/100% 100% no-repeat;container-type:size;color:#f3ede0;font:400 4cqw/1.14 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
 #equipCanvas button,#equipCanvas h1,#equipCanvas h2,#equipName,#equipLevel,#equipHint,#equipDescription,#equipComparison,#equipItemName{font-family:inherit;color:#f3ede0;font-weight:400;text-shadow:none}
-#equipCanvas h1{left:5%;top:2%;width:90%;font-size:6.2cqw}
-#equipCanvas #equipPortrait{left:7.35%;top:9.5%;width:24.75%;height:14.25%;border-radius:0;background-size:240% auto;background-position:2.5% 6%;background-repeat:no-repeat;filter:none}
-#equipCanvas #equipName{left:43%;top:12%;width:44%;font-size:6cqw;text-align:center}
-#equipCanvas #equipLevel{left:43%;top:17.2%;width:44%;font-size:4.5cqw;text-align:center}
-#equipCanvas #equipPrev,#equipCanvas #equipNext{top:12.2%;width:8%;height:8%;font-size:4.4cqw}
+/* Align dynamic elements to their printed boxes on the 941x1672 Equip artwork. */
+#equipCanvas h1{left:2.8%;top:1%;width:94.4%;height:6.1%;display:grid;place-items:center;font-size:6.2cqw;line-height:1}
+#equipCanvas #equipPortrait{left:7.2%;top:9.5%;width:24.9%;height:14.2%;border-radius:0;background-size:240% auto;background-position:2.5% 6%;background-repeat:no-repeat;filter:none}
+#equipCanvas #equipName{left:42%;top:11.1%;width:46%;height:6%;display:grid;place-items:center;font-size:6cqw;text-align:center;line-height:1}
+#equipCanvas #equipLevel{left:42%;top:17.1%;width:46%;height:4.9%;display:grid;place-items:center;font-size:4.5cqw;text-align:center;line-height:1}
+#equipCanvas #equipPrev,#equipCanvas #equipNext{top:12%;width:8%;height:9%;font-size:4.4cqw}
 #equipCanvas #equipPrev{left:34%}#equipCanvas #equipNext{right:3%}
-#equipCanvas h2{top:27%;font-size:4.1cqw}
-#equipCanvas #equipLeftTitle{left:3%;width:43%}#equipCanvas #equipRightTitle{left:49%;width:47%}
-#equipCanvas #equipSlots{left:3.4%;top:30.5%;width:43.1%;height:40.1%;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:0}
-#equipCanvas .equip-slot{min-height:0;position:relative;padding:0 3.6%;gap:0;border-radius:0}
-#equipCanvas .equip-slot img{width:20.5%;height:auto;aspect-ratio:1;object-fit:contain;flex:none}
-#equipCanvas .equip-slot span{padding-left:6%;gap:1cqw;overflow-wrap:anywhere}
-#equipCanvas .equip-slot strong{font:400 4.1cqw/1.1 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
-#equipCanvas .equip-slot small{font:400 3.25cqw/1.1 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#equipCanvas h2{top:26.15%;height:4.1%;display:grid;place-items:center;font-size:4.1cqw;line-height:1}
+#equipCanvas #equipLeftTitle{left:2.9%;width:43.9%}#equipCanvas #equipRightTitle{left:49%;width:48.2%}
+#equipCanvas #equipSlots{left:2.9%;top:30.25%;width:43.9%;height:37.7%;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:0}
+#equipCanvas .equip-slot{min-height:0;position:relative;padding:0;gap:0;border-radius:0}
+#equipCanvas .equip-slot img{position:absolute;left:4.8%;top:23%;width:20%;height:54%;padding:2px;box-sizing:border-box;aspect-ratio:auto;object-fit:contain}
+#equipCanvas .equip-slot span{position:absolute;left:30%;right:3%;inset-block:0;padding:0;gap:.5cqw;justify-content:center;overflow-wrap:anywhere;overflow:hidden}
+#equipCanvas .equip-slot strong{font:400 4cqw/1.12 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
+#equipCanvas .equip-slot small{font:400 3.2cqw/1.12 BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif}
 #equipCanvas .equip-slot[aria-pressed=true],#equipCanvas .equip-item[aria-pressed=true]{background:#bba16e19;outline:1px solid #bba16e;outline-offset:-2px}
-#equipCanvas #equipAvailable{left:49%;top:30.5%;width:47.5%;height:40%;font-size:3.8cqw;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
-#equipCanvas .equip-item{gap:3%;padding:5% 2%;min-height:42px;border-radius:0;touch-action:pan-y}
-#equipCanvas .equip-item img{width:19%}
-#equipCanvas .equip-item span{font-size:3.7cqw;font-weight:400;overflow-wrap:anywhere;min-width:0}
-#equipCanvas .equip-item small{font-size:3cqw;flex:none}
-#equipCanvas #equipDetailIcon{left:6.8%;top:74.4%;width:16.1%;height:9.3%;object-fit:contain}
-#equipCanvas #equipDetail{left:27%;top:72.7%;width:69%;height:13%;overflow:auto;touch-action:pan-y}
-#equipCanvas #equipItemName{font-size:4.4cqw}
-#equipCanvas #equipDescription{font-size:3.35cqw;font-style:normal;margin:1cqw 0;line-height:1.1}
+#equipCanvas #equipAvailable{left:49%;top:30.25%;width:48.1%;height:40.1%;font-size:3.8cqw;overflow:auto;touch-action:pan-y;scrollbar-width:thin;box-sizing:border-box;padding:0 1.1cqw}
+#equipCanvas .equip-item{display:grid;grid-template-columns:17% minmax(0,1fr) auto;align-items:center;gap:3%;padding:2.2% 1%;min-height:10cqw;border-radius:0;touch-action:pan-y}
+#equipCanvas .equip-item img{width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+#equipCanvas .equip-item span{font-size:3.65cqw;font-weight:400;overflow-wrap:anywhere;min-width:0;line-height:1.12}
+#equipCanvas .equip-item small{font-size:2.9cqw;white-space:nowrap}
+#equipCanvas #equipDetailIcon{left:6.6%;top:74.2%;width:16.4%;height:9.6%;box-sizing:border-box;padding:3px;object-fit:contain}
+#equipCanvas #equipDetail{left:27.4%;top:73.5%;width:68%;height:12.3%;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;justify-content:flex-start}
+#equipCanvas #equipItemName{font-size:4.4cqw;line-height:1.12}
+#equipCanvas #equipDescription{font-size:3.35cqw;font-style:normal;margin:.8cqw 0;line-height:1.16}
 #equipCanvas #equipComparison{font-size:3.3cqw;display:flex;flex-wrap:wrap;gap:1cqw 3cqw}
 #equipCanvas .better{color:#95c498}#equipCanvas .worse{color:#e38b80}
 #equipCanvas #equipHint{left:5%;top:87.7%;width:90%;background:transparent;font-size:3.15cqw;line-height:1.1}
-#equipCanvas #equipBack,#equipCanvas #equipConfirm{top:91.2%;height:6.5%;width:42%;font-size:5cqw;color:#f3ede0!important;font-weight:400}
+#equipCanvas #equipBack,#equipCanvas #equipConfirm{top:90%;height:8%;width:42%;display:grid;place-items:center;font-size:5cqw;color:#f3ede0!important;font-weight:400;line-height:1}
 #equipCanvas #equipBack{left:5%}#equipCanvas #equipConfirm{right:5%}
 #rpgMenu #languagePage{position:absolute;inset:0;z-index:8;border:0;padding:0;background:#000;display:grid;place-items:center}
 #languagePanel{position:relative;width:min(100%,150cqh);aspect-ratio:3/2;container-type:size}
@@ -2151,7 +2152,7 @@ const MENU_TEXT={ko:['아이템','스킬','장비','상태','대형','저장','�
 const BTS_NEW_MENU_CARDS=Object.freeze({"riccardo":"NewMen%C3%B9/file_00000000c64892098e9773cbe55055c2.png","seoyoon":"NewMen%C3%B9/file_00000000418492098ba9da8a0d875c9a.png","seon_jong":"NewMen%C3%B9/file_0000000075989209aa3b286aadc1c60f.png","michael":"NewMen%C3%B9/file_0000000023a09209863ce1e1db3f1767.png"});
 function renderMenu(){
  $('partySlots').replaceChildren();for(const id of partySlots){const slot=document.createElement('div');slot.className='party-slot';$('partySlots').appendChild(slot);if(!id||!partyMembers[id]||partyMembers[id].joined===false)continue;const m=partyMembers[id],card=document.createElement('div');card.className='member-card';card.dataset.member=id;const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.src=BTS_NEW_MENU_CARDS[id]||m.card;img.alt='';card.appendChild(img);const data=document.createElement('div');data.className='member-data';const name=document.createElement('strong');name.textContent=m.name[language];data.appendChild(name);for(const value of [(language==='ko'?'레벨 ':'Lv ')+m.level,'HP '+m.hp+'/'+m.maxHp,'EP '+m.ep+'/'+m.maxEp]){const row=document.createElement('div');row.className='stat-row';if(value.startsWith('HP')||value.startsWith('EP')){row.classList.add('bts-meter-label');const [label,amount]=value.split(' ');const l=document.createElement('span'),v=document.createElement('span');l.textContent=label;v.textContent=amount;row.append(l,v);}else row.textContent=value;data.appendChild(row);if(value.startsWith('HP')||value.startsWith('EP')){const meter=document.createElement('div'),fill=document.createElement('span'),ep=value.startsWith('EP');meter.className='meter'+(ep?' ep':'');fill.style.width=(ep?(m.maxEp?m.ep/m.maxEp:0):m.hp/m.maxHp)*100+'%';meter.appendChild(fill);data.appendChild(meter);}}card.appendChild(data);slot.appendChild(card);}
- $('menuNav').replaceChildren();MENU_TEXT[language].forEach((text,index)=>{if(index===4)return;const b=document.createElement('button');b.textContent=text;b.dataset.menuIndex=index;b.onclick=()=>{if(autoMenu)return;if(index===0)openInventory();else if(index===7)openLanguage();};$('menuNav').appendChild(b);});
+ $('menuNav').replaceChildren();MENU_TEXT[language].forEach((text,index)=>{if([1,3,4].includes(index))return;const b=document.createElement('button');b.textContent=text;b.dataset.menuIndex=index;if(index===6)b.disabled=true;b.onclick=()=>{if(autoMenu)return;if(index===0)openInventory();else if(index===7)openLanguage();};$('menuNav').appendChild(b);});
  const god=document.createElement('button');god.id='godToggle';god.type='button';
  god.disabled=autoMenu;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));
  god.onclick=()=>{if(autoMenu)return;godMode=!godMode;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));};
@@ -2216,7 +2217,7 @@ try{
  if(saved?.version!==OFFICE_WORLD_VERSION||saved?.map!==OFFICE.map)writeOfficeWorld(officeWorld);
 }catch(_){officeWorld=repairOfficeWorld(officeWorld);}
 const originalLoadCharacters=loadCharacters;loadCharacters=async function(){await originalLoadCharacters();cityNpcs.push(...npcs);cityWorld=world;};
-const originalBegin=beginIntro;beginIntro=function(){sceneEpoch++;stationShopReturnRender=false;stationFreshReturnPending=false;stationFreshReturnRestored=false;clearStationReturnCheckpoint();menuUnlocked=false;jobAssigned=false;languageUnlocked=false;destinationOpen=false;travelScene=null;inventory={};selectedItem=null;$('destinations').hidden=true;$('inventoryPage').hidden=true;game.classList.remove('travel-ending');$('fade').style.transition='';officeSequence=null;dialogue=null;ending=false;transitioning=false;autoMenu=false;menuOpen=false;language='ko';won=50000;Object.assign(partyMembers.riccardo,{level:1,hp:250,maxHp:250,ep:12,maxEp:12});clearMenuPresentation();$('fade').classList.remove('black');$('speech').classList.remove('thought','narration');if(locationId!=='city')showLocation('city');for(const n of [...cityNpcs,...officeNpcs])n.talking=false;renderMenu();originalBegin();};
+const originalBegin=beginIntro;beginIntro=function(){sceneEpoch++;stationShopReturnRender=false;stationFreshReturnPending=false;stationFreshReturnRestored=false;clearStationReturnCheckpoint();menuUnlocked=false;jobAssigned=false;if(locationId==='city')createSeoulSavePoint('city');languageUnlocked=false;destinationOpen=false;travelScene=null;inventory={};selectedItem=null;$('destinations').hidden=true;$('inventoryPage').hidden=true;game.classList.remove('travel-ending');$('fade').style.transition='';officeSequence=null;dialogue=null;ending=false;transitioning=false;autoMenu=false;menuOpen=false;language='ko';won=50000;Object.assign(partyMembers.riccardo,{level:1,hp:250,maxHp:250,ep:12,maxEp:12});clearMenuPresentation();$('fade').classList.remove('black');$('speech').classList.remove('thought','narration');if(locationId!=='city')showLocation('city');for(const n of [...cityNpcs,...officeNpcs])n.talking=false;renderMenu();originalBegin();};
 const originalStatus=updateStatus;updateStatus=function(){if(ending){$('status').textContent='To be continued · ↺ Restart';return;}if(locationId==='office'){setTextIfChanged('status',tr(missing.size?'Missing image: '+[...missing][0]:'Job Center'));return;}originalStatus();};
 // Il reset rimane l'unico controllo disponibile alla fine della prova.
 for(const id of ['editorOpen','zoomIn','zoomOut']){const fn=$(id).onclick;$(id).onclick=()=>{if(!locked())fn();};}
@@ -2257,7 +2258,7 @@ function toggleStationQuickTestStory(){
  if(!stationQuickTest||locationId!=='city'||intro||dialogue||locked()||editor.open)return;
  // Preserve the same camera, character positions, and renderer for an honest A/B comparison.
  stationRenderOverride=stationRendererName();
- jobAssigned=!jobAssigned;languageUnlocked=jobAssigned;language=jobAssigned?'en':'ko';menuUnlocked=true;
+ jobAssigned=!jobAssigned;createSeoulSavePoint('city');languageUnlocked=jobAssigned;language=jobAssigned?'en':'ko';menuUnlocked=true;
  const vendor=cityNpcs.find(n=>n.id==='09_negoziante_mart');
  if(vendor){
   const i=npcs.indexOf(vendor);
@@ -3702,10 +3703,10 @@ let progressionView='status',progressionMember='riccardo';
 function renderProgressionPage(){const ids=partySlots.filter(id=>id&&partyMembers[id]?.joined!==false);if(!ids.includes(progressionMember))progressionMember=ids[0]||'riccardo';$('progressionTitle').textContent=progressionView==='skills'?'SKILLS':'STATUS';$('progressionMembers').replaceChildren();for(const id of ids){const b=document.createElement('button');b.textContent=partyMembers[id].name.en;b.setAttribute('aria-pressed',String(id===progressionMember));b.onclick=()=>{progressionMember=id;renderProgressionPage();};$('progressionMembers').appendChild(b);}const body=$('progressionBody');body.replaceChildren();const m=partyMembers[progressionMember];if(progressionView==='skills'){const skills=learnedTechniques(progressionMember);if(!skills.length){const p=document.createElement('p');p.textContent='No techniques learned yet.';body.appendChild(p);}for(const t of skills){const row=document.createElement('article');row.className='technique-card';const title=document.createElement('strong');title.textContent=techniqueName(t)+' · '+t.ep+' EP';const description=document.createElement('p');description.textContent=t.description;row.append(title,description);body.appendChild(row);}return;}const personal=personalStats(progressionMember),stats=totalStats(progressionMember),next=m.level<50?EXP_LEVELS[m.level]-m.exp:0;const level=document.createElement('p');level.textContent='Lv '+m.level+' / 50 · EXP '+m.exp.toLocaleString('en-US')+(m.level<50?' · Next '+next.toLocaleString('en-US'):' · MAX');body.appendChild(level);for(const [stat,label,value] of [['maxHp','HP',m.hp+'/'+m.maxHp],['maxEp','EP',m.ep+'/'+m.maxEp],['attack','ATK'],['defense','DEF'],['speed','SPD'],['technique','TEC'],['resistance','RES'],['accuracy','ACC',stats.accuracy+'%']]){const row=document.createElement('div');row.className='progression-stat';const name=document.createElement('strong');name.textContent=label;const v=document.createElement('span');v.textContent=value||String(stats[stat]);const detail=document.createElement('small');detail.textContent='Base '+personal[stat]+(stat==='accuracy'?'%':'')+' + Equip '+(stats[stat]-personal[stat])+(stat==='accuracy'?'%':'');row.append(name,v,detail);body.appendChild(row);}const p=document.createElement('p');p.className='affinity-note';p.textContent='Fire · Ice · Lightning: normal resistance';body.appendChild(p);}
 function openProgressionPage(view){if(autoMenu)return;progressionView=view;resetInput();$('languagePage').hidden=true;$('inventoryPage').hidden=true;progressionPage.hidden=false;renderProgressionPage();$('progressionBack').focus();}
 $('progressionBack').onclick=()=>{progressionPage.hidden=true;$('menuNav').querySelector('[data-menu-index="'+(progressionView==='skills'?1:3)+'"]')?.focus();};
-const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=!(nearMartSavePoint()||atSewerSavePoint());save.onclick=()=>{if(autoMenu||save.disabled||!(nearMartSavePoint()||atSewerSavePoint()))return;openBtsSavePanel('save');};}if(!progressionPage.hidden)renderProgressionPage();};
+const menuBeforeProgression=renderMenu;renderMenu=function(){menuBeforeProgression();for(const [index,view] of [[1,'skills'],[3,'status']])$('menuNav').querySelector('[data-menu-index="'+index+'"]')?.addEventListener('click',()=>openProgressionPage(view));const save=$('menuNav').querySelector('[data-menu-index="5"]');if(save){save.disabled=autoMenu;save.onclick=()=>{if(autoMenu)return;if(!canSaveAtPoint()){showSavePointRequired('save');return;}openBtsSavePanel('save');};}if(!progressionPage.hidden)renderProgressionPage();};
 const closeBeforeProgression=closeMenu;closeMenu=function(){if(!autoMenu)progressionPage.hidden=true;closeBeforeProgression();};
 function saveRpgGame(slot=null){if(stationQuickTest||!menuOpen||autoMenu||!(nearMartSavePoint()||atSewerSavePoint()))return false;try{const data={version:RPG_VERSION,districtLayout:1,yeonhuiLayout:3,seoulLayout:3,cucchiaioLayout:3,balanceVersion:1,members:partyMembers,slots:partySlots,won,language,inventory,equip:equipState,jobAssigned,menuUnlocked,location:locationId,player:{x:player.x,y:player.y,direction:player.direction},story:typeof nightState==='undefined'?null:{...nightState},storyPhase,storyNight,workUniformEnabled};if(locationId==='sewer-g')data.sewerMapScale=sewerScale('g');if(isMangwonArea(locationId))data.mangwonMapSize=[CONFIG.width,CONFIG.height];if(locationId==='mart-dungeon'||isMartRoom(locationId))data.dungeon={...dungeonProgress(),opened:[...dungeonProgress().opened]};const test=(locationId==='mart-dungeon'&&!storyDungeonMode())||(isMartRoom(locationId)&&nightState.mart?.test);data.savedAt=Date.now();data.playSeconds=Math.floor(btsPlaySeconds);if(!btsWriteSaveData(data,slot,test))return false;if(!test)pendingNightSave=data;return true;}catch(_){return false;}}
-function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));if(data?.location==="city"&&data.seoulLayout!==3){data.player={...data.player,...{x:650,y:400}};data.seoulLayout=3;}return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon'].includes(data.location)))?data:null;}catch(_){return null;}}
+function readRpgSave(){try{const data=JSON.parse(localStorage.getItem(RPG_SAVE_KEY));if(data?.location==="city"&&data.seoulLayout!==3){data.player={...data.player,...{x:650,y:400}};data.seoulLayout=3;}return data?.version===RPG_VERSION&&partyMembers.riccardo&&(['city','office','hongdeon','restaurant','quarters','mart-dungeon'].includes(data.location)||isYeonnamArea(data.location)||isMartShop(data.location)||isMartRoom(data.location)||isSewerRoom(data.location)||isMangwonArea(data.location))&&(['return-inside','after-battle-dialogue','go-to-bed','morning','morning-complete'].includes(data.story?.phase)||(data.story?.phase==='before-victory'&&data.storyPhase==='before-service'&&['city','hongdeon','quarters'].includes(data.location)))?data:null;}catch(_){return null;}}
 const beginBeforeProgression=beginIntro;beginIntro=function(){progressionPage.hidden=true;for(const id of ['seon_jong','michael']){partyMembers[id].joined=false;const slot=partySlots.indexOf(id);if(slot>=0)partySlots[slot]=null;}beginBeforeProgression();resetProgression();equipSeoyoonStarter();renderMenu();};
 resetProgression();equipSeoyoonStarter();
 battleStats=function(){return totalStats('riccardo');};
@@ -4804,6 +4805,7 @@ let menuReplay=false;
 document.addEventListener('click',e=>{if(menuReplay)return;const b=e.target.closest?.('button');if(!b)return;
  const ids=['menuOpen','menuClose','inventoryBack','languageBack','equipBack','progressionBack'];const nav=b.closest('#menuNav')&&['0','1','2','3','5','7'].includes(b.dataset.menuIndex);
  if(b.id==='btsSaveBack'&&b.closest('#rpgMenu'))ids.push('btsSaveBack');
+ if(b.closest('#menuNav')&&b.dataset.menuIndex==='5'&&!canSaveAtPoint())return;
  if(!ids.includes(b.id)&&!nav)return;if(b.disabled||autoMenu||equipTutorial)return;
  if(b.id==='menuOpen'&&(!menuUnlocked||intro||dialogue||transitioning||ending))return;
  e.preventDefault();e.stopImmediatePropagation();if(menuFadeBusy)return;void fadeMenuPage(()=>{menuReplay=true;try{b.click();}finally{menuReplay=false;}});
@@ -9518,22 +9520,32 @@ updateInteractionUI=function(){
    ()=>void changeSewerArea(MANGWON_BLOCK,{...blockPoint([1129,876]),direction:'up'}),'Climb back to Mangwon-dong');
 };
 const CUCCHIAIO_EVENING=[["seoyoon", "So, what do we do with that list?"], ["riccardo", "Honestly, we've got enough problems already. I'd try to find a way to the airport."], ["seon_jong", "I agree. We don't even know who those two men are."], ["michael", "They attacked me, tied me up and left me on the kitchen floor. I'd at least like to know why."], ["seoyoon", "And why did they have a list of restaurants? What were they looking for?"], ["riccardo", "It might have nothing to do with what's happening in the city."], ["michael", "What if it's all connected?"], ["seon_jong", "We don't have any proof."], ["seoyoon", "But we have an address. Cucchiaio and that restaurant in Mangwon are the only two names that haven't been crossed out."], ["michael", "We could check it out tomorrow morning."], ["riccardo", "I don't think that's a great idea."], ["seoyoon", "Getting to the airport won't be easy under the current circumstances either."], ["seon_jong", "What if we run into those two again?"], ["michael", "I'm not looking for a fight. I just want to understand what's going on."], ["riccardo", "Fine. We'll take a look, but at the first sign of danger, we turn back."], ["seon_jong", "Promise me?"], ["seoyoon", "I promise."], ["michael", "All right."], ["seoyoon", "It's getting late. We can spend the night here and leave tomorrow morning."], ["michael", "Works for me."], ["riccardo", "Let's hope tomorrow is a better day."]];
-const SEOUL_SAVE_POINTS={city:{x:MAP_SIGN.x,y:MAP_SIGN.y},quarters:{x:854,y:732},hongdeon:{x:1460,y:1880},[YEONNAM.id]:{x:320,y:937},[MANGWON_BLOCK]:blockPoint([592,641])};
+// Travel entrance coordinates and actual save points are independent.
+const SEOUL_SAVE_POINTS={city:{x:827,y:378},quarters:{x:105,y:810,size:52},[YEONNAM.id]:{x:320,y:937},[MANGWON_BLOCK]:blockPoint([592,641])};
+const SEOUL_TRAVEL_ARRIVALS={hongdeon:{x:1460,y:1880}};
 let seoulSaveMarker=null, cucchiaioEveningBusy=false;
+function canSaveAtPoint(){return nearMartSavePoint()||atSewerSavePoint();}
+function showSavePointRequired(mode){
+ const travelOnly=mode==='map'&&canSaveAtPoint();
+ const message=travelOnly?(language==='ko'?'이 저장 지점에서는 지도를 사용할 수 없습니다.':'You cannot use the map at this save point.'):(language==='ko'?'저장 지점 근처에서만 사용할 수 있습니다.':'You must be near a save point to use this.');
+ openMartNotice(message);
+}
+function activeSeoulSavePoint(id){return id==='city'&&!jobAssigned?null:SEOUL_SAVE_POINTS[id];}
 function nearSeoulSavePoint(){
- const point=SEOUL_SAVE_POINTS[locationId];
+ const point=activeSeoulSavePoint(locationId);
  return Boolean(point&&Math.hypot(player.x-point.x,player.y-point.y)*zoom<48);
 }
 const nearSaveBeforeSeoul=nearMartSavePoint;
 nearMartSavePoint=()=>nearSaveBeforeSeoul()||nearSeoulSavePoint();
 function createSeoulSavePoint(id){
  seoulSaveMarker?.remove();seoulSaveMarker=null;
- const point=SEOUL_SAVE_POINTS[id];
+ const point=activeSeoulSavePoint(id);
  if(!point)return;
+ const size=point.size||SAVE_POINT_SIZE;
  const sprite=document.createElement('img');
  if(id==='city')sprite.dataset.stationSrc=STATION_SAVE_POINT_OPTIMIZED;else sprite.src=MART_SAVE_SPRITE;
  sprite.alt='Save point';sprite.className='mart-save-point';
- Object.assign(sprite.style,{position:'absolute',width:SAVE_POINT_SIZE+'px',height:SAVE_POINT_SIZE+'px',left:-SAVE_POINT_SIZE/2+'px',top:(3-SAVE_POINT_SIZE)+'px',pointerEvents:'auto'});
+ Object.assign(sprite.style,{position:'absolute',width:size+'px',height:size+'px',left:-size/2+'px',top:(3-size)+'px',pointerEvents:'auto'});
  const marker=document.createElement('div');marker.className='actor';marker.append(sprite);scene.append(marker);seoulSaveMarker=marker;
  place({node:marker},point.x,point.y);
  sprite.onpointerdown=e=>{if(nearSeoulSavePoint())e.stopPropagation();};
@@ -9617,7 +9629,8 @@ function seoulDistrict(){
 async function travelFromSeoulMap(id){
  if(!id||!canUseSeoulMap()||id===seoulDistrict()||!SEOUL_DESTINATIONS.some(([, , , ,key,unlock])=>key===id&&unlock?.()))return;
  seoulMapDialog.close();closeMenu();
- const target=SEOUL_SAVE_POINTS[id];
+ const target=SEOUL_TRAVEL_ARRIVALS[id]||SEOUL_SAVE_POINTS[id];
+ if(!target)return;
  const success=id===YEONNAM.id
   ?await changeWarehouseArea(id,target,'up')
   :await changeSewerArea(id,{...target,direction:'up'});
@@ -9646,8 +9659,8 @@ const renderMenuBeforeSeoul=renderMenu;
 renderMenu=function(){
  renderMenuBeforeSeoul();
  const nav=$('menuNav'),button=document.createElement('button');
- button.id='seoulMapButton';button.type='button';button.textContent=language==='ko'?'지도':'Map';button.disabled=!canUseSeoulMap();
- button.onclick=openSeoulMap;
+ button.id='seoulMapButton';button.type='button';button.textContent=language==='ko'?'지도':'Map';button.disabled=autoMenu;
+ button.onclick=()=>{if(autoMenu)return;if(!nearSeoulSavePoint()){showSavePointRequired('map');return;}openSeoulMap();};
  nav.querySelector('[data-menu-index="5"]').after(button);
 };
 
