@@ -2537,6 +2537,7 @@ try{const raw=localStorage.getItem(HONG_WORLD_KEY),saved=JSON.parse(raw);if(save
 let hongMapPromise=null,hongMapImage=null,hongTravelError='';
 const YEONHUI_HD_TILES=Array.from({length:6},(_,i)=>({src:'NewMaps/YeonhuiMaps/Yeonhui_'+String(i).padStart(2,'0')+'.webp',x:(i%3)*1024,y:Math.floor(i/3)*1024}));
 const YEONHUI_RENDER_WIDTH=4092,YEONHUI_RENDER_HEIGHT=2728;
+const YEONHUI_STATIC_MAP='NewMaps/YeonhuiMaps/Yeonhui_Compiled.webp';
 let yeonhuiTilePromise=null,yeonhuiComposite=null,yeonhuiCompositeUrl=null,yeonhuiCompositeBlob=null,yeonhuiGeneration=0,yeonhuiSavedWillChange=null,yeonhuiLoadedCount=0;
 async function preloadYeonhuiTiles(){
  if(yeonhuiComposite?.complete&&yeonhuiComposite.naturalWidth===YEONHUI_RENDER_WIDTH)return yeonhuiComposite;
@@ -2550,31 +2551,22 @@ async function preloadYeonhuiTiles(){
     yeonhuiComposite=reuseImage;yeonhuiCompositeUrl=reuseUrl;yeonhuiLoadedCount=6;return reuseImage;
    }catch(error){reuseImage?.removeAttribute('src');if(reuseUrl)URL.revokeObjectURL(reuseUrl);if(epoch!==yeonhuiGeneration)throw error;yeonhuiCompositeBlob=null;}
   }
-  const canvas=document.createElement('canvas');canvas.width=YEONHUI_RENDER_WIDTH;canvas.height=YEONHUI_RENDER_HEIGHT;
-  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas Yeonhui non disponibile');
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';yeonhuiLoadedCount=0;
+  // Composed offline from the six original tiles at the same render size.
+  // Keep one decoded image during gameplay; retain only its compressed blob on exit.
+  yeonhuiLoadedCount=0;
   let url=null,merged=null;
   try{
-   for(const t of YEONHUI_HD_TILES){
-    if(epoch!==yeonhuiGeneration)throw Error('Caricamento Yeonhui annullato');
-    const im=new Image();im.decoding='async';im.src=t.src;
-    try{
-     await im.decode();
-     if(im.naturalWidth!==2048||im.naturalHeight!==2048)throw Error('Dimensioni errate: '+t.src);
-     if(epoch!==yeonhuiGeneration)throw Error('Caricamento Yeonhui annullato');
-     // Coordinates are exact integers: 1364 x 1364 physical pixels per tile.
-     ctx.drawImage(im,(t.x/1024)*1364,(t.y/1024)*1364,1364,1364);yeonhuiLoadedCount++;
-    }finally{im.removeAttribute('src');}
-   }
-   const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
-   if(!blob)throw Error('Composizione Yeonhui non riuscita');
+   const response=await fetch(YEONHUI_STATIC_MAP);
+   if(!response.ok)throw Error('Yeonhui map: '+response.status);
+   const blob=await response.blob();
+   if(!blob.size)throw Error('Empty Yeonhui map');
    if(epoch!==yeonhuiGeneration)throw Error('Caricamento Yeonhui annullato');
-   canvas.width=1;canvas.height=1;
    url=URL.createObjectURL(blob);merged=new Image();merged.decoding='async';merged.src=url;await merged.decode();
    if(epoch!==yeonhuiGeneration||merged.naturalWidth!==YEONHUI_RENDER_WIDTH||merged.naturalHeight!==YEONHUI_RENDER_HEIGHT)throw Error('Composizione Yeonhui incompleta');
-   yeonhuiComposite=merged;yeonhuiCompositeUrl=url;yeonhuiCompositeBlob=blob;return merged;
+   yeonhuiComposite=merged;yeonhuiCompositeUrl=url;yeonhuiCompositeBlob=blob;
+   // Six logical regions ready for editor diagnostics; no tile requests needed.
+   yeonhuiLoadedCount=6;return merged;
   }catch(error){if(merged)merged.removeAttribute('src');if(url)URL.revokeObjectURL(url);throw error;}
-  finally{canvas.width=1;canvas.height=1;}
  })();
  yeonhuiTilePromise=task;
  try{return await task;}finally{if(yeonhuiTilePromise===task)yeonhuiTilePromise=null;}
@@ -5647,6 +5639,7 @@ function loadShopImage(id){
 }
 const YEONNAM_HD_TILES=Array.from({length:6},(_,i)=>({src:'NewMaps/Yeonnam/Yeonnam_'+String(i).padStart(2,'0')+'.webp',x:(i%3)*512,y:Math.floor(i/3)*512}));
 const YEONNAM_RENDER_WIDTH=4092,YEONNAM_RENDER_HEIGHT=2728;
+const YEONNAM_STATIC_MAP='NewMaps/Yeonnam/Yeonnam_Compiled.webp';
 let yeonnamTilePromise=null,yeonnamComposite=null,yeonnamCompositeUrl=null,yeonnamCompositeBlob=null,yeonnamGeneration=0,yeonnamSavedWillChange=null,yeonnamLoadedCount=0;
 async function preloadYeonnamTiles(){
  if(yeonnamComposite?.complete&&yeonnamComposite.naturalWidth===YEONNAM_RENDER_WIDTH)return yeonnamComposite;
@@ -5660,31 +5653,22 @@ async function preloadYeonnamTiles(){
     yeonnamComposite=reuseImage;yeonnamCompositeUrl=reuseUrl;yeonnamLoadedCount=6;return reuseImage;
    }catch(error){reuseImage?.removeAttribute('src');if(reuseUrl)URL.revokeObjectURL(reuseUrl);if(epoch!==yeonnamGeneration)throw error;yeonnamCompositeBlob=null;}
   }
-  const canvas=document.createElement('canvas');canvas.width=YEONNAM_RENDER_WIDTH;canvas.height=YEONNAM_RENDER_HEIGHT;
-  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Canvas Yeonnam non disponibile');
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';yeonnamLoadedCount=0;
+  // Composed offline from the six original tiles at the same render size.
+  // Keep one decoded image during gameplay; retain only its compressed blob on exit.
+  yeonnamLoadedCount=0;
   let url=null,merged=null;
   try{
-   for(const t of YEONNAM_HD_TILES){
-    if(epoch!==yeonnamGeneration)throw Error('Caricamento Yeonnam annullato');
-    const im=new Image();im.decoding='async';im.src=t.src;
-    try{
-     await im.decode();
-     if(im.naturalWidth!==2048||im.naturalHeight!==2048)throw Error('Dimensioni errate: '+t.src);
-     if(epoch!==yeonnamGeneration)throw Error('Caricamento Yeonnam annullato');
-     // Coordinates are exact integers: 1364 x 1364 physical pixels per tile.
-     ctx.drawImage(im,(t.x/512)*1364,(t.y/512)*1364,1364,1364);yeonnamLoadedCount++;
-    }finally{im.removeAttribute('src');}
-   }
-   const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
-   if(!blob)throw Error('Composizione Yeonnam non riuscita');
+   const response=await fetch(YEONNAM_STATIC_MAP);
+   if(!response.ok)throw Error('Yeonnam map: '+response.status);
+   const blob=await response.blob();
+   if(!blob.size)throw Error('Empty Yeonnam map');
    if(epoch!==yeonnamGeneration)throw Error('Caricamento Yeonnam annullato');
-   canvas.width=1;canvas.height=1;
    url=URL.createObjectURL(blob);merged=new Image();merged.decoding='async';merged.src=url;await merged.decode();
    if(epoch!==yeonnamGeneration||merged.naturalWidth!==YEONNAM_RENDER_WIDTH||merged.naturalHeight!==YEONNAM_RENDER_HEIGHT)throw Error('Composizione Yeonnam incompleta');
-   yeonnamComposite=merged;yeonnamCompositeUrl=url;yeonnamCompositeBlob=blob;return merged;
+   yeonnamComposite=merged;yeonnamCompositeUrl=url;yeonnamCompositeBlob=blob;
+   // Six logical regions ready for editor diagnostics; no tile requests needed.
+   yeonnamLoadedCount=6;return merged;
   }catch(error){if(merged)merged.removeAttribute('src');if(url)URL.revokeObjectURL(url);throw error;}
-  finally{canvas.width=1;canvas.height=1;}
  })();
  yeonnamTilePromise=task;
  try{return await task;}finally{if(yeonnamTilePromise===task)yeonnamTilePromise=null;}
