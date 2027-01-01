@@ -1984,6 +1984,7 @@ async function changeLocation(id,returnPosition=null){
  try{
   await Promise.all([wait(fadeMs+12),id==='office'?loadOfficeMap():null,id==='office'?loadOfficeNpcs():null]);
   if(epoch!==sceneEpoch)return;
+  if(id==='office'){await preloadMenuGroup('play');if(epoch!==sceneEpoch)return;}
   if(returning){
    // Begin fully black after the visible fade-out. No loading text.
    loadingCover=document.createElement('div');
@@ -2150,8 +2151,57 @@ window.TaraiParty={members:partyMembers,slots:partySlots,updateMember,assignMemb
 let godMode=false;
 const MENU_TEXT={ko:['아이템','스킬','장비','상태','대형','저장','설정','언어'],en:['Items','Skills','Equip','Status','Form','Save','Options','Language']};
 const BTS_NEW_MENU_CARDS=Object.freeze({"riccardo":"NewMen%C3%B9/file_00000000c64892098e9773cbe55055c2.png","seoyoon":"NewMen%C3%B9/file_00000000418492098ba9da8a0d875c9a.png","seon_jong":"NewMen%C3%B9/file_0000000075989209aa3b286aadc1c60f.png","michael":"NewMen%C3%B9/file_0000000023a09209863ce1e1db3f1767.png"});
+// Menu artwork is decoded only behind existing loading covers, never during walking.
+// Keep one shared reference per URL for this session; failed assets may retry later.
+const BTS_MENU_ART=Object.freeze({
+ home:'NewMen%C3%B9/file_0000000040049209a00d0a17dd5c1a0e.png',
+ items:'NewMen%C3%B9/file_000000009fd892098f097a342aabe907.png',
+ equip:'NewMen%C3%B9/file_00000000d8649211aa29a74a61acc049.png',
+ language:'NewMen%C3%B9/file_000000002e249211a9024df73d0f6af1.png',
+ save:'NewMen%C3%B9/file_0000000099f492098c639e6e1b99fb1f.png',
+ map:'NewMaps/file_0000000058f89209adc011886ea71b50.png',
+ notice:'TileScreen/file_00000000da0092098429dcfd492ccfc6.png',
+ confirm:'TileScreen/file_0000000026f49209a469317a5b49e61b.png'
+});
+const btsMenuImageCache=new Map();
+function preloadMenuImage(src){
+ if(btsMenuImageCache.has(src))return btsMenuImageCache.get(src);
+ const pending=new Promise((resolve,reject)=>{
+  const image=new Image();let done=false;
+  const finish=error=>{
+   if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;
+   if(error){image.removeAttribute('src');reject(error);}else resolve(image);
+  };
+  const timer=setTimeout(()=>finish(Error('Menu asset timeout: '+src)),4500);
+  image.onload=async()=>{
+   try{if(image.decode)await image.decode();finish();}
+   catch(error){finish(error);}
+  };
+  image.onerror=()=>finish(Error('Menu asset unavailable: '+src));
+  image.src=src;
+ });
+ btsMenuImageCache.set(src,pending);
+ pending.catch(()=>{if(btsMenuImageCache.get(src)===pending)btsMenuImageCache.delete(src);});
+ return pending;
+}
+async function preloadMenuGroup(group){
+ const art=BTS_MENU_ART;
+ const portraits=partySlots.filter(id=>id&&partyMembers[id]?.joined!==false).map(id=>BTS_NEW_MENU_CARDS[id]||partyMembers[id]?.card);
+ let paths;
+ if(group==='title')paths=[art.save,art.map];
+ else if(group==='members')paths=[...portraits,BTS_NEW_MENU_CARDS.seoyoon];
+ else if(group==='reward')paths=[...Object.values(REWARD_ASSETS),...portraits];
+ else paths=[art.home,art.language,...portraits,art.items,art.equip,art.save,art.map,art.notice,art.confirm,
+  ...Object.keys(inventory).filter(id=>inventory[id]>0).map(id=>ITEM_CATALOG[id]?.icon),
+  ...EQUIP_SLOTS.map(slot=>equipIconSource(null,slot)),
+  ...Object.keys(equipState?.owned||{}).filter(id=>equipState.owned[id]>0&&EQUIP_ITEMS[id]).map(id=>equipIconSource(EQUIP_ITEMS[id]))];
+ // Only two decodes at a time to limit temporary memory and CPU contention.
+ const unique=[...new Set(paths.filter(Boolean))];
+ for(let i=0;i<unique.length;i+=2)await Promise.allSettled(unique.slice(i,i+2).map(preloadMenuImage));
+}
+
 function renderMenu(){
- $('partySlots').replaceChildren();for(const id of partySlots){const slot=document.createElement('div');slot.className='party-slot';$('partySlots').appendChild(slot);if(!id||!partyMembers[id]||partyMembers[id].joined===false)continue;const m=partyMembers[id],card=document.createElement('div');card.className='member-card';card.dataset.member=id;const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.src=BTS_NEW_MENU_CARDS[id]||m.card;img.alt='';card.appendChild(img);const data=document.createElement('div');data.className='member-data';const name=document.createElement('strong');name.textContent=m.name[language];data.appendChild(name);for(const value of [(language==='ko'?'레벨 ':'Lv ')+m.level,'HP '+m.hp+'/'+m.maxHp,'EP '+m.ep+'/'+m.maxEp]){const row=document.createElement('div');row.className='stat-row';if(value.startsWith('HP')||value.startsWith('EP')){row.classList.add('bts-meter-label');const [label,amount]=value.split(' ');const l=document.createElement('span'),v=document.createElement('span');l.textContent=label;v.textContent=amount;row.append(l,v);}else row.textContent=value;data.appendChild(row);if(value.startsWith('HP')||value.startsWith('EP')){const meter=document.createElement('div'),fill=document.createElement('span'),ep=value.startsWith('EP');meter.className='meter'+(ep?' ep':'');fill.style.width=(ep?(m.maxEp?m.ep/m.maxEp:0):m.hp/m.maxHp)*100+'%';meter.appendChild(fill);data.appendChild(meter);}}card.appendChild(data);slot.appendChild(card);}
+ $('partySlots').replaceChildren();for(const id of partySlots){const slot=document.createElement('div');slot.className='party-slot';$('partySlots').appendChild(slot);if(!id||!partyMembers[id]||partyMembers[id].joined===false)continue;const m=partyMembers[id],card=document.createElement('div');card.className='member-card';card.dataset.member=id;const img=document.createElement('img');img.loading=menuOpen?'eager':'lazy';img.decoding='async';img.src=BTS_NEW_MENU_CARDS[id]||m.card;img.alt='';card.appendChild(img);const data=document.createElement('div');data.className='member-data';const name=document.createElement('strong');name.textContent=m.name[language];data.appendChild(name);for(const value of [(language==='ko'?'레벨 ':'Lv ')+m.level,'HP '+m.hp+'/'+m.maxHp,'EP '+m.ep+'/'+m.maxEp]){const row=document.createElement('div');row.className='stat-row';if(value.startsWith('HP')||value.startsWith('EP')){row.classList.add('bts-meter-label');const [label,amount]=value.split(' ');const l=document.createElement('span'),v=document.createElement('span');l.textContent=label;v.textContent=amount;row.append(l,v);}else row.textContent=value;data.appendChild(row);if(value.startsWith('HP')||value.startsWith('EP')){const meter=document.createElement('div'),fill=document.createElement('span'),ep=value.startsWith('EP');meter.className='meter'+(ep?' ep':'');fill.style.width=(ep?(m.maxEp?m.ep/m.maxEp:0):m.hp/m.maxHp)*100+'%';meter.appendChild(fill);data.appendChild(meter);}}card.appendChild(data);slot.appendChild(card);}
  $('menuNav').replaceChildren();MENU_TEXT[language].forEach((text,index)=>{if([1,3,4].includes(index))return;const b=document.createElement('button');b.textContent=text;b.dataset.menuIndex=index;if(index===6)b.disabled=true;b.onclick=()=>{if(autoMenu)return;if(index===0)openInventory();else if(index===7)openLanguage();};$('menuNav').appendChild(b);});
  const god=document.createElement('button');god.id='godToggle';god.type='button';
  god.disabled=autoMenu;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));
@@ -2159,7 +2209,7 @@ function renderMenu(){
  $('menuNav').appendChild(god);
  $('wallet').textContent=new Intl.NumberFormat(language==='ko'?'ko-KR':'en-US').format(won)+' ₩';$('menuClose').textContent=language==='ko'?'닫기':'Close';$('languageTitle').textContent=language==='ko'?'언어':'Language';$('languageTitle').lang=language;$('languageBack').textContent=language==='ko'?'뒤로':'Back';$('menuOpen').textContent=language==='ko'?'메뉴':'Menu';document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
 }
-function openMenu(scripted=false){if((!menuUnlocked&&!scripted)||ending||transitioning||intro||dialogue||destinationOpen)return;resetInput();menuOpen=true;closeBtsSavePanel();$('languagePage').hidden=true;renderMenu();$('rpgMenu').hidden=false;clearMarkers();}
+function openMenu(scripted=false){if((!menuUnlocked&&scripted!==true)||ending||transitioning||intro||dialogue||destinationOpen)return;resetInput();menuOpen=true;closeBtsSavePanel();$('languagePage').hidden=true;renderMenu();$('rpgMenu').hidden=false;clearMarkers();}
 function clearMenuPresentation(){
  const menu=$('rpgMenu');
  if(menu.contains(document.activeElement))document.activeElement.blur();
@@ -2258,7 +2308,7 @@ function toggleStationQuickTestStory(){
  if(!stationQuickTest||locationId!=='city'||intro||dialogue||locked()||editor.open)return;
  // Preserve the same camera, character positions, and renderer for an honest A/B comparison.
  stationRenderOverride=stationRendererName();
- jobAssigned=!jobAssigned;createSeoulSavePoint('city');languageUnlocked=jobAssigned;language=jobAssigned?'en':'ko';menuUnlocked=true;
+ jobAssigned=!jobAssigned;createSeoulSavePoint('city');languageUnlocked=jobAssigned;language=jobAssigned?'en':'ko';menuUnlocked=jobAssigned;
  const vendor=cityNpcs.find(n=>n.id==='09_negoziante_mart');
  if(vendor){
   const i=npcs.indexOf(vendor);
@@ -3189,7 +3239,7 @@ async function startFirstBattle(){
  $('speech').hidden=true;$('reaction').hidden=true;doorButton.hidden=true;portalButton.hidden=true;testHongButton.hidden=true;
  game.classList.add('battle-active');
  firstBattlePhase='entering';game.classList.add('battle-entering');
- const [transition,loaded]=await Promise.allSettled([playBattleVortex(epoch),loadFirstBattle()]);
+ const [transition,loaded]=await Promise.allSettled([playBattleVortex(epoch),loadFirstBattle(),preloadMenuGroup('reward')]);
  if(!battleAlive(epoch))return;
  if(loaded.status==='rejected'||transition.status==='rejected'){
   const error=loaded.status==='rejected'?loaded.reason:transition.reason;
@@ -3874,7 +3924,7 @@ async function resumeNightGame(beforeRestore=null){
    const free=partySlots.indexOf(null);if(free>=0)partySlots[free]=id;
   }
   equipState=freshEquipState();equipState.stage=['new','equip','after','done'].includes(data.equip?.stage)?data.equip.stage:'done';for(const [id,n] of Object.entries(data.equip?.owned||{}))if(EQUIP_ITEMS[id]&&Number.isFinite(n)&&n>0)equipState.owned[id]=clamp(Math.trunc(n),0,99);for(const id of Object.keys(partyMembers))for(const [slot,item] of Object.entries(data.equip?.members?.[id]||{}))if(EQUIP_ITEMS[item]?.owner===id&&EQUIP_ITEMS[item].slot===slot&&equipState.owned[item]>0)equipmentFor(id)[slot]=item;equipSeoyoonStarter();for(const id of Object.keys(partyMembers))syncMemberProgression(id);
-  inventory={};for(const [id,n] of Object.entries(data.inventory||{}))if(ITEM_CATALOG[id]&&Number.isFinite(n))inventory[id]=clamp(Math.trunc(n),0,999);won=clamp(Math.trunc(data.won)||0,0,LIMITS.won);language=data.language==='ko'?'ko':'en';jobAssigned=!!data.jobAssigned;languageUnlocked=jobAssigned;menuUnlocked=!!data.menuUnlocked;
+  inventory={};for(const [id,n] of Object.entries(data.inventory||{}))if(ITEM_CATALOG[id]&&Number.isFinite(n))inventory[id]=clamp(Math.trunc(n),0,999);won=clamp(Math.trunc(data.won)||0,0,LIMITS.won);language=data.language==='ko'?'ko':'en';jobAssigned=!!data.jobAssigned;languageUnlocked=jobAssigned;menuUnlocked=jobAssigned||(!['city','office'].includes(data.location)&&!!data.menuUnlocked);
   nightState={...data.story,phase:data.story.phase==='after-battle-dialogue'?'return-inside':data.story.phase,firstVictoryReward:!!data.story.firstVictoryReward};storyPhase=nightState.phase==='before-victory'?'before-service':'complete';storyNight=!['before-victory','morning','morning-complete'].includes(nightState.phase);storyCamera=null;storyEncounter=null;setStoryBusy(false);workUniformEnabled=!!data.workUniformEnabled;
   if(data.dungeon||isMartRoom(data.location))dungeonState=restoreMartProgress(data.dungeon);showLocation(data.location);const savedPosition=data.location==='mart-shop'?legacyMartShopPosition(data.player):{
    x:Number(data.player?.x)||CUCCHIAIO[data.location]?.start.x||1510,
@@ -4145,9 +4195,9 @@ async function startGame(retry=false){
   if(returned&&returned.cityWorldVersion===WORLD_VERSION&&validWorld(returned.cityWorld)){world=returned.cityWorld;cityWorld=world;}
   rebuildDepth();for(const node of depthNodes)paintStationDepth(node);stationFullReady=true;for(const n of npcs){nearestFree(n);drawNpc(n);}ready=true;
   if(returned&&restoreFreshStationReturn(returned)){
-   resize();$("loading").hidden=true;
+   await preloadMenuGroup('play');resize();$("loading").hidden=true;
   }else if(stationQuickTest&&restoreFreshStationReturn(createStationQuickTestState())){
-   stationFreshReturnRestored=false;resize();$("loading").hidden=true;
+   await preloadMenuGroup('play');stationFreshReturnRestored=false;resize();$("loading").hidden=true;
   }else if(titleStartupMode==='load'){
    $("loading").hidden=true;intro=false;film.phase='play';resize();
    if(!await resumeNightGame()){ready=false;return false;}
@@ -4256,7 +4306,7 @@ async function startRescueBattle(options=null){if(firstBattleActive)return;const
  try{
   const assets=loadPartyBattle(partyBattle.kind);
   firstBattlePhase='entering';game.classList.add('battle-entering');
-  const [transition,loaded]=await Promise.allSettled([playBattleVortex(epoch),assets]);
+  const [transition,loaded]=await Promise.allSettled([playBattleVortex(epoch),assets,preloadMenuGroup('reward')]);
   if(!battleAlive(epoch))return;
   if(loaded.status==='rejected')throw loaded.reason;
   if(transition.status==='rejected')throw transition.reason;
@@ -4811,7 +4861,7 @@ for(const id of ['staff_meal','espresso_shot','emergency_snack'])ITEM_CATALOG[id
 const victoryBanner=document.createElement('button');victoryBanner.id='victoryBanner';victoryBanner.hidden=true;victoryBanner.type='button';game.append(victoryBanner);
 const rewardsScreen=document.createElement('section');rewardsScreen.id='rewardsScreen';rewardsScreen.hidden=true;rewardsScreen.tabIndex=0;rewardsScreen.setAttribute('role','button');rewardsScreen.setAttribute('aria-label','Battle rewards');rewardsScreen.innerHTML='<h1 id="rewardsTitle"></h1><div id="rewardParticipants"></div><div id="rewardCurrency"><img alt=""><strong></strong></div><div id="rewardItems"><strong></strong><div></div></div><div id="rewardLearned" aria-live="polite" hidden></div><div id="rewardContinue"></div>';game.append(rewardsScreen);$('rewardCurrency').querySelector('img').src=REWARD_ASSETS.won;
 let victoryRewards=null,rewardFrame=0,rewardAssetPromise=null;
-function loadRewardAssets(){return rewardAssetPromise||(rewardAssetPromise=Promise.all(Object.values(REWARD_ASSETS).map(src=>loadDungeonImage(src))).catch(e=>{rewardAssetPromise=null;throw e;}));}
+function loadRewardAssets(){return rewardAssetPromise||(rewardAssetPromise=Promise.all(Object.values(REWARD_ASSETS).map(src=>preloadMenuImage(src))).catch(e=>{rewardAssetPromise=null;throw e;}));}
 function rollEnemyRewards(ids,random=Math.random){let money=0;const items={};for(const id of ids){const rule=ENEMY_REWARDS[id]||SEWER_REWARD_RULES[id]||ENEMY_REWARDS.weak;money+=rule.won;if(random()<rule.chance)items[rule.item]=(items[rule.item]||0)+1;}return{won:money,items};}
 function resetRewardScreen(){cancelAnimationFrame(rewardFrame);rewardFrame=0;victoryRewards=null;victoryBanner.hidden=true;rewardsScreen.hidden=true;}
 const closeBeforeRewards=closeFirstBattle;closeFirstBattle=function(){resetRewardScreen();closeBeforeRewards();};
@@ -4890,7 +4940,7 @@ function animateRewardCounters(state){state.phase='counting';const started=perfo
  }rewardFrame=requestAnimationFrame(tick);
 }
 async function openVictoryRewards(){const state=victoryRewards;if(!state||state.phase!=='banner'||menuFadeBusy)return;state.phase='opening';
- try{await Promise.all([loadRewardAssets(),...state.members.map(id=>loadDungeonImage(BTS_NEW_MENU_CARDS[id]||partyMembers[id].card))]);if(victoryRewards!==state||!battleAlive(state.epoch))return;await fadeMenuPage(()=>{if(victoryRewards!==state)return;victoryBanner.hidden=true;prepareRewards(state);});if(victoryRewards===state&&battleAlive(state.epoch)){rewardsScreen.focus();animateRewardCounters(state);}}
+ try{await Promise.all([loadRewardAssets(),...state.members.map(id=>preloadMenuImage(BTS_NEW_MENU_CARDS[id]||partyMembers[id].card))]);if(victoryRewards!==state||!battleAlive(state.epoch))return;await fadeMenuPage(()=>{if(victoryRewards!==state)return;victoryBanner.hidden=true;prepareRewards(state);});if(victoryRewards===state&&battleAlive(state.epoch)){rewardsScreen.focus();animateRewardCounters(state);}}
  catch(e){console.error(e);if(victoryRewards===state){state.phase='banner';battleHint(tr('Unable to load rewards. Tap to retry.'));}}
 }
 victoryBanner.onclick=()=>void openVictoryRewards();
@@ -13270,15 +13320,14 @@ refreshNightObjective=function(){objectiveBeforeSeongsu();if(locationId===SEONGS
 const allMapsUIBefore=updateInteractionUI;
 updateInteractionUI=function(){
  allMapsUIBefore();
- if(ready&&!intro)menuUnlocked=true;
  const available=ready&&!intro&&!firstBattleActive&&!ending&&!dialogue&&!locked()&&!editor.open&&!menuOpen&&martNotice.hidden&&document.getElementById('btsPartOneEnd')===null;
- const btn=$('menuOpen');btn.hidden=!available;btn.disabled=false;
- if(available){btn.style.visibility='visible';btn.style.pointerEvents='auto';}
+ const btn=$('menuOpen');btn.hidden=!available||!menuUnlocked;btn.disabled=!menuUnlocked;
+ if(available&&menuUnlocked){btn.style.visibility='visible';btn.style.pointerEvents='auto';}
  else {btn.style.visibility='';btn.style.pointerEvents='';}
  if(available&&MAP_EDITOR_REGISTRY.has(locationId))$('editorOpen').hidden=false;
 };
 $('menuOpen').style.zIndex='12';
-$('menuOpen').onclick=()=>{if(ready&&!intro&&!dialogue&&(!locked()||menuReplay)&&!firstBattleActive&&!editor.open&&martNotice.hidden)openMenu();};
+$('menuOpen').onclick=()=>{if(menuUnlocked&&ready&&!intro&&!dialogue&&(!locked()||menuReplay)&&!firstBattleActive&&!editor.open&&martNotice.hidden)openMenu();};
 
 // Seongsu chapter (alpha): existing map, apartment, collection centre and Ondam.
 (()=>{
@@ -14643,6 +14692,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
    }
   }
   if(mode==='new'&&!await prepareStationAfterPrologue())return;
+  if(mode!=='new'&&menuUnlocked)await preloadMenuGroup('play');
   await revealTitleGame();
 
   // updateIntro sees the newly revealed station, waits briefly, and starts the original train.
@@ -14669,7 +14719,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
  game.inert=true;
  Promise.all([...screen.querySelectorAll('img[data-src]')].map(loadTitleImage)).then(async()=>{
   screen.classList.add('title-ready');
-  await wait(reduce?0:4000);refreshButtons();
+  await Promise.all([wait(reduce?0:4000),btsHasSaveSlots()?preloadMenuGroup('title'):Promise.resolve()]);refreshButtons();
  });
 })();
 
@@ -14829,6 +14879,8 @@ async function btsYeonhuiTransition(p,returning=false){
    const images=[...player.actor.images.values(),...npcs.flatMap(n=>[...n.actor.images.values()])].filter(im=>im.getAttribute('src'));
    await Promise.all(images.map(decodeSeoulReturnImage));
   },epoch))return;
+  await preloadMenuGroup('members');
+  if(epoch!==sceneEpoch)return;
   if(!await btsYeonhuiWarm(cover,fade,epoch,blackStarted,p.to))return;
   success=true;
  }catch(error){
@@ -15377,8 +15429,6 @@ $('menuClose').onclick=()=>closeMenu();
  };
  bilingual('The door is locked.','문이 잠겨 있습니다.');
  bilingual('The door is now unlocked.','문이 잠금 해제되었습니다.');
- const modalAssets=['TileScreen/file_00000000da0092098429dcfd492ccfc6.png','TileScreen/file_0000000026f49209a469317a5b49e61b.png'];
- const modalArt=Promise.all(modalAssets.map(src=>loadDungeonImage(src))).catch(err=>console.warn('Dialog artwork:',err));
  const css=document.createElement('style');css.id='bts-demo-polish-style';css.textContent=`
  #rewardsScreen{background:#111 url('TileScreen/file_000000009f089209943f9fc06b63b61d.png') center/100% 100% no-repeat;color:#f3ede0;font-family:BTSChalk,BTSHangulTrial,BTSHangulFull,Arial,sans-serif;font-weight:400;container-type:size}
  #rewardsScreen:before{display:none!important;content:none!important}
