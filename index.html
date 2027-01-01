@@ -881,12 +881,21 @@ window.addEventListener('click',handleDestinationActivation,true);
 const SEOUL_HD_TILES=Array.from({length:6},(_,i)=>({src:'NewMaps/SeoulstationMap/SeoulStation_'+String(i).padStart(2,'0')+'.webp',x:(i%3)*512,y:Math.floor(i/3)*512}));
 const SEOUL_RENDER_WIDTH=4092,SEOUL_RENDER_HEIGHT=2728;
 let stationCompositeUrl=null,stationCompositeTask=null,stationTrainUrl=null,stationTrainTask=null;
-const stationTilePrefetch=new Map();
+// Seoul Station: the six original tiles are precomposed offline at the same
+// 4092x2728 render resolution. Preserve the existing single-image renderer,
+// logical coordinates, world version and editor map identity.
+const SEOUL_STATIC_MAP='NewMaps/SeoulstationMap/SeoulStation_Compiled.webp';
+let stationCompositePrefetch=null;
+async function fetchStationComposite(){
+ const response=await fetch(SEOUL_STATIC_MAP);
+ if(!response.ok)throw Error('Seoul Station map: '+response.status);
+ const blob=await response.blob();
+ if(!blob.size)throw Error('Empty Seoul Station map');
+ return blob;
+}
 function primeStationTiles(){
- if(stationCompositeUrl)return;
- for(const t of SEOUL_HD_TILES){
-  if(!stationTilePrefetch.has(t.src))stationTilePrefetch.set(t.src,fetch(t.src).then(r=>{if(!r.ok)throw Error('Seoul tile '+t.src);return r.blob();}).catch(()=>null));
- }
+ if(stationCompositeUrl||stationCompositePrefetch||stationCompositeTask)return;
+ stationCompositePrefetch=fetchStationComposite().catch(()=>null);
 }
 function stationMapSource(){if(!stationCompositeUrl)throw Error('Seoul HD not prepared');return stationCompositeUrl;}
 async function preloadStationTiles(){
@@ -894,23 +903,15 @@ async function preloadStationTiles(){
  if(stationCompositeTask)return stationCompositeTask;
  primeStationTiles();
  const task=(async()=>{
-  const canvas=document.createElement('canvas');canvas.width=SEOUL_RENDER_WIDTH;canvas.height=SEOUL_RENDER_HEIGHT;
-  try{
-   const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('Seoul HD canvas unavailable');
-   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-   for(const t of SEOUL_HD_TILES){
-    const blob=await stationTilePrefetch.get(t.src);stationTilePrefetch.delete(t.src);
-    const url=blob?.size?URL.createObjectURL(blob):null;
-    const im=new Image();im.decoding='async';im.src=url||t.src;
-    try{await im.decode();if(im.naturalWidth!==2048||im.naturalHeight!==2048)throw Error('Invalid Seoul tile '+t.src);ctx.drawImage(im,t.x/512*1364,t.y/512*1364,1364,1364);}
-    finally{im.removeAttribute('src');if(url)URL.revokeObjectURL(url);}
-   }
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-   if(!blob)throw Error('Unable to compose Seoul HD');
-   stationCompositeUrl=URL.createObjectURL(blob);return stationCompositeUrl;
-  }finally{stationTilePrefetch.clear();canvas.width=1;canvas.height=1;}
+  const prefetched=await stationCompositePrefetch;
+  const blob=prefetched||await fetchStationComposite();
+  stationCompositeUrl=URL.createObjectURL(blob);
+  return stationCompositeUrl;
  })();
- stationCompositeTask=task;try{return await task;}finally{if(stationCompositeTask===task)stationCompositeTask=null;}
+ stationCompositeTask=task;
+ try{return await task;}finally{
+  if(stationCompositeTask===task){stationCompositeTask=null;stationCompositePrefetch=null;}
+ }
 }
 async function preloadStationTrain(){
  if(stationTrainUrl)return stationTrainUrl;
@@ -4188,7 +4189,16 @@ async function startGame(retry=false){
  $("loadingTitle").textContent=returned?'':'Loading…';$("loadingText").textContent='';$("retryLoad").hidden=true;
  try{
   scene.style.width=mapImage.style.width=CONFIG.width+'px';scene.style.height=mapImage.style.height=CONFIG.height+'px';mapImage.style.imageRendering='auto';
-  await preloadStationTiles();mapImage.onload=mapImage.onerror=null;mapImage.src=stationMapSource();await decodeSeoulReturnImage(mapImage);
+  await preloadStationTiles();mapImage.onload=mapImage.onerror=null;mapImage.src=stationMapSource();
+  try{
+   await decodeSeoulReturnImage(mapImage);
+   if(mapImage.naturalWidth!==SEOUL_RENDER_WIDTH||mapImage.naturalHeight!==SEOUL_RENDER_HEIGHT)throw Error('Invalid Seoul Station map dimensions');
+  }catch(error){
+   mapImage.removeAttribute('src');
+   if(stationCompositeUrl)URL.revokeObjectURL(stationCompositeUrl);
+   stationCompositeUrl=null;
+   throw error;
+  }
    if(titleStartupMode!=='load'&&!returned)await preloadStationTrain().catch(error=>console.warn('Train preload:',error));
   if(!assetsStarted){assetsStarted=true;await Promise.all([loadCharacters(),loadVehicles()]);setupTrain();}
   await Promise.all([balloonSkinsReady,chalkAssetsReady]);
