@@ -4303,7 +4303,7 @@ async function nextPartyTurn(epoch){if(!battleAlive(epoch))return;if(!partyBattl
 const originalVictoryBattle=victoryFirstBattle;victoryFirstBattle=async function(epoch){if(!partyBattle)return originalVictoryBattle(epoch);firstBattlePhase='victory';closeBattleSkills();paintFirstBattle();battleHint(tr('Victory!'));partyEnemies().forEach(f=>f.node.classList.add('defeated'));if(!await battlePause(FIRST_BATTLE.timing.vanish,epoch))return;await Promise.all(partyHeroes().filter(f=>f.hp()>0).map(f=>drawBattlePose(f,'victory',true)));if(!await battlePause(3180,epoch))return;
  if(!partyBattle.rewarded){partyBattle.rewarded=true;partyBattle.reports=awardExperience(partyBattle.rewardExp,partyBattle.members);}const earned=partyBattle.reports.map(r=>(partyMembers[r.id].name[language]||partyMembers[r.id].name.en)+' +'+r.exp+' EXP'+(r.level>r.oldLevel?' · Lv '+r.level:'')).join(' · ');showBattleResult(tr('VICTORY'),earned);
 };
-async function startRescueBattle(options=null){if(firstBattleActive)return;const members=partySlots.filter(id=>id&&Object.hasOwn(partyMembers,id)&&partyMembers[id].joined!==false).slice(0,4);partyBattle={members,kind:options?.kind||'rescue',enemyIds:options?.enemyIds||null,rewardExp:options?.rewardExp??400,current:null,queue:[],rewarded:false,start:Object.fromEntries(members.map(id=>[id,{hp:partyMembers[id].hp,ep:partyMembers[id].ep}]))};
+async function startRescueBattle(options=null){if(firstBattleActive)return;const members=partySlots.filter(id=>id&&Object.hasOwn(partyMembers,id)&&partyMembers[id].joined!==false).slice(0,4);partyBattle={members,kind:options?.kind||'rescue',randomEncounter:options?.randomEncounter===true,enemyIds:options?.enemyIds||null,rewardExp:options?.rewardExp??400,current:null,queue:[],rewarded:false,start:Object.fromEntries(members.map(id=>[id,{hp:partyMembers[id].hp,ep:partyMembers[id].ep}]))};
  firstBattleActive=true;const epoch=++firstBattleEpoch;firstBattlePhase='loading';resetInput();closeDialogue(false);clearMarkers();game.classList.add('battle-active');game.classList.remove('battle-entering');$('battleResult').hidden=true;
  try{
   const assets=loadPartyBattle(partyBattle.kind);
@@ -4326,7 +4326,7 @@ async function startRescueBattle(options=null){if(firstBattleActive)return;const
 }
 const originalCloseBattle=closeFirstBattle;closeFirstBattle=function(){originalCloseBattle();partyBattle=null;};
 const originalContinueBattle=$('battleContinue').onclick;$('battleContinue').onclick=()=>{if(!partyBattle)return originalContinueBattle();if(firstBattlePhase!=='victory')return;const dungeon=isDungeonBattle();closeFirstBattle();if(dungeon){resetInput();updateInteractionUI();}else void finishRescueBattle();};
-const originalRetryBattle=$('battleRetry').onclick;$('battleRetry').onclick=()=>{if(!partyBattle)return originalRetryBattle();const start=partyBattle.start,options={kind:partyBattle.kind,enemyIds:partyBattle.enemyIds,rewardExp:partyBattle.rewardExp};closeFirstBattle();for(const[id,stats]of Object.entries(start))updateMember(id,stats);void startRescueBattle(options);};
+const originalRetryBattle=$('battleRetry').onclick;$('battleRetry').onclick=()=>{if(!partyBattle)return originalRetryBattle();const start=partyBattle.start,options={kind:partyBattle.kind,randomEncounter:partyBattle.randomEncounter,enemyIds:partyBattle.enemyIds,rewardExp:partyBattle.rewardExp};closeFirstBattle();for(const[id,stats]of Object.entries(start))updateMember(id,stats);void startRescueBattle(options);};
 window.TaraiPartyBattle={start:startRescueBattle,getState:()=>partyBattle?{phase:firstBattlePhase,current:partyBattle.current,queue:[...partyBattle.queue],fighters:firstBattleFighters.map(f=>({id:f.id,kind:f.kind,hp:f.hp(),home:f.home,guard:f.guard})),rewarded:partyBattle.rewarded}:null};
 
 /* Morning Hongdeon: four fleeing civilians, reveal camera, rescue and MART lead. */
@@ -4534,7 +4534,7 @@ TaraiNight.resume=resumeNightGame;resumeNightButton.onclick=()=>void resumeNight
 async function startMartEncounter(ids=rollMartFormation()){
  if(firstBattleActive)return false;
  if(!Array.isArray(ids)||ids.length<1||ids.length>3||ids.some(id=>!MART_FLOOR_ONE[id]))throw new Error('A MART encounter needs 1–3 valid enemies.');
- await startRescueBattle({kind:'mart',enemyIds:[...ids],rewardExp:martFormationReward(ids)});return firstBattleActive;
+ await startRescueBattle({kind:'mart',randomEncounter:true,enemyIds:[...ids],rewardExp:martFormationReward(ids)});return firstBattleActive;
 }
 window.TaraiMartBalance={enemies:MART_FLOOR_ONE,formations:MART_FORMATIONS,roll:rollMartFormation,reward:martFormationReward,start:startMartEncounter};
 
@@ -4713,14 +4713,15 @@ nextPartyTurn=async function(epoch){
 };
 const accuracyLine=document.createElement('small');accuracyLine.id='battleAccuracy';$('battleStatus').insertBefore(accuracyLine,$('battleHint'));
 const itemCommand=$('battleCommands').children[2],defenseCommand=$('battleCommands').children[3],runCommand=$('battleCommands').children[4];
-const paintBeforeDungeon=paintFirstBattle;paintFirstBattle=function(){paintBeforeDungeon();const enabled=(isDungeonBattle()||partyBattle?.kind==='rescue')&&firstBattlePhase==='command';for(const b of [itemCommand,defenseCommand,runCommand]){b.disabled=!enabled;b.classList.toggle('available',enabled);}const f=currentPartyFighter();accuracyLine.textContent=f?.member?'ACC '+partyStats(f).accuracy+'%'+(f.precisionDebuff?' · '+f.precisionDebuff.turns+' '+tr('turns'):''):'';};
+function canBtsFleeBattle(){return partyBattle?.randomEncounter===true&&!isManagerBattle()&&!['rescue','agents','mangwon-boss'].includes(partyBattle.kind);}
+const paintBeforeDungeon=paintFirstBattle;paintFirstBattle=function(){paintBeforeDungeon();const enabled=(isDungeonBattle()||partyBattle?.kind==='rescue')&&firstBattlePhase==='command';for(const b of [itemCommand,defenseCommand]){b.disabled=!enabled;b.classList.toggle('available',enabled);}const canRun=firstBattlePhase==='command'&&canBtsFleeBattle();runCommand.disabled=!canRun;runCommand.classList.toggle('available',canRun);const f=currentPartyFighter();accuracyLine.textContent=f?.member?'ACC '+partyStats(f).accuracy+'%'+(f.precisionDebuff?' · '+f.precisionDebuff.turns+' '+tr('turns'):''):'';};
 function showCombatItemTargets(id){
  if(firstBattlePhase!=='command'||!ITEM_CATALOG[id]||!(inventory[id]>0))return;
  selectedBattleSkill=null;selectedBattleItem=id;closeBattleSkills();firstBattlePhase='target';
  battleHint(tr('Choose a target'));paintFirstBattle();
 }
 defenseCommand.onclick=async()=>{if(!(isDungeonBattle()||partyBattle?.kind==='rescue')||firstBattlePhase!=='command')return;const epoch=firstBattleEpoch,f=currentPartyFighter();firstBattlePhase='acting';f.guard=true;battleHint(tr('DEFENSE'));paintFirstBattle();if(f.kind==='seoyoon'){await drawBattlePose(f,'idle',true);if(!battleAlive(epoch))return;}if(await battlePause(350,epoch))await partyFinishAction(epoch);};
-runCommand.onclick=async()=>{if(!isDungeonBattle()||['agents','mangwon-boss'].includes(partyBattle?.kind)||firstBattlePhase!=='command')return;const epoch=firstBattleEpoch;firstBattlePhase='acting';paintFirstBattle();const escaped=Math.random()<.7;battleHint(tr(escaped?'Escaped!':'Could not escape!'));if(!await battlePause(600,epoch))return;if(escaped){closeFirstBattle();afterDungeonBattle();}else await partyFinishAction(epoch);};
+runCommand.onclick=async()=>{if(!canBtsFleeBattle()||firstBattlePhase!=='command')return;const epoch=firstBattleEpoch;firstBattlePhase='acting';paintFirstBattle();const escaped=Math.random()<.7;battleHint(tr(escaped?'Escaped!':'Could not escape!'));if(!await battlePause(600,epoch))return;if(escaped){closeFirstBattle();afterDungeonBattle();}else await partyFinishAction(epoch);};
 const startPartyBeforeDungeon=startRescueBattle;startRescueBattle=async function(options=null){if(firstBattleActive)return;const pending=startPartyBeforeDungeon(options);if(partyBattle){
   partyBattle.startInventory={...inventory};
   if(partyBattle.kind==='sewers')partyBattle.poisonAtStart={...sewerProgress().poison};
@@ -4963,7 +4964,7 @@ async function advanceRewards(){
 rewardsScreen.onclick=()=>void advanceRewards();rewardsScreen.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();void advanceRewards();}};
 // A tap anywhere on the victory screen opens the reward page; no click-through into it.
 battleScreen.addEventListener('click',e=>{if(victoryRewards?.phase==='banner'){e.preventDefault();e.stopImmediatePropagation();void openVictoryRewards();}},true);
-runCommand.onclick=async()=>{if(!(isDungeonBattle()||partyBattle?.kind==='rescue')||isManagerBattle()||['agents','mangwon-boss'].includes(partyBattle?.kind)||firstBattlePhase!=='command'||menuFadeBusy)return;const epoch=firstBattleEpoch;firstBattlePhase='acting';paintFirstBattle();const escaped=partyBattle?.kind!=='rescue'&&Math.random()<.7;let loss=0;if(escaped){loss=Math.floor(won*.02);won-=loss;renderMenu();}
+runCommand.onclick=async()=>{if(!canBtsFleeBattle()||firstBattlePhase!=='command'||menuFadeBusy)return;const epoch=firstBattleEpoch;firstBattlePhase='acting';paintFirstBattle();const escaped=Math.random()<.7;let loss=0;if(escaped){loss=Math.floor(won*.02);won-=loss;renderMenu();}
  battleHint(tr(escaped?'Escaped!':'Could not escape!')+(escaped?' −'+loss.toLocaleString('en-US')+' WON':''));if(!await battlePause(600,epoch))return;
  if(escaped){
   const f=currentPartyFighter();
@@ -8681,7 +8682,7 @@ function startSewerEncounter(room){
  const sample=()=>others[Math.floor(Math.random()*others.length)];
  const ids=[first,sample()];
  if(Math.random()<.35)ids.push(sample());
- return startRescueBattle({kind:'sewers',enemyIds:ids,rewardExp:ids.reduce((sum,id)=>sum+sewerFoe(id).exp,0)*3.5});
+ return startRescueBattle({kind:'sewers',randomEncounter:true,enemyIds:ids,rewardExp:ids.reduce((sum,id)=>sum+sewerFoe(id).exp,0)*3.5});
 }
 const sewerRetryBefore=$('battleRetry').onclick;
 $('battleRetry').onclick=function(){
@@ -9121,7 +9122,7 @@ partyHit=async function(user,target,skill,epoch){
  await drawBattlePose(target,'hurt',true);paintFirstBattle();
 };
 const paintBeforeAgents=paintFirstBattle;
-paintFirstBattle=function(){paintBeforeAgents();if(isManagerBattle()||['agents','mangwon-boss'].includes(partyBattle?.kind)){runCommand.disabled=true;runCommand.classList.remove('available');}};
+paintFirstBattle=function(){paintBeforeAgents();if(!canBtsFleeBattle()){runCommand.disabled=true;runCommand.classList.remove('available');}};
 function finishAgentsDefeat(){
  if(firstBattlePhase==='scripted-defeat'||mangwonScene?.defeated)return;
  for(const f of partyHeroes())renderKnockedOut(f);
@@ -13169,7 +13170,7 @@ const companyInfiltration=(()=> {
   if(finaleDistance>=finaleNext){
    finaleDistance=0;finaleNext=600+Math.random()*420;finalePrev=null;
    const ids=['sewer_strisciante','sewer_guardiano'];if(Math.random()<.4)ids.push('sewer_donna');
-   void startRescueBattle({kind:'sewers',enemyIds:ids,rewardExp:ids.reduce((sum,id)=>sum+sewerFoe(id).exp,0)*3.5});
+   void startRescueBattle({kind:'sewers',randomEncounter:true,enemyIds:ids,rewardExp:ids.reduce((sum,id)=>sum+sewerFoe(id).exp,0)*3.5});
   }
  };
  const finaleObjectiveBefore=refreshNightObjective;
@@ -15564,8 +15565,8 @@ $('menuClose').onclick=()=>closeMenu();
   if(unlocked){
    void load('encounter').then(buffer=>{
     if(battleState?.epoch!==epoch||battleState.phase!=='encounter'||!battleAlive(epoch)||performance.now()-start>300||document.hidden)return;
-    const source=ctx.createBufferSource();source.buffer=buffer;source.connect(sfxBus);encounterSource=source;
-    source.onended=()=>{if(encounterSource===source)encounterSource=null;try{source.disconnect();}catch(_){}};
+    const source=ctx.createBufferSource(),encounterGain=ctx.createGain();source.buffer=buffer;encounterGain.gain.value=.40;source.connect(encounterGain);encounterGain.connect(sfxBus);encounterSource=source;
+    source.onended=()=>{if(encounterSource===source)encounterSource=null;try{source.disconnect();encounterGain.disconnect();}catch(_){}};
     source.start();
    }).catch(()=>{});
    warm('battle');warm('victory');
