@@ -8392,7 +8392,7 @@ function showSewerMarker(key,id,p,label,onClick,{range=35,offset=0,glow=false}={
   if(!locked()&&!dialogue&&Math.hypot(player.x-at.x,player.y-at.y)*zoom<=range)onClick();
  };
 }
-function sewerMechanismChanged(){schematicLocation='';paintSewerLayers();refreshNightObjective();updateInteractionUI();}
+function sewerMechanismChanged(){paintSewerLayers();refreshNightObjective();updateInteractionUI();}
 function enterSewersFromSurface(){
  sewerProgress();
  return changeSewerArea('sewer-a',{...sewerPoint('a',SEWER_START),direction:'right'});
@@ -8514,19 +8514,7 @@ updateInteractionUI=function(){
  if(sewerRoomKey())doorButton.hidden=portalButton.hidden=bedMarker.hidden=true;
  paintSewerMarkers();
 };
-const schematicBeforeSewers=buildSchematic;
-buildSchematic=function(){
- const key=sewerRoomKey();
- if(!key)return schematicBeforeSewers();
- schematic.width=CONFIG.width;schematic.height=CONFIG.height;
- const ctx=schematic.getContext('2d'),state=sewerProgress();
- ctx.fillStyle='#101e30';ctx.fillRect(0,0,CONFIG.width,CONFIG.height);
- const paint=p=>{polygonPath(ctx,p);ctx.fill();};
- ctx.fillStyle='#8d9dab';world.walkable.forEach(paint);
- if(state.drained)world.lowWater.forEach(paint);
- ctx.fillStyle='#24394f';world.collisions.forEach(paint);closedSewerGates(key,state).forEach(paint);
- schematicLocation=locationId;schematicWorld=world;
-};
+// Minimap removed: no sewer-specific HUD renderer.
 
 /* Combat uses the shared party turn order, damage effects and victory screen. */
 function sewerFoe(id){return SEWER_ENEMIES[id];}
@@ -8861,7 +8849,7 @@ showLocation=function(id){
   mangwonSaveSprite.onclick=showMartSavePointInfo;
   dungeonLayer.hidden=false;
  }
- schematicLocation='';document.querySelector('.eyebrow').textContent=tr(a.title);refreshNightObjective();
+ document.querySelector('.eyebrow').textContent=tr(a.title);refreshNightObjective();
 };
 const cameraBeforeMangwon=updateCamera;
 updateCamera=function(){
