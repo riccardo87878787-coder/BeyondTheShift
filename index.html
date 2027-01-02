@@ -1975,6 +1975,7 @@ async function changeLocation(id,returnPosition=null){
  const epoch=sceneEpoch,fade=$('fade'),previous=fade.style.transition,previousZ=fade.style.zIndex;
  let restarting=false;
  const origin=locationId;
+ if((origin==='city'&&(id==='office'||Object.hasOwn(seoulShopMapSizes,id)))||(id==='city'&&(origin==='office'||Object.hasOwn(seoulShopMapSizes,origin))))btsSfx('doorOpen');
  const returning=id==='city'&&(origin==='office'||Object.hasOwn(seoulShopMapSizes,origin));
  const fastShopReturn=id==='city'&&Object.hasOwn(seoulShopMapSizes,origin);
  const fadeMs=id==='city'&&Object.hasOwn(seoulShopMapSizes,origin)?Math.min(mapFadeDuration(),100):mapFadeDuration();
@@ -2773,6 +2774,7 @@ const PORTALS=[
 function nearbyPortal(){return PORTALS.find(p=>p.from===locationId&&currentDirection()===p.walk&&player.x>=p.left&&player.x<=p.right&&player.y>=p.minY&&player.y<=p.maxY);}
 async function useCucchiaioPortal(p){
  if(locked()||intro||dialogue||editor.open||p.from!==locationId)return;
+ if((p.from==='hongdeon'&&p.to==='restaurant')||(p.from==='restaurant'&&p.to==='hongdeon'))btsSfx('doorOpen');
  const returning=p.from==='hongdeon'&&p.to==='restaurant'&&partyMembers.seon_jong.joined&&!nightState.cucchiaioReturnSeen;
  await btsYeonhuiTransition(p,returning);
 }
@@ -3196,7 +3198,7 @@ async function victoryFirstBattle(epoch){
  if(!await battlePause(FIRST_BATTLE.timing.victory,epoch))return;
  showBattleResult('VICTORY','You won your first battle.');
 }
-function defeatFirstBattle(){firstBattlePhase='defeat';paintFirstBattle();battleHint('Rico is defeated.');showBattleResult('DEFEAT','Try the battle again.',true);}
+function defeatFirstBattle(){btsSfx('ko');firstBattlePhase='defeat';paintFirstBattle();battleHint('Rico is defeated.');showBattleResult('DEFEAT','Try the battle again.',true);}
 async function performFirstBattleAttack(target){
  if(firstBattlePhase!=='target'||target.hp()<=0)return;
  const epoch=firstBattleEpoch,hero=firstBattleFighters.find(f=>f.kind==='riccardo'),self=target===hero,t={...FIRST_BATTLE.timing,attack:RICO_BASIC_TIMING.attack,impact:RICO_BASIC_TIMING.impact};
@@ -3205,7 +3207,7 @@ async function performFirstBattleAttack(target){
  await drawBattlePose(hero,'attack',true);if(!battleAlive(epoch))return;
  if(!await battlePause(t.impact,epoch))return;
  const stats=battleStats(),override=godDamage(true,self),hit=override===9999||normalAttackHits(stats),damage=override??battleDamage(stats.attack,self?stats.defense:firstBattleEnemy.defense);
- if(hit){if(self)updateMember('riccardo',{hp:battleMember().hp-damage});else firstBattleEnemy.hp=Math.max(0,firstBattleEnemy.hp-damage);
+ if(hit){btsSfx('attackRico',epoch);if(self)updateMember('riccardo',{hp:battleMember().hp-damage});else firstBattleEnemy.hp=Math.max(0,firstBattleEnemy.hp-damage);
  floatBattleDamage(target,damage);battleImpact(target);await drawBattlePose(target,'hurt',true);}else floatBattleMiss(target);if(!battleAlive(epoch))return;paintFirstBattle();
  if(!await battlePause(Math.max(t.attack-t.impact,t.hurt),epoch))return;
  positionBattleFighter(hero);await drawBattlePose(hero,'idle',true);if(!battleAlive(epoch))return;
@@ -3220,7 +3222,7 @@ async function enemyFirstBattleTurn(epoch){
  const enemy=firstBattleFighters.find(f=>f.kind==='enemy'),hero=firstBattleFighters.find(f=>f.kind==='riccardo'),t=FIRST_BATTLE.timing;
  positionBattleFighter(enemy,hero.home.x-23,hero.home.y);await drawBattlePose(enemy,'attack',true);if(!battleAlive(epoch))return;
  if(!await battlePause(t.enemyImpact,epoch))return;
- const hit=normalAttackHits(firstBattleEnemy),damage=godDamage(false,true)??battleDamage(firstBattleEnemy.attack,battleStats().defense);if(hit){updateMember('riccardo',{hp:battleMember().hp-damage});floatBattleDamage(hero,damage);battleImpact(hero);await drawBattlePose(hero,'hurt',true);}else floatBattleMiss(hero);if(!battleAlive(epoch))return;paintFirstBattle();
+ const hit=normalAttackHits(firstBattleEnemy),damage=godDamage(false,true)??battleDamage(firstBattleEnemy.attack,battleStats().defense);if(hit){btsSfx('attackEnemy',epoch);updateMember('riccardo',{hp:battleMember().hp-damage});floatBattleDamage(hero,damage);battleImpact(hero);await drawBattlePose(hero,'hurt',true);}else floatBattleMiss(hero);if(!battleAlive(epoch))return;paintFirstBattle();
  if(!await battlePause(Math.max(t.enemyAttack-t.enemyImpact,RICO_BASIC_TIMING.hurt),epoch))return;
  positionBattleFighter(enemy);await Promise.all([drawBattlePose(enemy,'idle',true),drawBattlePose(hero,'idle',true)]);if(!battleAlive(epoch))return;
  if(battleMember().hp<=0){defeatFirstBattle();return;}
@@ -3752,7 +3754,7 @@ Object.assign(ITEM_CATALOG,{
  emergency_snack:{name:'Emergency Snack',description:'Revive one fallen ally with 25% of maximum HP.',revive:.25}
 });
 const inventoryBeforeRevival=renderInventory;renderInventory=function(){inventoryBeforeRevival();const item=ITEM_CATALOG[selectedItem];if(item?.revive)$('useItem').hidden=false;};
-useInventoryItem=function(itemId,memberId){const item=ITEM_CATALOG[itemId],member=partyMembers[memberId];if(!item||item.keyItem||!member||!(inventory[itemId]>0)||!partySlots.includes(memberId))return false;let hp=member.hp,ep=member.ep;if(item.revive){if(hp>0){$('itemDetail').textContent='This ally is not knocked out.';return false;}hp=Math.max(1,Math.floor(member.maxHp*item.revive));}else{if(hp<=0){$('itemDetail').textContent='This ally needs a revival item.';return false;}hp=Math.min(member.maxHp,hp+(item.hp||0));ep=Math.min(member.maxEp,ep+(item.ep||0));}updateMember(memberId,{hp,ep});inventory[itemId]--;renderInventory();return true;};TaraiInventory.useItem=useInventoryItem;
+useInventoryItem=function(itemId,memberId){const item=ITEM_CATALOG[itemId],member=partyMembers[memberId];if(!item||item.keyItem||!member||!(inventory[itemId]>0)||!partySlots.includes(memberId))return false;let hp=member.hp,ep=member.ep;if(item.revive){if(hp>0){$('itemDetail').textContent='This ally is not knocked out.';return false;}hp=Math.max(1,Math.floor(member.maxHp*item.revive));}else{if(hp<=0){$('itemDetail').textContent='This ally needs a revival item.';return false;}hp=Math.min(member.maxHp,hp+(item.hp||0));ep=Math.min(member.maxEp,ep+(item.ep||0));}updateMember(memberId,{hp,ep});inventory[itemId]--;renderInventory();btsSfx(item.revive?'itemRevive':'itemRecovery');return true;};TaraiInventory.useItem=useInventoryItem;
 const progressionPage=document.createElement('section');progressionPage.id='progressionPage';progressionPage.hidden=true;progressionPage.innerHTML='<h2 id="progressionTitle">STATUS</h2><div id="progressionMembers"></div><div id="progressionBody"></div><button id="progressionBack">BACK</button>';$('rpgMenu').appendChild(progressionPage);
 let progressionView='status',progressionMember='riccardo';
 function renderProgressionPage(){const ids=partySlots.filter(id=>id&&partyMembers[id]?.joined!==false);if(!ids.includes(progressionMember))progressionMember=ids[0]||'riccardo';$('progressionTitle').textContent=progressionView==='skills'?'SKILLS':'STATUS';$('progressionMembers').replaceChildren();for(const id of ids){const b=document.createElement('button');b.textContent=partyMembers[id].name.en;b.setAttribute('aria-pressed',String(id===progressionMember));b.onclick=()=>{progressionMember=id;renderProgressionPage();};$('progressionMembers').appendChild(b);}const body=$('progressionBody');body.replaceChildren();const m=partyMembers[progressionMember];if(progressionView==='skills'){const skills=learnedTechniques(progressionMember);if(!skills.length){const p=document.createElement('p');p.textContent='No techniques learned yet.';body.appendChild(p);}for(const t of skills){const row=document.createElement('article');row.className='technique-card';const title=document.createElement('strong');title.textContent=techniqueName(t)+' · '+t.ep+' EP';const description=document.createElement('p');description.textContent=t.description;row.append(title,description);body.appendChild(row);}return;}const personal=personalStats(progressionMember),stats=totalStats(progressionMember),next=m.level<50?EXP_LEVELS[m.level]-m.exp:0;const level=document.createElement('p');level.textContent='Lv '+m.level+' / 50 · EXP '+m.exp.toLocaleString('en-US')+(m.level<50?' · Next '+next.toLocaleString('en-US'):' · MAX');body.appendChild(level);for(const [stat,label,value] of [['maxHp','HP',m.hp+'/'+m.maxHp],['maxEp','EP',m.ep+'/'+m.maxEp],['attack','ATK'],['defense','DEF'],['speed','SPD'],['technique','TEC'],['resistance','RES'],['accuracy','ACC',stats.accuracy+'%']]){const row=document.createElement('div');row.className='progression-stat';const name=document.createElement('strong');name.textContent=label;const v=document.createElement('span');v.textContent=value||String(stats[stat]);const detail=document.createElement('small');detail.textContent='Base '+personal[stat]+(stat==='accuracy'?'%':'')+' + Equip '+(stats[stat]-personal[stat])+(stat==='accuracy'?'%':'');row.append(name,v,detail);body.appendChild(row);}const p=document.createElement('p');p.className='affinity-note';p.textContent='Fire · Ice · Lightning: normal resistance';body.appendChild(p);}
@@ -4220,7 +4222,7 @@ TECHNIQUES.seoyoon.find(t=>t.id==='frozen_service').level=20;
 TECHNIQUES.seoyoon.find(t=>t.id==='blazing_plates').level=null;
 bilingual('Scorching Tray','작열의 쟁반');bilingual('Shocking Tray','전격 쟁반');bilingual(renamedTray.description,'뜨거운 부메랑 쟁반으로 대상 하나를 공격합니다.');bilingual('Send an electric shock through one target.','대상 하나에게 전기 충격을 가합니다.');
 [['Party defeated.','파티가 쓰러졌습니다.'],['The strangers are defeated.','낯선 자들을 물리쳤습니다.'],['400 EXP shared between surviving party members.','생존한 파티원들이 경험치 400을 나눠 받습니다.'],['Hungry stranger','굶주린 낯선 사람'],['Select a target.','대상을 선택하세요.'],['Not enough EP.','EP가 부족합니다.']].forEach(p=>bilingual(...p));
-async function loadPartyBattle(){if(partyBattleAssets)return partyBattleAssets;if(partyBattleLoading)return partyBattleLoading;partyBattleLoading=(async()=>{const seo={},fx={};await Promise.all([loadFirstBattle(),...Object.entries(SEO_BATTLE).map(async([k,p])=>seo[k]=await battleAsset(p,k==='victory'?nativeVictoryGif:null)),...Object.entries(SKILL_FX).map(async([k,p])=>fx[k]=await battleAsset(p))]);firstBattleAssets.seoyoon=seo;return partyBattleAssets={seo,fx};})();try{return await partyBattleLoading;}catch(e){partyBattleLoading=null;throw e;}}
+async function loadPartyBattle(){if(partyBattleAssets)return partyBattleAssets;if(partyBattleLoading)return partyBattleLoading;partyBattleLoading=(async()=>{const seo={},fx={};await Promise.all([loadFirstBattle(),...Object.entries(SEO_BATTLE).map(async([k,p])=>seo[k]=await battleAsset(p,k==='victory'?loopVictoryGif:null)),...Object.entries(SKILL_FX).map(async([k,p])=>fx[k]=await battleAsset(p))]);firstBattleAssets.seoyoon=seo;return partyBattleAssets={seo,fx};})();try{return await partyBattleLoading;}catch(e){partyBattleLoading=null;throw e;}}
 function partyHeroes(){return firstBattleFighters.filter(f=>f.kind!=='enemy');}
 function partyEnemies(){return firstBattleFighters.filter(f=>f.kind==='enemy');}
 function currentPartyFighter(){return firstBattleFighters.find(f=>f.id===partyBattle?.current);}
@@ -4260,14 +4262,14 @@ async function partyTween(duration,epoch,draw){duration=battleActionPhase()?batt
 function hitElectric(f){const p=bodyPoint(f),size=f.height*1.4,e=effectImage(partyBattleAssets.fx.shock,{left:(p.x-size/2)+'px',top:(p.y-size/2)+'px',width:size+'px',height:size+'px'});setTimeout(e.remove,battleActionDuration(500));}
 function hitFire(f){const p=bodyPoint(f),n=document.createElement('div');n.className='party-fire-hit';Object.assign(n.style,{left:p.x+'px',top:p.y+'px',width:Math.max(28,f.height*.55)+'px',height:Math.max(32,f.height*.7)+'px'});$('battleStage').append(n);setTimeout(()=>n.remove(),battleActionDuration(350));}
 async function partyHit(user,target,skill,epoch){if(!battleAlive(epoch))return;if(!normalAttackHits(partyStats(user),skill)){floatBattleMiss(target);paintFirstBattle();return;}const d=skill?techniqueDamage(skill,partyStats(user),partyStats(target),{protection:target.guard?0.5:1}):Math.max(1,Math.floor((partyStats(user).attack-partyStats(target).defense)*(target.guard?0.5:1)));partySetHP(target,target.hp()-d);floatBattleDamage(target,d);if(skill?.element==='lightning')hitElectric(target);else if(skill?.element==='fire')hitFire(target);else battleImpact(target);await drawBattlePose(target,'hurt',true);paintFirstBattle();}
-async function partyFire(user,target,skill,epoch){await drawBattlePose(user,'fire',true);if(!await battlePause(500,epoch))return;const from=bodyPoint(user),to=bodyPoint(target),width=user.height*.34,e=effectImage(partyBattleAssets.fx.tray,{width:width+'px',height:(width*126/180)+'px'});let struck=false;
+async function partyFire(user,target,skill,epoch){await drawBattlePose(user,'fire',true);if(!await battlePause(500,epoch))return;btsSfx('skillNari1',epoch);const from=bodyPoint(user),to=bodyPoint(target),width=user.height*.34,e=effectImage(partyBattleAssets.fx.tray,{width:width+'px',height:(width*126/180)+'px'});let struck=false;
  try{await partyTween(1000,epoch,u=>{const v=u<.5?u*2:(1-u)*2,x=from.x+(to.x-from.x)*v,y=from.y+(to.y-from.y)*v-Math.sin(u*Math.PI*2)*user.height*.12;Object.assign(e.img.style,{left:(x-width/2)+'px',top:(y-width*126/360)+'px'});if(!struck&&u>=.5){struck=true;void partyHit(user,target,skill,epoch);}});}finally{e.remove();}
  if(!await battlePause(500,epoch))return;await drawBattlePose(user,'idle',true);
 }
 async function partyLightning(user,target,skill,epoch){
  if(!await drawBattlePose(user,'lightning',true)||!battleAlive(epoch))return;
  const started=performance.now();
- if(!await battlePause(NARI_LIGHTNING_TIMING.release,epoch))return;
+ if(!await battlePause(Math.max(0,NARI_LIGHTNING_TIMING.release-650),epoch))return;btsSfx('skillNari2',epoch);if(!await battlePause(Math.min(650,NARI_LIGHTNING_TIMING.release),epoch))return;
  const from=nariLightningTrayPoint(user),to=bodyPoint(target),e=mirrorBeam(from,to);
  try{if(!await battlePause(260,epoch))return;await partyHit(user,target,skill,epoch);if(!await battlePause(500,epoch))return;}finally{e.remove();}
  if(await battlePause(Math.max(0,NARI_LIGHTNING_TIMING.duration-(performance.now()-started)*BATTLE_ACTION_SPEED),epoch))await drawBattlePose(user,'idle',true);
@@ -4546,7 +4548,7 @@ function normalAttackHits(stats,skill=null,random=Math.random){
  if(accuracy>=100)return true;if(accuracy<=0)return false;
  return random()*100<accuracy;
 }
-function floatBattleMiss(target){floatBattleDamage(target,tr('MISS'));}
+function floatBattleMiss(target){btsSfx('miss',firstBattleEpoch);floatBattleDamage(target,tr('MISS'));}
 bilingual('MISS','빗나감');
 bilingual('ACC','명중률');
 
@@ -4613,6 +4615,7 @@ partyHit=async function(user,target,skill,epoch){
  if(override!==9999&&!skill?.guaranteed&&!normalAttackHits(partyStats(user),skill)){floatBattleMiss(target);paintFirstBattle();return;}
  const protection=(target.guard?.valueOf()?0.5:1)*(1-(target.protectiveBlend?.reduction||0));
  const damage=override??(skill?.fixedDamage!=null?Math.max(1,Math.floor(skill.fixedDamage*protection)):skill?techniqueDamage(skill,partyStats(user),partyStats(target),{protection}):Math.max(1,Math.floor((partyStats(user).attack-partyStats(target).defense)*protection)));
+ btsBattleHitSound(user,target,skill,epoch);
  partySetHP(target,target.hp()-damage);
  if(damage>0&&target.hp()>0){
   if(skill?.id==='price_check')applyPriceCheck(target);
@@ -4780,12 +4783,12 @@ const targetsBeforeDungeon=allTargets;allTargets=function(){return locationId===
 const objectiveBeforeDungeon=refreshNightObjective;refreshNightObjective=function(){if(locationId==='mart-dungeon'){setTextIfChanged('objective',tr('Explore the warehouse')+' · '+dungeonProgress().opened.length+'/10');return;}objectiveBeforeDungeon();};
 const statusBeforeDungeon=updateStatus;updateStatus=function(){if(locationId==='mart-dungeon'){$('status').textContent=tr('MART Basement · Floor 1');return;}statusBeforeDungeon();};
 function addDungeonMarker(id,point,action,label){let b=dungeonMarkers.get(id);if(!b){b=document.createElement('button');b.className='marker object';const img=document.createElement('img');img.src=UI_ASSETS.exclamation;img.alt='!';b.append(img);b.onclick=e=>{e.preventDefault();e.stopPropagation();if(!locked()&&!dialogue&&(locationId==='mart-dungeon'||isMartRoom(locationId)))action();};$('interactions').append(b);dungeonMarkers.set(id,b);}const p=screenPosition(point);b.style.left=p.x+'px';b.style.top=p.y+'px';b.setAttribute('aria-label',tr(label));b.hidden=p.x<15||p.x>viewWidth-15||p.y<45||p.y>viewHeight-30;return b;}
-function openDungeonChest(chest){if(Math.hypot(player.x-chest.x,player.y-chest.y)>58)return;if(chest.lockedRoom&&!dungeonProgress().doorUnlocked)return;if(dungeonProgress().opened.includes(chest.id))return;dungeonProgress().opened.push(chest.id);paintDungeonBags();resetInput();refreshNightObjective();notice(tr('The bag is empty.'));updateInteractionUI();}
+function openDungeonChest(chest){if(Math.hypot(player.x-chest.x,player.y-chest.y)>58)return;if(chest.lockedRoom&&!dungeonProgress().doorUnlocked)return;if(dungeonProgress().opened.includes(chest.id))return;dungeonProgress().opened.push(chest.id);btsSfx('chestOpen');paintDungeonBags();resetInput();refreshNightObjective();notice(tr('The bag is empty.'));updateInteractionUI();}
 const uiBeforeDungeon=updateInteractionUI;updateInteractionUI=function(){uiBeforeDungeon();if(locationId!=='mart-dungeon'){for(const b of dungeonMarkers.values())b.hidden=true;$('editorOpen').hidden=false;return;}
  $('editorOpen').hidden=true;doorButton.hidden=true;portalButton.hidden=true;for(const b of dungeonMarkers.values())b.hidden=true;
  if(!ready||intro||dialogue||locked()||editor.open)return;
  for(const c of DUNGEON_CHESTS)if(!dungeonProgress().opened.includes(c.id)&&(!c.lockedRoom||dungeonProgress().doorUnlocked)&&Math.hypot(player.x-c.x,player.y-c.y)<55)addDungeonMarker('bag-'+c.id,{x:c.x,y:c.y-30},()=>openDungeonChest(c),'Open bag');
- const gate=DUNGEON_DOORS.find(d=>d.locked);if(!dungeonProgress().doorUnlocked&&Math.hypot(player.x-gate.x,player.y-gate.y)<65)addDungeonMarker('locked-room',{x:gate.x,y:gate.y-40},()=>{if(inventory.mart_storage_key>0){dungeonProgress().doorUnlocked=true;notice(tr('The door is unlocked.'));}else notice(tr('The door is locked. You need a storage key.'));},'Locked door');
+ const gate=DUNGEON_DOORS.find(d=>d.locked);if(!dungeonProgress().doorUnlocked&&Math.hypot(player.x-gate.x,player.y-gate.y)<65)addDungeonMarker('locked-room',{x:gate.x,y:gate.y-40},()=>{if(inventory.mart_storage_key>0){dungeonProgress().doorUnlocked=true;btsSfx('mechanism');notice(tr('The door is unlocked.'));}else notice(tr('The door is locked. You need a storage key.'));},'Locked door');
  if(Math.hypot(player.x-DUNGEON.stairs.x,player.y-DUNGEON.stairs.y)<65)addDungeonMarker('stairs',{x:925,y:124},()=>notice(tr('The lower floor is not available yet.')),'Stairs down');
  if(Math.hypot(player.x-65,player.y-1490)<45)addDungeonMarker('leave',{x:65,y:1430},()=>void leaveDungeonTest(),'Leave dungeon test');
 };
@@ -4916,7 +4919,7 @@ function makeRewardCard(id,state){const m=partyMembers[id],row=document.createEl
   .map(skill=>({skill,shown:false}));
  return{id,level,gain,fill,next,up,start:old.exp,oldLevel:old.level,earned:report?.exp||0,final:m.exp,unlocks};
 }
-function paintRewardExp(row,amount){const exp=Math.min(row.final,row.start+amount),level=levelFromExp(exp),lo=EXP_LEVELS[level-1],hi=level<50?EXP_LEVELS[level]:lo,width=level===50?100:clamp((exp-lo)/(hi-lo)*100,0,100);row.level.textContent='Lv '+level;row.gain.textContent='+'+Math.floor(amount).toLocaleString('en-US')+' EXP';row.fill.style.width=width+'%';row.next.textContent=level===50?'MAX':(exp-lo).toLocaleString('en-US')+' / '+(hi-lo).toLocaleString('en-US');row.up.hidden=level<=row.oldLevel;
+function paintRewardExp(row,amount){const exp=Math.min(row.final,row.start+amount),level=levelFromExp(exp),lo=EXP_LEVELS[level-1],hi=level<50?EXP_LEVELS[level]:lo,width=level===50?100:clamp((exp-lo)/(hi-lo)*100,0,100);row.level.textContent='Lv '+level;row.gain.textContent='+'+Math.floor(amount).toLocaleString('en-US')+' EXP';row.fill.style.width=width+'%';row.next.textContent=level===50?'MAX':(exp-lo).toLocaleString('en-US')+' / '+(hi-lo).toLocaleString('en-US');row.up.hidden=level<=row.oldLevel;if(level>row.oldLevel&&!victoryRewards?.levelSoundPlayed){if(victoryRewards)victoryRewards.levelSoundPlayed=true;btsSfx('levelUp',firstBattleEpoch);}
  for(const unlock of row.unlocks){
   if(unlock.shown||level<unlock.skill.level)continue;
   unlock.shown=true;
@@ -4934,12 +4937,12 @@ $('rewardsTitle').textContent=tr('BATTLE RESULTS');$('rewardParticipants').repla
  if(!state.itemRows.length){const p=document.createElement('p');p.textContent=tr('No items');p.hidden=true;list.append(p);state.itemRows.push(p);}
  $('rewardContinue').textContent=tr('Tap to skip');rewardsScreen.setAttribute('aria-label',tr('Tap to skip'));rewardsScreen.hidden=false;
 }
-function finishRewardCounters(state){if(victoryRewards!==state||state.phase==='exiting')return;cancelAnimationFrame(rewardFrame);state.rows.forEach(r=>paintRewardExp(r,r.earned));$('rewardCurrency').querySelector('strong').textContent='+'+state.won.toLocaleString('en-US')+' WON';state.itemRows.forEach(n=>n.hidden=false);state.phase='done';$('rewardContinue').textContent=tr('TAP TO CONTINUE');rewardsScreen.setAttribute('aria-label',tr('TAP TO CONTINUE'));}
+function finishRewardCounters(state){if(victoryRewards!==state||state.phase==='exiting')return;cancelAnimationFrame(rewardFrame);state.rows.forEach(r=>paintRewardExp(r,r.earned));$('rewardCurrency').querySelector('strong').textContent='+'+state.won.toLocaleString('en-US')+' WON';if(Object.keys(state.items).length&&!state.lootSoundPlayed){state.lootSoundPlayed=true;btsSfx('itemObtained',firstBattleEpoch);}state.itemRows.forEach(n=>n.hidden=false);state.phase='done';$('rewardContinue').textContent=tr('TAP TO CONTINUE');rewardsScreen.setAttribute('aria-label',tr('TAP TO CONTINUE'));}
 function animateRewardCounters(state){state.phase='counting';const started=performance.now(),expDuration=1200,moneyStart=1350,moneyDuration=400,itemsStart=1900;
  function tick(now){if(victoryRewards!==state||state.phase!=='counting'||!battleAlive(state.epoch))return;const t=now-started,p=clamp(t/expDuration,0,1);
   state.rows.forEach(row=>paintRewardExp(row,Math.floor(row.earned*p)));
   $('rewardCurrency').querySelector('strong').textContent='+'+Math.floor(state.won*clamp((t-moneyStart)/moneyDuration,0,1)).toLocaleString('en-US')+' WON';
-  state.itemRows.forEach((n,i)=>n.hidden=t<itemsStart+i*300);
+  if(t>=itemsStart&&Object.keys(state.items).length&&!state.lootSoundPlayed){state.lootSoundPlayed=true;btsSfx('itemObtained',firstBattleEpoch);}state.itemRows.forEach((n,i)=>n.hidden=t<itemsStart+i*300);
   if(t>=itemsStart+state.itemRows.length*300){finishRewardCounters(state);return;}rewardFrame=requestAnimationFrame(tick);
  }rewardFrame=requestAnimationFrame(tick);
 }
@@ -4964,7 +4967,7 @@ async function advanceRewards(){
 rewardsScreen.onclick=()=>void advanceRewards();rewardsScreen.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();void advanceRewards();}};
 // A tap anywhere on the victory screen opens the reward page; no click-through into it.
 battleScreen.addEventListener('click',e=>{if(victoryRewards?.phase==='banner'){e.preventDefault();e.stopImmediatePropagation();void openVictoryRewards();}},true);
-runCommand.onclick=async()=>{if(!canBtsFleeBattle()||firstBattlePhase!=='command'||menuFadeBusy)return;const epoch=firstBattleEpoch;firstBattlePhase='acting';paintFirstBattle();const escaped=Math.random()<.7;let loss=0;if(escaped){loss=Math.floor(won*.02);won-=loss;renderMenu();}
+runCommand.onclick=async()=>{if(!canBtsFleeBattle()||firstBattlePhase!=='command'||menuFadeBusy)return;const epoch=firstBattleEpoch;firstBattlePhase='acting';paintFirstBattle();const escaped=Math.random()<.7;let loss=0;if(escaped){btsSfx('escape',epoch);loss=Math.floor(won*.02);won-=loss;renderMenu();}else btsSfx('menuError',epoch);
  battleHint(tr(escaped?'Escaped!':'Could not escape!')+(escaped?' −'+loss.toLocaleString('en-US')+' WON':''));if(!await battlePause(600,epoch))return;
  if(escaped){
   const f=currentPartyFighter();
@@ -5241,7 +5244,7 @@ function renderKnockedOut(f){if(!combatExtras||f.deferKO)return;const id=f.membe
  Object.assign(canvas.style,{position:'absolute',width:a.width*scale+'px',height:a.height*scale+'px',left:(nodeWidth/2-anchor*scale)+'px',top:(f.height-ground*scale)+'px',imageRendering:'pixelated',pointerEvents:'none'});
  ++f.play;for(const old of f.node.querySelectorAll('img:not(.protective-blend-icon,.stop-status-icon),canvas')){if(old.dataset.temporaryUrl)URL.revokeObjectURL(old.dataset.temporaryUrl);old.remove();}f.node.append(canvas);f.image=canvas;f.pose='ko';f.koAsset=a;f.koRenderedHeight=f.height;f.node.classList.add('ko-sprite');f.node.classList.remove('knocked-out');f.node.style.width=nodeWidth+'px';f.node.style.height=f.height+'px';
 }
-const hpBeforeKO=partySetHP;partySetHP=function(f,value){hpBeforeKO(f,value);if(f.kind!=='enemy'&&f.hp()<=0){removeProtectiveBlend(f);renderKnockedOut(f);}};
+const hpBeforeKO=partySetHP;partySetHP=function(f,value){const wasAlive=f.hp()>0;hpBeforeKO(f,value);if(f.kind!=='enemy'&&f.hp()<=0){if(wasAlive)btsSfx('ko',firstBattleEpoch);removeProtectiveBlend(f);renderKnockedOut(f);}};
 const poseBeforeKO=drawBattlePose;drawBattlePose=function(f,pose,restart=false){if(f.kind!=='enemy'&&f.hp()<=0&&!f.deferKO&&(f.image||combatExtras?.[(f.member||f.kind)+'KO'])){renderKnockedOut(f);return Promise.resolve(true);}f.node.classList.remove('ko-sprite','knocked-out');f.koAsset=null;return poseBeforeKO(f,pose,restart);};
 const paintBeforeKO=paintFirstBattle;paintFirstBattle=function(){for(const f of firstBattleFighters)if(f.kind!=='enemy'&&f.hp()<=0)renderKnockedOut(f);paintBeforeKO();};
 function itemEligible(id,f){
@@ -5268,7 +5271,7 @@ function useBattleItem(id,target){
  if(hp>0)target.node.classList.remove('defeated','knocked-out','item-ko-target');
  inventory[id]--;
 }
-async function playRecoveryEffect(target,key,epoch){const p=bodyPoint(target),size=target.height*1.6;if(target.hp()<=0)p.y=target.y/100*$('battleStage').clientHeight-target.height*.24;
+async function playRecoveryEffect(target,key,epoch){btsSfx(key==='revive'?'itemRevive':'itemRecovery',epoch);const p=bodyPoint(target),size=target.height*1.6;if(target.hp()<=0)p.y=target.y/100*$('battleStage').clientHeight-target.height*.24;
  const effect=effectImage(combatExtras[key],{left:(p.x-size/2)+'px',top:(p.y-size/2)+'px',width:size+'px',height:size+'px'});effect.img.classList.add('item-recovery-effect');
  try{await new Promise((resolve,reject)=>{effect.img.onload=resolve;effect.img.onerror=()=>reject(Error('Unable to play item effect'));if(effect.img.complete&&effect.img.naturalWidth)resolve();});if(!battleAlive(epoch))return false;return await battlePause(1280,epoch);}finally{effect.remove();}
 }
@@ -5494,7 +5497,7 @@ function openMartBag(id,index){
  const count=container[reward]||0;
  if(count>=(container===inventory?999:99)){openMartNotice(tr('Your inventory is full.'));return false;}
  container[reward]=count+1;
- state.opened.push(key);
+ state.opened.push(key);btsBagSound();
  martBagSprites.get(key).src=MART_BAG_FRAMES[1];
  const name=tr(item.name);
  openMartNotice(language==='ko'?name+' 획득!':'You obtained '+name+'.');
@@ -5506,7 +5509,7 @@ function updateMartGate(){
  const state=dungeonProgress();
  openMartNotice(tr('The door is now unlocked.'));
  martConfirm.onclick=()=>{
-  state.doorUnlocked=true;paintMartDoor();closeMartNotice();
+  state.doorUnlocked=true;btsSfx('mechanism');paintMartDoor();closeMartNotice();
  };
 }
 
@@ -5854,7 +5857,7 @@ function openWarehousePrompt(){if(locationId!=='mart-shop'||!martProgress().hear
 warehousePrompt.querySelector('[data-no]').onclick=closeWarehousePrompt;warehousePrompt.querySelector('[data-yes]').onclick=()=>{warehousePrompt.hidden=true;void changeWarehouseArea('mart-a',MART_FIRST_SPAWN,'down');};
 warehousePrompt.addEventListener('keydown',e=>{if(e.key==='Escape')closeWarehousePrompt();});
 const warehouseLockBefore=locked;locked=function(){return warehouseBusy||!warehousePrompt.hidden||warehouseLockBefore();};
-async function changeWarehouseArea(to,spawn,direction,afterFade=null){if(to===YEONNAM.id||locationId===YEONNAM.id)return changeYeonnamArea(to,spawn,direction,afterFade);if(warehouseBusy)return;warehouseBusy=true;resetInput();const epoch=sceneEpoch,fade=$('fade'),previous={transition:fade.style.transition,zIndex:fade.style.zIndex};const fadeMs=mapFadeDuration();
+async function changeWarehouseArea(to,spawn,direction,afterFade=null){if(to===YEONNAM.id||locationId===YEONNAM.id)return changeYeonnamArea(to,spawn,direction,afterFade);if(warehouseBusy)return;if((locationId==='hongdeon'||locationId==='mart-shop'||locationId==='mart-hongdeon-clean'||locationId==='mart-a')&&['hongdeon','mart-shop','mart-hongdeon-clean','mart-a'].includes(to)&&locationId!==to)btsSfx('doorOpen');warehouseBusy=true;resetInput();const epoch=sceneEpoch,fade=$('fade'),previous={transition:fade.style.transition,zIndex:fade.style.zIndex};const fadeMs=mapFadeDuration();
  fade.style.zIndex='45';fade.style.transition='opacity '+fadeMs+'ms ease-in-out';
  fade.classList.add('black');
  try{
@@ -6408,7 +6411,7 @@ partyFire=async function(user,target,skill,epoch){
  battleHint(actionSentence(user,skill.name));
  await drawBattlePose(user,'fire',true);
  if(!await battlePause(500,epoch))return;
- const from=bodyPoint(user),to=bodyPoint(target),width=user.height*.34,height=width*126/180;
+ btsSfx('skillNari1',epoch);const from=bodyPoint(user),to=bodyPoint(target),width=user.height*.34,height=width*126/180;
  const tray=effectImage(partyBattleAssets.fx.tray,{width:width+'px',height:height+'px'});
  let reflected=false;
  try{
@@ -6432,7 +6435,7 @@ partyLightning=async function(user,target,skill,epoch){
  if(!mirrorReflects(target))return lightningBeforeManager(user,target,skill,epoch);
  battleHint(actionSentence(user,skill.name));
  if(!await drawBattlePose(user,'lightning',true)||!battleAlive(epoch))return;
- if(!await battlePause(NARI_LIGHTNING_TIMING.release,epoch))return;
+ if(!await battlePause(Math.max(0,NARI_LIGHTNING_TIMING.release-650),epoch))return;btsSfx('skillNari2',epoch);if(!await battlePause(Math.min(650,NARI_LIGHTNING_TIMING.release),epoch))return;
  const from=nariLightningTrayPoint(user),to=bodyPoint(target),outbound=mirrorBeam(from,to);
  try{if(!await battlePause(260,epoch))return;}finally{outbound.remove();}
  announceBattleEffect(tr('Reflected!'));
@@ -8394,7 +8397,7 @@ function showSewerMarker(key,id,p,label,onClick,{range=35,offset=0,glow=false}={
   if(!locked()&&!dialogue&&Math.hypot(player.x-at.x,player.y-at.y)*zoom<=range)onClick();
  };
 }
-function sewerMechanismChanged(){paintSewerLayers();refreshNightObjective();updateInteractionUI();}
+function sewerMechanismChanged(){btsSfx('mechanism');paintSewerLayers();refreshNightObjective();updateInteractionUI();}
 function enterSewersFromSurface(){
  sewerProgress();
  return changeSewerArea('sewer-a',{...sewerPoint('a',SEWER_START),direction:'right'});
@@ -8425,7 +8428,7 @@ function paintSewerMarkers(){
  if(key==='f'&&!state.fuse){
   showSewerMarker(key,'fuse-glow',SEWER_FUSE,'Fuse',()=>{},{glow:true});
   showSewerMarker(key,'fuse',SEWER_FUSE,'Take the fuse',()=>{
-   state.fuse=true;sewerMechanismChanged();openMartNotice(tr('Fuse obtained. Return to the control room.'));
+   state.fuse=true;paintSewerLayers();refreshNightObjective();updateInteractionUI();btsSfx('itemObtained');openMartNotice(tr('Fuse obtained. Return to the control room.'));
   },{range:70});
  }
  if(key==='g'){
@@ -9118,7 +9121,7 @@ partyHit=async function(user,target,skill,epoch){
  if(partyBattle?.kind!=='agents'||!['han','kang'].includes(user.stats?.profile))return hitBeforeAgents(user,target,skill,epoch);
  if(!battleAlive(epoch)||!target.member)return;
  const damage=Math.ceil(partyMembers[target.member].maxHp*110/100);
- partySetHP(target,target.hp()-damage);floatBattleDamage(target,damage);battleImpact(target);
+ btsBattleHitSound(user,target,skill,epoch);partySetHP(target,target.hp()-damage);floatBattleDamage(target,damage);battleImpact(target);
  await drawBattlePose(target,'hurt',true);paintFirstBattle();
 };
 const paintBeforeAgents=paintFirstBattle;
@@ -14186,6 +14189,7 @@ if(new URLSearchParams(location.search).get('perf')==='1'){
     const s=shops[id],from=locationId;
     if(enter?from!=='city':from!==id)return;
     if(!enter)return changeLocation('city',{x:s.street.returnX,y:s.street.returnY});
+    btsSfx('doorOpen');
     const fade=$('fade'),epoch=sceneEpoch,ms=mapFadeDuration(),
       previous={transition:fade.style.transition,zIndex:fade.style.zIndex};
     resetInput();transitioning=true;fade.style.zIndex='45';
@@ -15280,7 +15284,7 @@ function openBtsSavePanel(mode='save',onLoad=null){
  overlay.querySelector('#btsSaveBack').textContent=label('BACK','뒤로');overlay.querySelector('#btsSaveBack').onclick=()=>{closeBtsSavePanel();if(mode==='save')$('menuNav').querySelector('[data-menu-index="5"]')?.focus({preventScroll:true});else $('titleLoad')?.focus({preventScroll:true});};
  function perform(index){
   if(mode==='load'){if(btsReadSlot(index)&&onLoad){if(!btsActivateSaveSlot(index)){status.textContent=label('Load failed','불러오기 실패');return;}closeBtsSavePanel();onLoad(index);}return;}
-  const ok=saveRpgGame(index);status.textContent=ok?label('Saved','저장 완료'):label('Save failed','저장 실패');if(ok)paint();
+  const ok=saveRpgGame(index);btsSfx(ok?'save':'menuError');status.textContent=ok?label('Saved','저장 완료'):label('Save failed','저장 실패');if(ok)paint();
  }
  function confirmOverwrite(index){
   const confirm=document.createElement('div');confirm.id='btsSaveConfirm';confirm.setAttribute('role','alertdialog');
@@ -15345,7 +15349,7 @@ $('menuClose').onclick=()=>closeMenu();
  function pickup(b){
   if(!active().includes(b)||opened().includes(b.key)||locked()||dialogue||!nearBag(b,45))return;
   if((inventory[b.item]||0)>=999){openMartNotice(tr('Your inventory is full.'));return;}
-  inventory[b.item]=(inventory[b.item]||0)+1;opened().push(b.key);paint();
+  inventory[b.item]=(inventory[b.item]||0)+1;opened().push(b.key);btsBagSound();paint();
   const name=tr(ITEM_CATALOG[b.item].name);
   openMartNotice(language==='ko'?name+' 획득!':'You obtained '+name+'.');
  }
@@ -15358,7 +15362,7 @@ $('menuClose').onclick=()=>closeMenu();
  }
  function takeKey(){
   if(!keyAvailable()||locked()||dialogue||!martNear(MART_MANAGER.x,MART_MANAGER.y,66))return;
-  inventory.mart_storage_key=1;dungeonProgress().managerKeyCollected=true;glow.hidden=true;
+  inventory.mart_storage_key=1;btsSfx('itemObtained');dungeonProgress().managerKeyCollected=true;glow.hidden=true;
   const name=tr(ITEM_CATALOG.mart_storage_key.name);
   openMartNotice(language==='ko'?name+' 획득!':'You obtained '+name+'.');
  }
@@ -15445,6 +15449,40 @@ $('menuClose').onclick=()=>closeMenu();
    warehouseMarker('universal-save-hint',{x:point.x,y:point.y-offset},showMartSavePointInfo,'Save Point');
   };
  })();
+/* Demo SFX: one cue per successful action, no separate received-damage cue. */
+function btsSfx(key,epoch=null){try{window.BTSAudio?.playEffect(key,epoch);}catch(_){}}
+function btsBattleHitSound(user,target,skill,epoch){
+ if(['scorching_tray','shocking_tray'].includes(skill?.id))return; // released by the skill animation
+ const key=target.guard?'guard':user.kind==='enemy'?'attackEnemy':user.member==='seoyoon'||user.kind==='seoyoon'?'attackNari':user.member==='riccardo'||user.kind==='riccardo'?'attackRico':null;if(key)btsSfx(key,epoch);
+}
+function btsBagSound(){btsSfx('chestOpen');setTimeout(()=>btsSfx('itemObtained'),750);}
+(()=>{
+ const advanceBeforeSfx=advanceSpeech;
+ advanceSpeech=function(...args){
+  const active=!!dialogue&&!$('speech').hidden;
+  const result=advanceBeforeSfx.apply(this,args);
+  if(active)btsSfx('dialogueNext');return result;
+ };
+ const menuSelector='#rpgMenu,#equipPage,#progressionPage,#inventoryPage,#titleScreen,#btsSaveOverlay,#battleCommands,#battleSkillsList,#battleResult,#sleepPrompt,#partyNotice,#martNotice,#martEnterPrompt,#destinations,#menuOpen,#menuClose,#rewardsScreen';
+ const menuButton=e=>{const b=e.target?.closest?.('button,[role="button"]');return b&&b.closest(menuSelector)&&b.getClientRects().length?b:null;};
+ document.addEventListener('click',e=>{
+  const b=menuButton(e);if(!b||b.disabled||b.getAttribute('aria-disabled')==='true'||dialogue)return;
+  const label=(b.id+' '+b.textContent+' '+(b.getAttribute('aria-label')||'')).trim();
+  if(/back|cancel|close|뒤로|취소|닫기/i.test(label))btsSfx('menuCancel');
+  else if(b.matches('#menuNav button'))btsSfx('menuCursor');
+  else btsSfx('menuConfirm');
+ },true);
+ document.addEventListener('pointerdown',e=>{
+  const b=menuButton(e);if(b&&(b.disabled||b.getAttribute('aria-disabled')==='true')&&!dialogue)btsSfx('menuError');
+ },true);
+ document.addEventListener('pointerover',e=>{
+  if(e.pointerType!=='mouse')return;const b=menuButton(e);
+  if(b&&!b.disabled&&!b.contains(e.relatedTarget)&&!dialogue)btsSfx('menuCursor');
+ },{capture:true,passive:true});
+ let keyboardAt=-Infinity;
+ document.addEventListener('keydown',e=>{if(['Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))keyboardAt=performance.now();},true);
+ document.addEventListener('focusin',e=>{if(performance.now()-keyboardAt<250&&menuButton(e))btsSfx('menuCursor');},true);
+})();
 /* BTS Audio — independent, asynchronous, no map loading dependencies. */
 (()=>{
  'use strict';
@@ -15457,6 +15495,18 @@ $('menuClose').onclick=()=>closeMenu();
   battle:MUSIC+'BTS_Normal_Battle_Theme.mp3',victory:MUSIC+'BTS_Victory_Fanfare.mp3',
   encounter:SFX+'BTS_Battle_Encounter.mp3'
  };
+ const effects={
+  attackRico:['Attack_Rico',1.0],attackNari:['Attack_Nari',.95],attackEnemy:['Attack_Enemy',.90],
+  itemRecovery:['Item_Recovery',1.05],itemRevive:['Item_Revive',1.1],
+  skillNari1:['Nari_Skill_1',1.15],skillNari2:['Nari_Skill_2',1.15],
+  miss:['Miss',.8],guard:['Guard',.90],ko:['KO',.85],escape:['Escape',.90],levelUp:['Level_Up',.9],
+  menuCursor:['Menu_Cursor',.60],menuConfirm:['Menu_Confirm',.65],menuCancel:['Menu_Cancel',.65],
+  menuError:['Menu_Error',.65],dialogueNext:['Dialogue_Next',.55],
+  chestOpen:['Chest_Open',1.0],itemObtained:['Item_Obtained',.9],save:['Save',.85],
+  doorOpen:['Door_Open',.85],mechanism:['Mechanism',.90]
+ };
+ for(const [key,[name]] of Object.entries(effects))tracks[key]=SFX+'BTS_'+name+'.mp3';
+ const effectKeys=Object.keys(effects),lastEffect=new Map();
  const areas=new Set(['seoul','yeonhui','night','chaos','restaurant','mart']);
  const AudioCtor=window.AudioContext||window.webkitAudioContext;
  if(!AudioCtor)return;
@@ -15484,9 +15534,29 @@ $('menuClose').onclick=()=>closeMenu();
   return rec.promise;
  }
  const warm=key=>{if(unlocked&&ctx)void load(key).catch(()=>{});};
+ function playEffect(key,epoch=null){
+  if(!Object.hasOwn(effects,key)||!ctx||!unlocked||ctx.state!=='running'||document.hidden||!soundVolume)return;
+  if(epoch!==null&&!battleAlive(epoch))return;
+  const time=performance.now(),minGap=key==='menuCursor'?75:85;
+  if(time-(lastEffect.get(key)??-Infinity)<minGap)return;
+  lastEffect.set(key,time);
+  const start=buffer=>{
+   if(document.hidden||ctx.state!=='running'||(epoch!==null&&!battleAlive(epoch))||performance.now()-time>240)return;
+   const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=effects[key][1];
+   source.connect(gain);gain.connect(sfxBus);
+   source.onended=()=>{try{source.disconnect();gain.disconnect();}catch(_){}};
+   try{source.start();}catch(_){try{source.disconnect();gain.disconnect();}catch(_){}}
+  };
+  const readyBuffer=buffers.get(key)?.buffer;
+  if(readyBuffer)start(readyBuffer);else void load(key).then(start).catch(()=>{});
+ }
+ function warmEffects(){
+  // Small batches avoid competing with the existing map/audio loading.
+  for(let i=0;i<effectKeys.length;i+=4)setTimeout(()=>effectKeys.slice(i,i+4).forEach(warm),i*75);
+ }
  function prune(){
   for(const key of buffers.keys()){
-   if(key==='encounter'||key===desired||key===current?.key||key===areaResume?.key)continue;
+   if(key==='encounter'||Object.hasOwn(effects,key)||key===desired||key===current?.key||key===areaResume?.key)continue;
    if(key==='battle'&&(areas.has(desired)||battleState))continue;
    if(key==='victory'&&battleState)continue;
    buffers.delete(key);
@@ -15616,7 +15686,7 @@ $('menuClose').onclick=()=>closeMenu();
    if(!unlocked){
     unlocked=true;reconcile();
     if(desired)startMusic(desired,1,areaResume?.key===desired?areaResume.offset:0);
-    warm('encounter');
+    warm('encounter');setTimeout(warmEffects,700);
    }
   }catch(e){console.warn('BTS audio unavailable:',e.message);}
  }
@@ -15634,7 +15704,7 @@ $('menuClose').onclick=()=>closeMenu();
   else return;
   try{localStorage.setItem(type==='music'?'bts-music-volume':'bts-sfx-volume',String(v));}catch(_){}
  }
- window.BTSAudio={victory:onVictory,encounter:playEncounter,sync:reconcile,setVolume,
+ window.BTSAudio={victory:onVictory,encounter:playEncounter,sync:reconcile,setVolume,playEffect,
   getState:()=>({desired,playing:current?.key||null,unlocked,context:ctx?.state||null,musicVolume,soundVolume,loaded:[...buffers.keys()]})};
  // Shared by every encounter type, before the first spiral frame is drawn.
  const vortexBeforeAudio=playBattleVortex;
