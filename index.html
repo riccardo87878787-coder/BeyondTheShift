@@ -29,7 +29,7 @@ button:focus-visible{outline:3px solid #ffda77}button.active{background:#596c49;
 .panel{padding:9px 11px;border:1px solid #a0c4cc66;border-radius:9px;background:#102631e8;line-height:1.4}
 .eyebrow{color:#f6d78e;font-size:10px;letter-spacing:1px}#objective{font-size:12px}
 #status{max-width:220px;margin-top:4px;color:#b9d4dc;font-size:10px;overflow-wrap:anywhere}
-#resetButton{pointer-events:auto;font-size:22px}#sideControls{position:absolute;z-index:5;right:12px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px}#sideControls button{font-size:12px}
+#resetButton{pointer-events:auto;font-size:22px}#sideControls{position:absolute;z-index:5;left:max(12px,env(safe-area-inset-left));right:auto;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-start;gap:7px;max-width:calc(100% - 24px);pointer-events:none}#sideControls button{pointer-events:auto}#sideControls button{font-size:12px}
 /* 03 · LEVETTA A COMPARSA */
 #joystick{position:absolute;z-index:6;width:112px;height:112px;border:2px solid #e5f1f580;border-radius:50%;background:#132f3b70;transform:translate(-50%,-50%);pointer-events:none}
 #stick{position:absolute;left:33px;top:33px;width:42px;height:42px;border:2px solid #ffffff99;border-radius:50%;background:#dfedf0bb}
@@ -63,7 +63,10 @@ button:focus-visible{outline:3px solid #ffda77}button.active{background:#596c49;
 /* 22 · MENU MODULARE E TRANSIZIONI */
 .marker img{width:32px;height:32px;margin:8px auto}.marker{width:44px;height:44px;min-width:44px;min-height:44px}#reaction{width:32px;height:32px}
 #fade{position:absolute;inset:0;background:#000;z-index:30;opacity:0;pointer-events:none;transition:opacity .75s}#fade.black{opacity:1}
-#menuOpen{position:absolute;right:12px;top:70px;z-index:6;font-weight:800}
+/* In-game localized menu artwork, without changing menu availability. */
+#menuOpen{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:6;width:clamp(88px,24vw,116px);height:48px;min-width:0;min-height:44px;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent url('TileScreen/file_00000000ffc89209b6331367cfa33822.png') center / contain no-repeat;color:transparent;font-size:0;touch-action:manipulation}
+#menuOpen[lang="ko"]{background-image:url('TileScreen/file_00000000ae489209b26557b26f3ca73d.png')}
+#menuOpen:focus-visible{outline:2px solid #d6b678;outline-offset:2px}
 #rpgMenu{position:absolute;inset:0;z-index:15;background:#252727 url('Menu/file_000000005b24820982b541d5471f75b7.png') center/100% 100%;color:#282825;font-family:Arial,'Noto Sans KR',sans-serif;font-weight:800}
 #partySlots{position:absolute;left:2%;top:4%;width:65%;height:92%;display:grid;grid-template-rows:repeat(4,minmax(0,1fr))}.party-slot{min-height:0;position:relative;padding:2% 0}.member-card{position:absolute;inset:3% 0;background:#f5e8cf;border:1px solid #bc9853;border-radius:8px;overflow:hidden}.member-card>img{width:100%;height:100%;object-fit:fill}.member-data{position:absolute;left:45%;right:4%;top:9%;bottom:8%;display:flex;flex-direction:column;justify-content:space-evenly;font-size:clamp(10px,2.7vw,15px)}.member-data strong{font-size:1.3em}.stat-row{white-space:nowrap}.meter{height:5px;background:#d6cbb8;border-radius:5px;overflow:hidden}.meter span{display:block;height:100%;background:#326368}.meter.ep span{background:#b28233}
 #menuNav{position:absolute;left:69%;right:2%;top:7%;bottom:20%;display:flex;flex-direction:column;justify-content:space-evenly}#menuNav button{background:none;border:0;color:#f5ead5;font-weight:800;font-size:clamp(13px,3.8vw,21px);padding:5px 0}#wallet{position:absolute;left:69%;right:2%;bottom:6%;text-align:center;color:#f5ead5;font-size:clamp(13px,3.5vw,20px);font-variant-numeric:tabular-nums}#menuClose{position:absolute;right:3%;bottom:1%;background:none;color:#f5ead5;border:0;font-weight:800}
@@ -123,9 +126,9 @@ button:focus-visible{outline:3px solid #ffda77}button.active{background:#596c49;
 #rewardLearned p{margin:0}
 #rewardLearned p+p{margin-top:2cqw}
 #testShortcuts{display:none!important}
-#checkpointJump{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:21;display:grid;justify-items:start;gap:5px}
+#checkpointJump{position:relative;display:grid;justify-items:start;gap:5px;max-width:100%}
 #checkpointJump button{min-height:36px;padding:7px 11px;font-size:11px;background:#142b38ed;color:#f5ead5;border:1px solid #b8a67b;box-shadow:none}
-#checkpointOptions{display:grid;gap:4px;padding:5px;background:#132632f5;border:1px solid #b8a67b;border-radius:8px}
+#checkpointOptions{display:grid;gap:4px;padding:5px;background:#132632f5;border:1px solid #b8a67b;border-radius:8px;max-height:55dvh;overflow:auto;pointer-events:auto;overscroll-behavior:contain}
 .member-card:is([data-member="seon_jong"],[data-member="michael"]){isolation:isolate;background:radial-gradient(ellipse at 53% 40%,#f7ead6,#efdec3)}
 .member-card:is([data-member="seon_jong"],[data-member="michael"])::before{content:"";position:absolute;z-index:-1;inset:4px;border:3px double #b99655;border-radius:7px;box-shadow:0 0 0 1px #d4b770,inset 0 0 7px #a5874f4d;pointer-events:none}
 .member-card:is([data-member="seon_jong"],[data-member="michael"])::after{content:"";position:absolute;inset:7px auto 7px 8px;width:2.5%;border-radius:4px 0 0 4px;background:#3c7478;pointer-events:none}
@@ -400,11 +403,8 @@ button.sewer-fuse-glow::after{content:"";position:absolute;left:50%;top:50%;widt
 <style>
 .battle-fighter.ko-sprite{filter:none!important;opacity:1!important;transition:none!important}.battle-fighter.ko-sprite img,.battle-fighter.ko-sprite canvas{transition:none!important}
 #hud>.panel{display:none!important}
-#schematicMinimap{position:absolute;z-index:6;top:12px;left:12px;width:clamp(68px,19vw,92px);aspect-ratio:1;padding:0;min-width:0;min-height:0;border:2px double #b0c5d9;border-radius:0;background:#081729a8;opacity:.68;overflow:hidden;touch-action:manipulation}
-#schematicMinimap canvas{display:block;width:100%;height:100%;pointer-events:none}
-#largeMinimap{position:absolute;inset:8%;z-index:44;background:#071323e8;border:3px double #aac7e6;padding:8px;display:grid;place-items:center;touch-action:manipulation}#largeMinimap canvas{width:100%;height:100%;object-fit:contain}
 #martEnterPrompt{z-index:46}.street-fire{position:absolute;pointer-events:none;image-rendering:pixelated}
-#resetButton{margin-left:auto}
+#resetButton,#resumeNight{display:none!important}
 
 </style>
 <style>
@@ -812,14 +812,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
   <div id="hud">
     <div class="panel"><div class="eyebrow">PROLOGUE · SEOUL</div><div id="objective">Find the Job Center</div><div id="status" aria-live="polite">Map test · no battles</div></div>
-    <button id="resetButton" aria-label="Ricomincia introduzione">↺</button>
+    <button id="resetButton" hidden aria-label="Ricomincia introduzione">↺</button>
   </div>
   <div id="sideControls"><button id="editorOpen">DEV EDITOR</button><button id="zoomIn" aria-label="Ingrandisci">+</button><button id="zoomOut" aria-label="Riduci">−</button></div>
   <div id="interactions" aria-label="Interazioni vicine"></div>
   <button id="speech" hidden aria-label="Continua conversazione"><span id="speechText"></span></button>
   <div id="reaction" hidden><img id="reactionImage" src="icons/Balloon_interrogativo-1.png" alt="?"></div>
   <div id="joystick" hidden><div id="stick"></div></div>
-  <button id="menuOpen" hidden>메뉴</button>
+  <button id="menuOpen" type="button" lang="ko" hidden>메뉴</button>
   <section id="rpgMenu" hidden aria-label="Game menu"><div id="rpgMenuHome"><div id="partySlots"></div><nav id="menuNav"></nav><div id="wallet"></div><button id="menuClose"></button></div><section id="languagePage" hidden aria-labelledby="languageTitle"><div id="languagePanel"><h2 id="languageTitle"></h2><div id="languageChoices"><button data-language="en">English</button><button data-language="ko">한국어</button></div><button id="languageBack"></button></div></section></section><div id="fade"></div>
 <section id="destinations" hidden role="dialog" aria-modal="true" aria-label="Bus destinations"><div id="destinationPanel"><img id="destinationSkin" src="Menu/file_0000000058f08209bf1a209d9e6b9d3c.png" alt="" onerror="this.hidden=true"><h2 id="destinationTitle">DESTINATIONS</h2><div id="destinationList"></div><button id="destinationBack">BACK</button></div></section>
   <div id="loading"><strong id="loadingTitle">Loading…</strong><p id="loadingText"></p><button id="retryLoad" hidden>Retry</button></div>
@@ -940,7 +940,7 @@ const IT={up:"su",down:"giu",left:"sinistra",right:"destra"};
 /* 07 · RICCARDO, NPC E VETTURE */
 // Four-direction map poses. Transparent padding removed, feet on the same baseline.
 // Start on a stride so short scripted moves are visible immediately.
-const PARTY_WALK_SPRITES={"rico":{"up":"GameAssets/Characters/party-0c9cfb8b755f.gif","down":"GameAssets/Characters/party-2ba4707d17a9.gif","left":"Newgif/Rico_Camminata_Sinistra_Bandana_Identica.gif","right":"GameAssets/Characters/party-3d05cab19878.gif"},"nari":{"up":"GameAssets/Characters/party-e34b0bda42f1.gif","down":"GameAssets/Characters/party-fe2691600da4.gif","left":"GameAssets/Characters/party-4b3abef095a4.gif","right":"GameAssets/Characters/party-fbf3acd5f1ce.gif"},"yuna":{"up":"GameAssets/Characters/party-532512634f89.gif","down":"GameAssets/Characters/party-b6ff77863504.gif","left":"GameAssets/Characters/party-69013aa018cc.gif","right":"GameAssets/Characters/party-6446bf9d6283.gif"},"taeho":{"up":"GameAssets/Characters/party-1ba4c5726c23.gif","down":"GameAssets/Characters/party-c2547263e308.gif","left":"GameAssets/Characters/party-23a8a2d7e5c0.gif","right":"GameAssets/Characters/party-2e90148398f1.gif"}};
+const PARTY_WALK_SPRITES={"rico":{"up":"GameAssets/Characters/party-0c9cfb8b755f.gif","down":"GameAssets/Characters/party-2ba4707d17a9.gif","left":"Newgif/Rico_Camminata_Sinistra_Bandana_Identica.gif","right":"GameAssets/Characters/party-3d05cab19878.gif"},"nari":{"up":"Newgif/Nari_Camminata_Nord.gif","down":"Newgif/Nari_Camminata_Sud.gif","left":"GameAssets/Characters/party-4b3abef095a4.gif","right":"GameAssets/Characters/party-fbf3acd5f1ce.gif"},"yuna":{"up":"GameAssets/Characters/party-532512634f89.gif","down":"GameAssets/Characters/party-b6ff77863504.gif","left":"GameAssets/Characters/party-69013aa018cc.gif","right":"GameAssets/Characters/party-6446bf9d6283.gif"},"taeho":{"up":"GameAssets/Characters/party-1ba4c5726c23.gif","down":"GameAssets/Characters/party-c2547263e308.gif","left":"GameAssets/Characters/party-23a8a2d7e5c0.gif","right":"GameAssets/Characters/party-2e90148398f1.gif"}};
 const PARTY_IDLE_SPRITES={"rico": {"up": "Newgif/Rico_Fermo_Nord_Dalla_GIF.png", "down": "GameAssets/Characters/party-31ed66ce67a3.png", "left": "GameAssets/Characters/party-4840ad74e180.png", "right": "GameAssets/Characters/party-3459bb4f4065.png"}, "nari": {"up": "GameAssets/Characters/party-f6bf7dfc8971.png", "down": "GameAssets/Characters/party-9b0cb1c14c24.png", "left": "GameAssets/Characters/party-5c4825e754f8.png", "right": "GameAssets/Characters/party-e1002a420fa3.png"}, "yuna": {"up": "GameAssets/Characters/party-3ccf2f337f9c.png", "down": "GameAssets/Characters/party-4eb303cc646b.png", "left": "GameAssets/Characters/party-6ce237f21167.png", "right": "GameAssets/Characters/party-6e35c9fc4e8a.png"}, "taeho": {"up": "GameAssets/Characters/party-01fdfc4af57b.png", "down": "GameAssets/Characters/party-731ca0d31de8.png", "left": "GameAssets/Characters/party-1c9ba9303a44.png", "right": "GameAssets/Characters/party-4be8cf66f89a.png"}};
 const PARTY_SCREEN_HEIGHT=56*1.05;
 const partyMapFiles=new Set();
@@ -2114,7 +2114,7 @@ const doorButton=document.createElement('button'),doorIcon=document.createElemen
 doorIcon.onerror=()=>{doorIcon.hidden=true;doorButton.textContent='!';Object.assign(doorButton.style,{color:'#d92532',fontWeight:'900',fontSize:'30px',background:'#fff6df',border:'2px solid #68757f',borderRadius:'6px'});};
 doorButton.onclick=e=>{e.preventDefault();e.stopPropagation();if(ready&&!intro&&!dialogue&&!editor.open&&!locked()&&doorNearby())changeLocation(locationId==='city'?'office':'city');};
 function updateDoorMarker(){doorButton.hidden=true;}
-const originalUI=updateInteractionUI;updateInteractionUI=function(){originalUI();updateDoorMarker();$('menuOpen').hidden=!menuUnlocked||!ready||intro||dialogue||locked();};
+const originalUI=updateInteractionUI;updateInteractionUI=function(){originalUI();updateDoorMarker();const menuButton=$('menuOpen');menuButton.hidden=!menuUnlocked||!ready||intro||dialogue||locked();if(menuButton.lang!==language)menuButton.lang=language;};
 /* 24 · DIALOGO PRINCIPALE, PENSIERO E CONSEGNA */
 UI_ASSETS.thought='icons/file_000000006f608209b1c6d6380111193e.png';
 const OFFICE_STORY=[
@@ -2208,7 +2208,7 @@ function renderMenu(){
  god.disabled=autoMenu;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));
  god.onclick=()=>{if(autoMenu)return;godMode=!godMode;god.textContent=godMode?'GOD ON':'GOD OFF';god.setAttribute('aria-pressed',String(godMode));};
  $('menuNav').appendChild(god);
- $('wallet').textContent=new Intl.NumberFormat(language==='ko'?'ko-KR':'en-US').format(won)+' ₩';$('menuClose').textContent=language==='ko'?'닫기':'Close';$('languageTitle').textContent=language==='ko'?'언어':'Language';$('languageTitle').lang=language;$('languageBack').textContent=language==='ko'?'뒤로':'Back';$('menuOpen').textContent=language==='ko'?'메뉴':'Menu';document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
+ $('wallet').textContent=new Intl.NumberFormat(language==='ko'?'ko-KR':'en-US').format(won)+' ₩';$('menuClose').textContent=language==='ko'?'닫기':'Close';$('languageTitle').textContent=language==='ko'?'언어':'Language';$('languageTitle').lang=language;$('languageBack').textContent=language==='ko'?'뒤로':'Back';$('menuOpen').textContent=language==='ko'?'메뉴':'Menu';$('menuOpen').lang=language;document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
 }
 function openMenu(scripted=false){if((!menuUnlocked&&scripted!==true)||ending||transitioning||intro||dialogue||destinationOpen)return;resetInput();menuOpen=true;closeBtsSavePanel();$('languagePage').hidden=true;renderMenu();$('rpgMenu').hidden=false;clearMarkers();}
 function clearMenuPresentation(){
@@ -3896,7 +3896,7 @@ const portalBeforeNight=useCucchiaioPortal;useCucchiaioPortal=async function(p){
 const victoryBeforeNight=victoryFirstBattle;victoryFirstBattle=async function(epoch){await victoryBeforeNight(epoch);if(!battleAlive(epoch)||firstBattlePhase!=='victory'||nightState.firstVictoryReward)return;nightState.firstVictoryReward=true;const reports=awardExperience(60,['riccardo']);const extra=reports.flatMap(r=>[r.level>r.oldLevel?'Rico reached Lv '+r.level+'.':'',...r.learned.map(n=>'Learned '+n+'!')]).filter(Boolean);showBattleResult('VICTORY','60 EXP earned.'+(extra.length?' '+extra.join(' '):''));};
 const continueBeforeNight=$('battleContinue').onclick;$('battleContinue').onclick=()=>{const won=firstBattlePhase==='victory';continueBeforeNight();if(won&&nightState.phase==='before-victory'){nightState.phase='return-inside';storyPhase='complete';storyCamera=null;refreshNightObjective();}};
 const uiBeforeNight=updateInteractionUI;updateInteractionUI=function(){uiBeforeNight();if(nightTransition||!sleepPrompt.hidden){clearMarkers();portalButton.hidden=true;doorButton.hidden=true;}refreshNightObjective();};
-const travelBeforeNight=updateTravel;updateTravel=function(dt){travelBeforeNight(dt);resumeNightButton.hidden=!(ready&&intro&&pendingNightSave&&!nightTransition);if(nightState.phase==='go-to-bed'&&locationId==='quarters'){if(!nearFirstBed())bedDismissed=false;}};
+const travelBeforeNight=updateTravel;updateTravel=function(dt){travelBeforeNight(dt);resumeNightButton.hidden=true;if(nightState.phase==='go-to-bed'&&locationId==='quarters'){if(!nearFirstBed())bedDismissed=false;}};
 const beginBeforeNight=beginIntro;beginIntro=function(){nightEpoch++;nightState={phase:'before-victory',firstVictoryReward:false};nightTransition=false;bedDismissed=false;sleepPrompt.hidden=true;resumeNightButton.hidden=true;const fade=$('fade');fade.style.transition='';fade.style.zIndex='';fade.classList.remove('black');if(seoyoonNpc){seoyoonNpc.talking=false;Object.assign(seoyoonNpc,{x:350,y:705,height:100});seoyoonNpc.actor.height=100;}beginBeforeNight();};
 async function resumeNightGame(beforeRestore=null){
  const data=readRpgSave();if(!data||nightTransition)return false;if(data.location==='mart-dungeon'){data.location='mart-a';data.player={...MART_FIRST_SPAWN};}const epoch=++nightEpoch;nightTransition=true;resumeNightButton.hidden=true;resetInput();const fade=$('fade');fade.style.zIndex='40';fade.style.transition='none';fade.classList.add('black');
@@ -5933,23 +5933,7 @@ refreshNightObjective=function(){
  if(isMartRoom(locationId)){setTextIfChanged('objective',tr(locationId==='mart-e'&&dungeonProgress().managerDefeated?'Find the south exit.':'Explore the MART basement.'));return;}
  beforeMartObjective();
 };
-const miniButton=document.createElement('button');miniButton.id='schematicMinimap';miniButton.type='button';miniButton.setAttribute('aria-label','Map');miniButton.hidden=true;const miniCanvas=document.createElement('canvas');miniCanvas.width=miniCanvas.height=180;miniButton.append(miniCanvas);game.append(miniButton);
-const largeMap=document.createElement('button');largeMap.id='largeMinimap';largeMap.type='button';largeMap.hidden=true;largeMap.setAttribute('aria-label','Close map');const largeCanvas=document.createElement('canvas');largeCanvas.width=600;largeCanvas.height=900;largeMap.append(largeCanvas);game.append(largeMap);
-miniButton.onclick=()=>{if(firstBattleActive||intro||dialogue||editor.open||menuOpen)return;resetInput();largeMap.hidden=false;drawSchematicMaps();};largeMap.onclick=()=>{largeMap.hidden=true;resetInput();};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!largeMap.hidden){largeMap.hidden=true;resetInput();}});
-const minimapLockBefore=locked;locked=function(){return !largeMap.hidden||minimapLockBefore();};
-const schematic=document.createElement('canvas');let schematicLocation='',schematicWorld=null,minimapTick=0;
-function schematicPath(ctx,points,width,color){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();}
-function buildSchematic(){schematic.width=CONFIG.width;schematic.height=CONFIG.height;const cx=schematic.getContext('2d');cx.fillStyle='#101e30';cx.fillRect(0,0,schematic.width,schematic.height);
- cx.fillStyle='#8d9dab';cx.fillRect(0,0,CONFIG.width,CONFIG.height);cx.fillStyle='#24394f';for(const p of world.collisions){polygonPath(cx,p);cx.fill();}
- schematicLocation=locationId;schematicWorld=world;
-}
-function drawSchematicMaps(){if(schematicLocation!==locationId||schematicWorld!==world)buildSchematic();const cx=miniCanvas.getContext('2d'),extent=locationId==='hongdeon'?720:440,size=miniCanvas.width;cx.clearRect(0,0,size,size);cx.fillStyle='#0a1729';cx.fillRect(0,0,size,size);cx.drawImage(schematic,player.x-extent/2,player.y-extent/2,extent,extent,0,0,size,size);cx.fillStyle='#64e3f1';cx.beginPath();cx.arc(size/2,size/2,4.5,0,Math.PI*2);cx.fill();
- if(!largeMap.hidden){const g=largeCanvas.getContext('2d'),scale=Math.min(largeCanvas.width/CONFIG.width,largeCanvas.height/CONFIG.height),w=CONFIG.width*scale,h=CONFIG.height*scale,x=(largeCanvas.width-w)/2,y=(largeCanvas.height-h)/2;g.clearRect(0,0,largeCanvas.width,largeCanvas.height);g.drawImage(schematic,x,y,w,h);g.fillStyle='#64e3f1';g.beginPath();g.arc(x+player.x*scale,y+player.y*scale,5,0,Math.PI*2);g.fill();}
-}
-const updateBeforeMini=updateInteractionUI;updateInteractionUI=function(){updateBeforeMini();miniButton.hidden=!ready||intro||firstBattleActive||editor.open||menuOpen||ending||!!dialogue||warehouseBusy;if(miniButton.hidden)largeMap.hidden=true;miniButton.setAttribute('aria-label',language==='ko'?'지도':'Map');largeMap.setAttribute('aria-label',language==='ko'?'지도 닫기':'Close map');};
-const travelBeforeMini=updateTravel;updateTravel=function(dt){travelBeforeMini(dt);minimapTick-=dt;if(minimapTick<=0&&!miniButton.hidden){minimapTick=.12;drawSchematicMaps();}};
-const saveBeforeMiniMap=saveWorld;saveWorld=function(){saveBeforeMiniMap();schematicLocation='';};
+// HUD minimap removed; the destination/world map and editor remain unchanged.
 
 /* MART chamber encounter and manager's combat actions. */
 const MART_MANAGER={
@@ -7173,7 +7157,7 @@ $('partyNoticeOk').onclick=function(){
 testShortcuts.remove();
 const checkpointMenu=document.createElement('div');checkpointMenu.id='checkpointJump';checkpointMenu.hidden=true;
 checkpointMenu.innerHTML='<div id="checkpointOptions" hidden><button type="button" data-checkpoint="hongdeon">Hongdeon · Start</button><button type="button" data-checkpoint="hongdeon-recruited">Hongdeon · After recruiting Yuna</button><button type="button" data-checkpoint="dungeon">MART dungeon</button><button type="button" data-checkpoint="boss">Before the MART boss</button><button type="button" data-checkpoint="yeonnam">Yeonnam · After MART</button></div><button type="button" id="checkpointToggle" aria-expanded="false" aria-controls="checkpointOptions">Test</button>';
-game.append(checkpointMenu);
+$('editorOpen').before(checkpointMenu);
 const checkpointToggle=$('checkpointToggle'),checkpointOptions=$('checkpointOptions');
 function setCheckpointOptions(open){
  checkpointOptions.hidden=!open;checkpointToggle.setAttribute('aria-expanded',String(open));resetInput();
