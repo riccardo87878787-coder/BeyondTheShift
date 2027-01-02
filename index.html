@@ -4894,6 +4894,7 @@ victoryFirstBattle=async function(epoch){
  enemies.filter(f=>f!==manager&&f!==cook).forEach(f=>f.node.classList.add('defeated'));
  const enemiesGone=cook?await playMangwonBossDefeat(cook,epoch):manager?await playManagerDefeat(manager,epoch):await battlePause(FIRST_BATTLE.timing.vanish,epoch);
  if(!enemiesGone)return;
+  try{window.BTSAudio?.victory(epoch);}catch(e){console.warn('BTS audio victory:',e.message);}
  if(cook)battleHint(tr('Victory!'));
  await Promise.all(firstBattleFighters.filter(f=>f.kind!=='enemy'&&f.hp()>0).map(f=>drawBattlePose(f,'victory',true)));
  if(!battleAlive(epoch)||victoryRewards?.epoch!==epoch)return;
@@ -15443,6 +15444,204 @@ $('menuClose').onclick=()=>closeMenu();
    warehouseMarker('universal-save-hint',{x:point.x,y:point.y-offset},showMartSavePointInfo,'Save Point');
   };
  })();
+/* BTS Audio — independent, asynchronous, no map loading dependencies. */
+(()=>{
+ 'use strict';
+ const MUSIC='Audio/Music/',SFX='Audio/Sound/';
+ const tracks={
+  title:MUSIC+'BTS_Main_Theme_Loop.mp3',intro:MUSIC+'BTS_Intro_Theme.mp3',
+  seoul:MUSIC+'BTS_Seoul_Station_Loop.mp3',yeonhui:MUSIC+'BTS_Yeonhui_Dong_Loop.mp3',
+  night:MUSIC+'BTS_Yeonhui_Night_Loop.mp3',chaos:MUSIC+'BTS_Yeonhui_Chaos_V2_Loop.mp3',
+  restaurant:MUSIC+'BTS_Restaurant_Loop.mp3',mart:MUSIC+'BTS_MART_Dungeon_Loop.mp3',
+  battle:MUSIC+'BTS_Normal_Battle_Theme.mp3',victory:MUSIC+'BTS_Victory_Fanfare.mp3',
+  encounter:SFX+'BTS_Battle_Encounter.mp3'
+ };
+ const areas=new Set(['seoul','yeonhui','night','chaos','restaurant','mart']);
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtor)return;
+ const stored=(key,fallback)=>{try{const value=localStorage.getItem(key);return value===null?fallback:Math.max(0,Math.min(1,Number(value)||0));}catch(_){return fallback;}};
+ let musicVolume=stored('bts-music-volume',.72),soundVolume=stored('bts-sfx-volume',.78);
+ let ctx=null,musicBus=null,sfxBus=null,unlocked=false,current=null,desired=null,serial=0,battleState=null,
+     areaResume=null,lastArea='seoul',warmTimer=0,retryTimer=0,encounterSource=null,playedPreload=false;
+ const buffers=new Map(),failed=new Map();
+ const gainFor=key=>key==='battle'?.52:key==='victory'?.78:1;
+ function makeContext(){
+  if(ctx)return;
+  ctx=new AudioCtor();
+  musicBus=ctx.createGain();sfxBus=ctx.createGain();
+  musicBus.gain.value=musicVolume;sfxBus.gain.value=soundVolume;
+  musicBus.connect(ctx.destination);sfxBus.connect(ctx.destination);
+ }
+ function load(key){
+  if(!ctx||!tracks[key])return Promise.reject(Error('Audio not ready'));
+  let rec=buffers.get(key);if(rec)return rec.promise;
+  if((failed.get(key)||0)>Date.now())return Promise.reject(Error('Audio retry cooldown'));
+  rec={buffer:null,promise:null};buffers.set(key,rec);
+  rec.promise=fetch(tracks[key],{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();})
+   .then(bytes=>ctx.decodeAudioData(bytes)).then(b=>{rec.buffer=b;failed.delete(key);return b;})
+   .catch(e=>{if(buffers.get(key)===rec)buffers.delete(key);failed.set(key,Date.now()+5000);console.warn('BTS audio:',key,e.message);throw e;});
+  return rec.promise;
+ }
+ const warm=key=>{if(unlocked&&ctx)void load(key).catch(()=>{});};
+ function prune(){
+  for(const key of buffers.keys()){
+   if(key==='encounter'||key===desired||key===current?.key||key===areaResume?.key)continue;
+   if(key==='battle'&&(areas.has(desired)||battleState))continue;
+   if(key==='victory'&&battleState)continue;
+   buffers.delete(key);
+  }
+ }
+ function position(rec){
+  if(!rec||!ctx)return 0;let elapsed=rec.offset+Math.max(0,ctx.currentTime-rec.started);
+  return elapsed%rec.buffer.duration;
+ }
+ function fadeStop(rec,seconds){
+  if(!rec||!ctx)return;
+  const now=ctx.currentTime,d=Math.max(.015,seconds);
+  try{
+   const p=rec.gain.gain;
+   if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(now);else{const v=p.value;p.cancelScheduledValues(now);p.setValueAtTime(v,now);}
+   p.linearRampToValueAtTime(0,now+d);
+   rec.source.stop(now+d+.015);
+  }catch(_){}
+ }
+ function stopSfx(){
+  if(!encounterSource)return;
+  try{encounterSource.stop();}catch(_){}encounterSource=null;
+ }
+ function startMusic(key,fade=0.7,offset=0){
+  if(!unlocked||!ctx||!key||desired!==key)return;
+  const token=serial;
+  void load(key).then(buffer=>{
+   if(token!==serial||desired!==key||current?.key===key)return;
+   const source=ctx.createBufferSource(),gain=ctx.createGain();
+   source.buffer=buffer;source.loop=true;
+   // Victory plays the fanfare only once; repeat just the rewards portion.
+   if(key==='victory'){source.loopStart=Math.min(3.5,buffer.duration*.25);source.loopEnd=buffer.duration;}
+   source.connect(gain);gain.connect(musicBus);
+   const now=ctx.currentTime,d=Math.max(.015,fade),at=Math.min(Math.max(0,offset),Math.max(0,buffer.duration-.02));
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(gainFor(key),now+d);
+   const old=current;current={key,source,gain,buffer,offset:at,started:now};
+   source.onended=()=>{try{source.disconnect();gain.disconnect();}catch(_){}};
+   try{source.start(now,at);}catch(e){current=null;console.warn('BTS audio playback:',e.message);return;}
+   fadeStop(old,d);
+   if(areaResume?.key===key)areaResume=null;
+   prune();
+  }).catch(()=>{
+   if(token!==serial||desired!==key)return;
+   clearTimeout(retryTimer);retryTimer=setTimeout(()=>{if(token===serial&&desired===key)startMusic(key,fade,offset);},5500);
+  });
+ }
+ function select(key,{fade=.70,offset=0}={}){
+  if(desired===key)return;
+  desired=key;serial++;clearTimeout(retryTimer);
+  if(current&&current.key!==key){const old=current;current=null;fadeStop(old,fade);}
+  if(key)startMusic(key,fade,offset);else prune();
+ }
+ function areaKey(){
+  const id=locationId;
+  if(id==='city'||id==='office'||id==='mart-station'||id.startsWith('seoul-'))return 'seoul';
+  if(id==='restaurant'||id==='quarters')return 'restaurant';
+  if(id==='mart-dungeon'||/^mart-[a-e]$/.test(id))return 'mart';
+  if(id==='hongdeon'||id==='mart-shop'||id==='mart-hongdeon-clean'){
+   if(chaosEnabled())return 'chaos';
+   return storyNight?'night':'yeonhui';
+  }
+  // No unique later-area score is assigned in this demo.
+  return lastArea;
+ }
+ function playEncounter(epoch){
+  if(!battleAlive(epoch))return;
+  if(current&&areas.has(current.key))areaResume={key:current.key,offset:position(current)};
+  battleState={epoch,phase:'encounter'};
+  select(null,{fade:.12});stopSfx();
+  const start=performance.now();
+  const finish=()=>{if(battleState?.epoch!==epoch||battleState.phase!=='encounter'||!battleAlive(epoch))return;
+   battleState.phase='battle';if(!['error','defeat'].includes(firstBattlePhase))select('battle',{fade:.16});
+  };
+  const duration=buffers.get('encounter')?.buffer?.duration||1.65;
+  setTimeout(finish,Math.round(duration*1000));
+  if(unlocked){
+   void load('encounter').then(buffer=>{
+    if(battleState?.epoch!==epoch||battleState.phase!=='encounter'||!battleAlive(epoch)||performance.now()-start>300||document.hidden)return;
+    const source=ctx.createBufferSource();source.buffer=buffer;source.connect(sfxBus);encounterSource=source;
+    source.onended=()=>{if(encounterSource===source)encounterSource=null;try{source.disconnect();}catch(_){}};
+    source.start();
+   }).catch(()=>{});
+   warm('battle');warm('victory');
+  }
+ }
+ function onVictory(epoch){
+  if(!battleAlive(epoch))return;
+  battleState={epoch,phase:'victory'};stopSfx();
+  select('victory',{fade:.035});
+ }
+ function reconcile(){
+  const title=document.getElementById('titleScreen'),prologue=document.getElementById('btsPrologue');
+  if(title&&!title.hidden){
+   if(prologue&&!prologue.hidden&&titlePrologueActive){select('intro',{fade:1.1});}
+   else if(title.classList.contains('title-loading')||title.classList.contains('title-leaving')||title.classList.contains('title-reveal'))select(null,{fade:1.1});
+   else select('title',{fade:1.0});
+   return;
+  }
+  if(firstBattleActive){
+   if(firstBattlePhase==='error'||firstBattlePhase==='defeat'){stopSfx();select(null,{fade:.25});return;}
+   if(battleState?.epoch!==firstBattleEpoch){
+    battleState={epoch:firstBattleEpoch,phase:'battle'};select('battle',{fade:.16});
+   }
+   if(battleState.phase==='encounter')return;
+   if(battleState.phase==='victory')select('victory',{fade:.035});
+   else select('battle',{fade:.16});
+   return;
+  }
+  if(battleState){battleState=null;stopSfx();}
+  if(!ready){select(null,{fade:.6});return;}
+  const key=areaKey();lastArea=key;
+  const resume=areaResume?.key===key?areaResume.offset:0;
+  if(areaResume&&areaResume.key!==key)areaResume=null;
+  select(key,{fade:.85,offset:resume});
+  if(unlocked&&!playedPreload){
+   playedPreload=true;clearTimeout(warmTimer);
+   // Wait until the map is fully visible before loading combat audio.
+   warmTimer=setTimeout(()=>{warm('encounter');warm('battle');},1200);
+  }
+ }
+ async function unlock(){
+  if(!AudioCtor)return;
+  try{
+   makeContext();
+   if(ctx.state!=='running')await ctx.resume();
+   if(ctx.state!=='running')return;
+   if(!unlocked){
+    unlocked=true;reconcile();
+    if(desired)startMusic(desired,1,areaResume?.key===desired?areaResume.offset:0);
+    warm('encounter');
+   }
+  }catch(e){console.warn('BTS audio unavailable:',e.message);}
+ }
+ document.addEventListener('pointerdown',()=>void unlock(),{capture:true,passive:true});
+ document.addEventListener('touchstart',()=>void unlock(),{capture:true,passive:true});
+ document.addEventListener('keydown',()=>void unlock(),{capture:true});
+ document.addEventListener('visibilitychange',()=>{
+  if(!ctx||!unlocked)return;
+  if(document.hidden)void ctx.suspend().catch(()=>{});else void unlock();
+ });
+ function setVolume(type,value){
+  const v=Math.max(0,Math.min(1,Number(value)||0));
+  if(type==='music'){musicVolume=v;if(musicBus)musicBus.gain.setTargetAtTime(v,ctx.currentTime,.03);}
+  else if(type==='sfx'){soundVolume=v;if(sfxBus)sfxBus.gain.setTargetAtTime(v,ctx.currentTime,.03);}
+  else return;
+  try{localStorage.setItem(type==='music'?'bts-music-volume':'bts-sfx-volume',String(v));}catch(_){}
+ }
+ window.BTSAudio={victory:onVictory,encounter:playEncounter,sync:reconcile,setVolume,
+  getState:()=>({desired,playing:current?.key||null,unlocked,context:ctx?.state||null,musicVolume,soundVolume,loaded:[...buffers.keys()]})};
+ // Shared by every encounter type, before the first spiral frame is drawn.
+ const vortexBeforeAudio=playBattleVortex;
+ playBattleVortex=function(epoch){try{playEncounter(epoch);}catch(e){console.warn('BTS audio encounter:',e.message);}return vortexBeforeAudio(epoch);};
+ setInterval(()=>{if(!document.hidden)try{reconcile();}catch(e){console.warn('BTS audio state:',e.message);}},120);
+ try{reconcile();}catch(e){console.warn('BTS audio init:',e.message);}
+})();
+
 </script>
 </body>
 </html>
